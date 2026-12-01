@@ -96,7 +96,27 @@ What the mapping does (`server/map.js`):
 Still to do: a mid-month rule for expected payments, weekends, more banks' quirks, and
 production access at Enable Banking.
 
-## Data shape
+## Running on Netlify
+The site at https://cashew-bank.netlify.app is built from GitHub (`netlify.toml`). The backend
+runs there as a Netlify Function at `/api/*` (`netlify/functions/api.mjs`, same routes as the
+local server via `server/core.js`). The bank connection and a 6-hour copy of the data are kept
+in Netlify Blobs. Because it is on the internet, it needs a password; the local server does not.
+
+Set these in Netlify → Site configuration → Environment variables (never in the repo):
+
+| Name | Value |
+|---|---|
+| `EB_APP_ID` | the Enable Banking application id |
+| `EB_PRIVATE_KEY` | the whole `.pem` file (or `EB_PRIVATE_KEY_BASE64`: the file in base64) |
+| `APP_PASSWORD` | the password to sign in to cashew, at least 12 characters |
+| `SESSION_SECRET` | a random string of at least 32 characters (`openssl rand -hex 32`) |
+
+Without all four the function refuses to work and says what is missing. Then, at Enable
+Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, and use
+`https://cashew-bank.netlify.app/privacy.html` and `/terms.html` as the privacy and terms URLs.
+Sign-in: one password, a signed HttpOnly cookie for 30 days, a 15-minute pause after 10 wrong
+passwords. POSTs only from the site itself, as JSON.
+
 `loadData()` (via the backend, or demo) gives:
 
     {

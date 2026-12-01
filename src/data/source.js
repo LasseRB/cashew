@@ -4,7 +4,11 @@ import { createDemoData } from './demo.js'
 
 // Storage keys keep the app's old name (lebank), so saved choices survive the rename.
 const CHOICE = 'lebank-source' // 'demo' when you chose to look at demo data
-const OFFLINE = 'The bank connection is not running. Start it with "npm run server" and try again.'
+// On this computer the backend is started by hand; on the web it should always answer.
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname)
+const OFFLINE = LOCAL
+  ? 'The bank connection is not running. Start it with "npm run server" and try again.'
+  : 'The server is not answering. Try again in a moment.'
 
 function remember(value) {
   try {
@@ -32,7 +36,7 @@ async function api(path, options = {}) {
   const body = await res.json().catch(() => null)
   // With the backend stopped, the dev server answers with an empty error.
   if (!body) throw Object.assign(new Error(OFFLINE), { offline: true })
-  if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { status: res.status })
+  if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { status: res.status, login: Boolean(body.login) })
   return body
 }
 
@@ -58,23 +62,30 @@ export async function loadData({ refresh = false } = {}) {
   } catch (error) {
     return { status: 'connect', problem: error.message, offline: true }
   }
-  if (!status.configured) {
+  if (status.auth === 'required') return { status: 'login' }
+  if (status.problem || !status.configured) {
     return {
       status: 'connect',
-      problem: 'The backend found no Enable Banking key. Put the .pem file in the config folder and restart it.',
+      problem:
+        status.problem ??
+        (LOCAL
+          ? 'The backend found no Enable Banking key. Put the .pem file in the config folder and restart it.'
+          : 'The server has no Enable Banking key set up yet.'),
     }
   }
   if (!status.connected) {
     return {
       status: 'connect',
       configured: true,
+      auth: status.auth,
       problem: status.expired ? 'Your bank connection has ended. Connect again to see new payments.' : null,
     }
   }
   try {
     const result = await api(`/data${refresh ? '?refresh=1' : ''}`)
-    return { status: 'ready', source: 'live', ...result }
+    return { status: 'ready', source: 'live', auth: status.auth, ...result }
   } catch (error) {
+    if (error.login) return { status: 'login' }
     return { status: 'connect', configured: true, connected: true, bank: status.bank, problem: error.message }
   }
 }
@@ -95,3 +106,7 @@ export async function connectBank(bank) {
 }
 
 export const disconnect = () => api('/disconnect', { method: 'POST', body: '{}' })
+
+// Sign-in for the deployed app (the server sets a cookie the page cannot read).
+export const signIn = (password) => api('/login', { method: 'POST', body: JSON.stringify({ password }) })
+export const signOut = () => api('/logout', { method: 'POST', body: '{}' })

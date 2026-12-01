@@ -11,6 +11,9 @@ Read README.md for structure and the data shape.
 - Enable Banking sandbox app registered; key in git-ignored `config/<app id>.pem`.
   Local backend in `server/` (`npm run server`, port 8000, redirect
   `http://localhost:8000/callback`). App falls back to demo data on request.
+- Deployed at https://cashew-bank.netlify.app (built from GitHub LasseRB/cashew). Backend runs as
+  a Netlify Function with Netlify Blobs and a password (env vars, see README). Privacy policy and
+  terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
 
 ## Preferences
 - Style should match ReUI (https://reui.io), recreated in plain CSS. No ReUI Pro

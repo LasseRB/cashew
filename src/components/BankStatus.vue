@@ -6,8 +6,9 @@ const props = defineProps({
   bank: { type: Object, default: null },
   fetchedAt: { type: String, default: null },
   currencies: { type: Array, default: () => [] },
+  auth: { type: String, default: null },
 })
-defineEmits(['refresh', 'connect', 'disconnect'])
+defineEmits(['refresh', 'connect', 'disconnect', 'sign-out'])
 
 const updated = computed(() =>
   props.fetchedAt
@@ -32,6 +33,8 @@ const otherCurrency = computed(() => props.currencies.filter((c) => c !== 'DKK')
       </p>
       <button @click="$emit('refresh')">Get new payments</button>
       <button @click="$emit('disconnect')">Disconnect</button>
+      <button v-if="auth === 'ok'" @click="$emit('sign-out')">Sign out</button>
     </template>
+    <small class="legal"><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of service</a></small>
   </section>
 </template>

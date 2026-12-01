@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, watchEffect } from 'vue'
 import ConnectBank from './components/ConnectBank.vue'
+import SignIn from './components/SignIn.vue'
 import LedgerApp from './LedgerApp.vue'
 import * as source from './data/source.js'
 
@@ -17,6 +18,14 @@ function showDemo() {
 }
 function showBank() {
   source.chooseBank()
+  load()
+}
+async function signOut() {
+  try {
+    await source.signOut()
+  } catch {
+    // Signed out on this page either way.
+  }
   load()
 }
 async function disconnect() {
@@ -38,17 +47,18 @@ onMounted(load)
 
 <template>
   <p v-if="state.status === 'loading'" class="loading" role="status">Getting your accounts…</p>
+  <SignIn v-else-if="state.status === 'login'" @signed-in="load()" @demo="showDemo" />
   <ConnectBank
     v-else-if="state.status === 'connect'"
     :problem="state.problem" :offline="state.offline" :configured="state.configured"
-    :connected="state.connected" :bank="state.bank"
-    @demo="showDemo" @retry="load()" @disconnect="disconnect"
+    :connected="state.connected" :bank="state.bank" :auth="state.auth"
+    @demo="showDemo" @retry="load()" @disconnect="disconnect" @sign-out="signOut"
   />
   <LedgerApp
     v-else
     :key="`${state.source}-${state.fetchedAt}`"
     :data="state.data" :source="state.source" :bank="state.bank"
-    :fetched-at="state.fetchedAt" :currencies="state.currencies"
-    @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect"
+    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth"
+    @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect" @sign-out="signOut"
   />
 </template>

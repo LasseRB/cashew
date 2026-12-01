@@ -1,0 +1,208 @@
+// The backend's routes, shared by the local server (server/index.js) and the
+// Netlify Function (netlify/functions/api.mjs). It takes a plain request and
+// returns a plain response, so it can run anywhere and be tested without a network.
+import { randomBytes } from 'node:crypto'
+import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tokenValid } from './auth.js'
+import { accountKey, accountName, toAppData } from './map.js'
+
+const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
+const CONSENT_DAYS = 90
+const PENDING_MINUTES = 30 // how long a bank login may take
+const MAX_FAILURES = 10 // wrong passwords before sign-in pauses
+const PAUSE_MINUTES = 15
+
+// options:
+//   client       Enable Banking client (server/enablebanking.js), or null when no key is set
+//   store        { get, set, del } (server/stores.js)
+//   appUrl       where the app is, e.g. https://cashew-bank.netlify.app
+//   redirectUrl  where the bank sends you back; must be registered at Enable Banking
+//   password     sign-in password; null turns sign-in off (only for the local server)
+//   secret       signs the sign-in cookie (required with a password)
+//   timeZone     for "today" and the months fetched
+//   problem      a setup problem to report instead of working (e.g. a missing setting)
+export function createApp({ client, store, appUrl, redirectUrl, password = null, secret = null, timeZone = 'Europe/Copenhagen', problem = null }) {
+  const secure = appUrl.startsWith('https://')
+  const authOn = Boolean(password)
+
+  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date()) // YYYY-MM-DD
+  function historyStart() {
+    // The current month and the three before it: enough for the app's "expected" guesses.
+    const [y, m] = today().split('-').map(Number)
+    const d = new Date(Date.UTC(y, m - 1 - 3, 1))
+    return d.toISOString().slice(0, 10)
+  }
+
+  async function currentSession() {
+    const session = await store.get('session')
+    if (!session) return null
+    return new Date(session.validUntil) <= new Date() ? { ...session, expired: true } : session
+  }
+
+  async function fetchData(session, psu) {
+    const accounts = await Promise.all(
+      session.accounts.map(async (a) => {
+        const [balances, transactions] = await Promise.all([
+          client.balances(a.uid, psu),
+          client.transactions(a.uid, historyStart(), psu),
+        ])
+        return { ...a, balances: balances.balances, transactions }
+      }),
+    )
+    return toAppData(accounts, today())
+  }
+
+  const json = (status, body, headers = {}) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(body) })
+  const redirect = (url, headers = {}) => ({ status: 302, headers: { Location: url, 'Cache-Control': 'no-store', ...headers }, body: '' })
+  const backToApp = (params) => `${appUrl}/?${new URLSearchParams(params)}`
+  const fail = (status, message) => Object.assign(new Error(message), { status })
+  const parse = (text) => {
+    try {
+      return text ? JSON.parse(text) : {}
+    } catch {
+      throw fail(400, 'That request was not valid.')
+    }
+  }
+  const signedIn = (req) => !authOn || tokenValid(readCookie(req.headers.cookie), secret)
+
+  const routes = {
+    'GET /api/status': async (req) => {
+      if (problem) return { configured: false, connected: false, problem }
+      const auth = authOn ? (signedIn(req) ? 'ok' : 'required') : 'off'
+      if (auth === 'required') return { configured: Boolean(client), connected: false, auth }
+      if (!client) return { configured: false, connected: false, auth }
+      const s = await currentSession()
+      return {
+        configured: true,
+        auth,
+        connected: Boolean(s && !s.expired),
+        expired: Boolean(s?.expired),
+        bank: s?.bank ?? null,
+        validUntil: s?.validUntil ?? null,
+      }
+    },
+
+    'POST /api/login': async (req) => {
+      if (!authOn) return json(200, { ok: true })
+      const failures = (await store.get('login-failures')) ?? { count: 0, until: 0 }
+      if (failures.until > Date.now()) {
+        throw fail(429, `Too many wrong passwords. Try again in ${Math.ceil((failures.until - Date.now()) / 60000)} minutes.`)
+      }
+      const { password: given } = parse(req.body)
+      if (!passwordMatches(given, password)) {
+        const count = failures.count + 1
+        await store.set('login-failures', { count: count >= MAX_FAILURES ? 0 : count, until: count >= MAX_FAILURES ? Date.now() + PAUSE_MINUTES * 60000 : 0 })
+        throw fail(401, 'That password is not right.')
+      }
+      await store.del('login-failures')
+      return json(200, { ok: true }, { 'Set-Cookie': sessionCookie(makeToken(secret), secure) })
+    },
+
+    'POST /api/logout': async () => json(200, { ok: true }, { 'Set-Cookie': clearCookie(secure) }),
+
+    'GET /api/banks': async (req) => {
+      const country = (req.query.get('country') || 'DK').toUpperCase().slice(0, 2)
+      const { aspsps = [] } = await client.banks(country)
+      return aspsps
+        .filter((b) => !b.psu_types || b.psu_types.includes('personal'))
+        .map((b) => ({ name: b.name, country: b.country, logo: b.logo, beta: Boolean(b.beta), maxConsentSeconds: b.maximum_consent_validity }))
+    },
+
+    'POST /api/connect': async (req) => {
+      const { name, country, maxConsentSeconds } = parse(req.body)
+      if (typeof name !== 'string' || typeof country !== 'string') throw fail(400, 'Pick a bank first.')
+      const seconds = Math.min(CONSENT_DAYS * 86400, Number(maxConsentSeconds) || Infinity)
+      const validUntil = new Date(Date.now() + seconds * 1000).toISOString()
+      const state = randomBytes(16).toString('hex')
+      const bank = { name, country }
+      await store.set(`pending-${state}`, { bank, created: Date.now() })
+      const { url } = await client.startAuth({ bank, state, redirectUrl, validUntil })
+      return { url }
+    },
+
+    // The bank sends the browser here after you approve (or cancel) access.
+    'GET /api/callback': async (req) => {
+      const state = req.query.get('state') ?? ''
+      const attempt = /^[0-9a-f]{32}$/.test(state) ? await store.get(`pending-${state}`) : null
+      if (attempt) await store.del(`pending-${state}`)
+      if (req.query.get('error')) {
+        const why = req.query.get('error_description') || req.query.get('error')
+        return redirect(backToApp({ connect_error: `The bank did not give access: ${why}` }))
+      }
+      if (!attempt || Date.now() - attempt.created > PENDING_MINUTES * 60000) {
+        return redirect(backToApp({ connect_error: 'That login link was old or unknown. Please try again.' }))
+      }
+      const code = req.query.get('code')
+      if (!code) return redirect(backToApp({ connect_error: 'The bank sent you back without a code.' }))
+      try {
+        const s = await client.createSession(code)
+        await store.set('session', {
+          sessionId: s.session_id,
+          bank: attempt.bank,
+          validUntil: s.access?.valid_until,
+          accounts: (s.accounts ?? []).map((a) => ({ uid: a.uid, id: accountKey(a), name: accountName(a), iban: a.account_id?.iban, currency: a.currency })),
+        })
+        await store.del('cache')
+        return redirect(backToApp({ connected: '1' }))
+      } catch (error) {
+        console.error('Could not create session:', error.message, error.detail ?? '')
+        return redirect(backToApp({ connect_error: `Could not finish connecting: ${error.message}` }))
+      }
+    },
+
+    'GET /api/data': async (req) => {
+      const session = await currentSession()
+      if (!session || session.expired) throw fail(409, 'Not connected to a bank.')
+      const cache = await store.get('cache')
+      const fresh = cache && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
+      if (fresh && req.query.get('refresh') !== '1') return cache
+      const data = await fetchData(session, { ip: req.ip, userAgent: req.headers['user-agent'] })
+      const result = {
+        data,
+        bank: session.bank,
+        currencies: [...new Set(session.accounts.map((a) => a.currency).filter(Boolean))],
+        fetchedAt: new Date().toISOString(),
+      }
+      await store.set('cache', result)
+      return result
+    },
+
+    'POST /api/disconnect': async () => {
+      const session = await store.get('session')
+      if (session?.sessionId) await client.deleteSession(session.sessionId).catch((e) => console.warn('Could not end session:', e.message))
+      await store.del('session')
+      await store.del('cache')
+      return { connected: false }
+    },
+  }
+  routes['GET /callback'] = routes['GET /api/callback'] // the address registered for local use
+
+  const open = new Set(['GET /api/status', 'POST /api/login', 'POST /api/logout'])
+
+  // req: { method, path, query: URLSearchParams, headers: { lower-case name: value }, body: string, ip }
+  return async function handle(req) {
+    const name = `${req.method} ${req.path}`
+    const route = routes[name]
+    if (!route) return json(404, { error: 'Not found' })
+    // Changes only from the app itself, as JSON (a form on another site cannot send that).
+    if (req.method === 'POST') {
+      const origin = req.headers.origin
+      if ((origin && origin !== appUrl) || !String(req.headers['content-type'] ?? '').startsWith('application/json')) {
+        return json(403, { error: 'Not allowed' })
+      }
+    }
+    if (problem && name !== 'GET /api/status') return json(503, { error: problem })
+    if (!open.has(name) && !signedIn(req)) {
+      if (name.endsWith('/callback')) return redirect(backToApp({ connect_error: 'Please sign in, then connect your bank again.' }))
+      return json(401, { error: 'Please sign in.', login: true })
+    }
+    if (!client && !open.has(name)) return json(503, { error: 'No Enable Banking key is set up on the server.' })
+    try {
+      const result = await route(req)
+      return result && typeof result.status === 'number' && 'body' in result ? result : json(200, result)
+    } catch (error) {
+      const status = error.status && error.status < 500 && error.status !== 401 ? error.status : error.status === 401 && name === 'POST /api/login' ? 401 : 502
+      if (status >= 500) console.error(`${name}:`, error.message, error.detail ?? '')
+      return json(status, { error: error.message })
+    }
+  }
+}

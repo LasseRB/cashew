@@ -20,8 +20,9 @@ const props = defineProps({
   bank: { type: Object, default: null },
   fetchedAt: { type: String, default: null },
   currencies: { type: Array, default: () => [] },
+  auth: { type: String, default: null }, // 'ok' when signed in to the deployed app
 })
-defineEmits(['refresh', 'connect', 'disconnect'])
+defineEmits(['refresh', 'connect', 'disconnect', 'sign-out'])
 
 // Storage keys keep the old name (lebank) so saved choices survive the rename.
 const ledger = useLedger(props.data, props.source === 'demo' ? 'lebank-vue-v1' : 'lebank-live-v1')
@@ -130,8 +131,8 @@ function categorise(id, category) {
       />
       </template>
       <BankStatus
-        :source="source" :bank="bank" :fetched-at="fetchedAt" :currencies="currencies"
-        @refresh="$emit('refresh')" @connect="$emit('connect')" @disconnect="$emit('disconnect')"
+        :source="source" :bank="bank" :fetched-at="fetchedAt" :currencies="currencies" :auth="auth"
+        @refresh="$emit('refresh')" @connect="$emit('connect')" @disconnect="$emit('disconnect')" @sign-out="$emit('sign-out')"
       />
     </main>
   </div>

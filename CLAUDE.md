@@ -1,0 +1,27 @@
+# cashew
+
+Formerly "Lebank" (renamed 1 Dec 2026). Browser storage keys keep the `lebank-` prefix so
+saved choices survive; the project folder is still `lebank`.
+
+Personal bank overview for people new to finances. Vue 3 (Composition API, `<script setup>`) + Vite.
+Read README.md for structure and the data shape.
+
+## State (1 Dec 2026)
+- Installed, built and checked in a browser at desktop and phone widths; `npm test` passes.
+- Enable Banking sandbox app registered; key in git-ignored `config/<app id>.pem`.
+  Local backend in `server/` (`npm run server`, port 8000, redirect
+  `http://localhost:8000/callback`). App falls back to demo data on request.
+
+## Preferences
+- Style should match ReUI (https://reui.io), recreated in plain CSS. No ReUI Pro
+  access: do not try to connect the ReUI MCP.
+- Keep wording plain enough for a finance beginner.
+- Layout: fixed header with account switcher; sticky category sidebar outside the
+  main grid; main area uses the full remaining width.
+
+## Open
+- "Coming up" subtracts all outgoing payments before incoming ones, so it can show an
+  alarming shortfall. Proposed (not yet agreed): a date-by-date balance.
+- Real data: keys never in the frontend or the repo. The user's bank is not yet known;
+  sandbox login reaches Mock ASPSP, but the callback and data import are not yet tested
+  against real responses. Production access at Enable Banking not yet requested.

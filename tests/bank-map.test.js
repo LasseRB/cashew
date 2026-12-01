@@ -1,0 +1,130 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { accountKey, accountName, cleanName, pickBalance, toAppData, toTransactions } from '../server/map.js'
+import { UNSORTED } from '../src/lib/finance.js'
+
+const tx = (over) => ({
+  transaction_amount: { currency: 'DKK', amount: '100.00' },
+  credit_debit_indicator: 'DBIT',
+  status: 'BOOK',
+  booking_date: '2026-11-03',
+  ...over,
+})
+
+test('money out is negative, money in positive, decimals kept to øre', () => {
+  const [out, inn] = toTransactions(
+    [tx({ entry_reference: 'a', transaction_amount: { amount: '12.345' }, creditor: { name: 'Shop' } }),
+     tx({ entry_reference: 'b', credit_debit_indicator: 'CRDT', debtor: { name: 'Employer' } })],
+    'acc',
+  )
+  assert.equal(out.amount, -12.35)
+  assert.equal(out.name, 'Shop')
+  assert.equal(out.category, UNSORTED)
+  assert.equal(inn.amount, 100)
+  assert.equal(inn.name, 'Employer')
+})
+
+test('ids are stable and unique even without a bank reference', () => {
+  const raw = [tx({ remittance_information: ['Coffee'] }), tx({ remittance_information: ['Coffee'] })]
+  const first = toTransactions(raw, 'acc').map((t) => t.id)
+  const again = toTransactions(raw, 'acc').map((t) => t.id)
+  assert.deepEqual(first, again)
+  assert.notEqual(first[0], first[1])
+  assert.equal(toTransactions([tx({ entry_reference: 'r1' })], 'acc')[0].id, 'acc:r1')
+})
+
+test('account ids use the IBAN, not the per-connection uid', () => {
+  assert.equal(accountKey({ uid: 'u1', account_id: { iban: 'DK1' } }), 'DK1')
+  assert.equal(accountKey({ uid: 'u1', account_id: {} }), 'u1')
+})
+
+test('available balance is preferred and signs follow the amount', () => {
+  const b = (type, amount) => ({ balance_type: type, balance_amount: { amount } })
+  assert.equal(pickBalance([b('CLBD', '10'), b('CLAV', '12.5')]), 12.5)
+  assert.equal(pickBalance([b('OTHR', '-40')]), -40)
+  assert.equal(pickBalance([]), 0)
+})
+
+test('payments between your own accounts become transfers', () => {
+  const data = toAppData(
+    [
+      { id: 'DK1', iban: 'DK1', name: 'Everyday', balances: [], transactions: [
+        tx({ entry_reference: '1', creditor_account: { iban: 'DK2' }, creditor: { name: 'Me' } }),
+        tx({ entry_reference: '2', transaction_amount: { amount: '50' }, creditor: { name: 'Overførsel til opsparing' } }),
+        tx({ entry_reference: '3', transaction_amount: { amount: '75' }, creditor: { name: 'Shop' } }),
+      ] },
+      { id: 'DK2', iban: 'DK2', name: 'Savings', balances: [], transactions: [
+        tx({ entry_reference: '4', credit_debit_indicator: 'CRDT', debtor_account: { iban: 'DK1' } }),
+        tx({ entry_reference: '5', credit_debit_indicator: 'CRDT', transaction_amount: { amount: '50' } }),
+      ] },
+    ],
+    '2026-11-30',
+  )
+  const byId = Object.fromEntries(data.transactions.map((t) => [t.id, t]))
+  assert.equal(byId['DK1:1'].transferTo, 'DK2')
+  assert.equal(byId['DK2:4'].transferTo, 'DK1')
+  assert.equal(byId['DK1:2'].transferTo, 'DK2') // matched by amount and date
+  assert.equal(byId['DK2:5'].transferTo, 'DK1')
+  assert.equal(byId['DK1:3'].transferTo, undefined)
+  assert.equal(byId['DK1:1'].category, null)
+  assert.deepEqual(data.scheduled, [])
+  assert.equal('iban' in data.accounts[0], false)
+})
+
+test('same amount on the same day is not a transfer without transfer words or account numbers', () => {
+  const data = toAppData(
+    [
+      { id: 'DK1', iban: 'DK5020001544118028', name: 'A', balances: [], transactions: [
+        tx({ entry_reference: '1', transaction_amount: { amount: '12' }, creditor: { name: 'Gebyr udland 3722200011GEB' } }),
+        tx({ entry_reference: '2', transaction_amount: { amount: '500' }, remittance_information: ['Til 1544117544'] }),
+      ] },
+      { id: 'DK2', iban: 'DK5020001544117544', name: 'B', balances: [], transactions: [
+        tx({ entry_reference: '3', credit_debit_indicator: 'CRDT', transaction_amount: { amount: '12' } }),
+      ] },
+    ],
+    '2026-11-30',
+  )
+  const byId = Object.fromEntries(data.transactions.map((t) => [t.id, t]))
+  assert.equal(byId['DK1:1'].transferTo, undefined)
+  assert.equal(byId['DK2:3'].transferTo, undefined)
+  assert.equal(byId['DK1:2'].transferTo, 'DK2') // own account number in the text
+})
+
+test('a transfer to an account that is not yours is never paired by amount', () => {
+  const data = toAppData(
+    [
+      { id: 'DK1', iban: 'DK5020001544118028', name: 'A', balances: [], transactions: [
+        tx({ entry_reference: '1', transaction_amount: { amount: '74.7' }, remittance_information: ['Overførsel, konto nr. 1545437127'] }),
+      ] },
+      { id: 'DK2', iban: 'DK5020001544117544', name: 'B', balances: [], transactions: [
+        tx({ entry_reference: '2', credit_debit_indicator: 'CRDT', transaction_amount: { amount: '74.7' }, debtor: { name: 'Cafe' } }),
+      ] },
+    ],
+    '2026-11-30',
+  )
+  assert.equal(data.transactions.filter((t) => t.transferTo).length, 0)
+})
+
+test('bank texts become stable, readable names', () => {
+  assert.equal(cleanName('Visa køb 90.00 MURRES CAFE STOCKHOLM Den 04.06'), 'MURRES CAFE STOCKHOLM')
+  assert.equal(cleanName('Dankort-nota Netto Slocher 7488'), 'Netto Slocher')
+  assert.equal(cleanName('MobilePay: Sanne Sondersen 1670018411450212'), 'MobilePay: Sanne Sondersen')
+  assert.equal(cleanName('Gebyr udland 3722200011GEB'), 'Gebyr udland')
+  assert.equal(cleanName('Bgs Konsulentfirmaet Fup &amp; Fidus A/S'), 'Bgs Konsulentfirmaet Fup & Fidus A/S')
+  assert.equal(cleanName('Overførsel, konto nr. 1545437127'), 'Overførsel, konto nr. 1545437127')
+  assert.equal(cleanName('Bgs Members fee 2019'), 'Bgs Members fee 2019')
+  assert.equal(cleanName('4412345678'), '4412345678')
+})
+
+test('accounts are named by product, with digits when names repeat', () => {
+  assert.equal(accountName({ name: 'Anders Madsen', product: 'Grundkonto' }), 'Grundkonto')
+  const data = toAppData(
+    [
+      { id: 'a', iban: 'DK001111', name: 'Grundkonto', balances: [], transactions: [] },
+      { id: 'b', iban: 'DK002222', name: 'Grundkonto', balances: [], transactions: [] },
+      { id: 'c', iban: 'DK003333', name: 'Opsparing', balances: [], transactions: [] },
+    ],
+    '2026-11-30',
+  )
+  assert.deepEqual(data.accounts.map((a) => a.name), ['Grundkonto …1111', 'Grundkonto …2222', 'Opsparing'])
+})

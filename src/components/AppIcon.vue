@@ -1,0 +1,22 @@
+<script setup>
+const PATHS = {
+  switcher: 'm7 15 5 5 5-5M7 9l5-5 5 5',
+  check: 'M20 6 9 17l-5-5',
+  left: 'm15 18-6-6 6-6',
+  right: 'm9 18 6-6-6-6',
+  up: 'm18 15-6-6-6 6',
+  chevronDown: 'm6 9 6 6 6-6',
+  close: 'M18 6 6 18M6 6l12 12',
+  search: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM21 21l-4.3-4.3',
+  sidebar: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 3v18',
+  warning: 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
+  sortDown: 'M12 5v14M19 12l-7 7-7-7',
+  sortUp: 'M12 19V5M5 12l7-7 7 7',
+  grip: 'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01',
+}
+defineProps({ name: { type: String, required: true } })
+</script>
+
+<template>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="PATHS[name]" /></svg>
+</template>

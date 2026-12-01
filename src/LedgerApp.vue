@@ -1,0 +1,145 @@
+<script setup>
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import AppHeader from './components/AppHeader.vue'
+import AppToast from './components/AppToast.vue'
+import BankStatus from './components/BankStatus.vue'
+import CategorySidebar from './components/CategorySidebar.vue'
+import ColorMenu from './components/ColorMenu.vue'
+import ComingUp from './components/ComingUp.vue'
+import MonthOverview from './components/MonthOverview.vue'
+import PaymentList from './components/PaymentList.vue'
+import StatsView from './components/StatsView.vue'
+import { provideColorMenu } from './composables/useColorMenu.js'
+import { useLedger } from './composables/useLedger.js'
+import { useToast } from './composables/useToast.js'
+import { UNSORTED } from './lib/finance.js'
+
+const props = defineProps({
+  data: { type: Object, required: true },
+  source: { type: String, required: true }, // 'demo' or 'live'
+  bank: { type: Object, default: null },
+  fetchedAt: { type: String, default: null },
+  currencies: { type: Array, default: () => [] },
+})
+defineEmits(['refresh', 'connect', 'disconnect'])
+
+// Storage keys keep the old name (lebank) so saved choices survive the rename.
+const ledger = useLedger(props.data, props.source === 'demo' ? 'lebank-vue-v1' : 'lebank-live-v1')
+const {
+  view, months, accounts, account, accountName, asOf,
+  summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, comingUp, outlook,
+} = ledger
+const { toast, show, dismiss } = useToast()
+const colorMenu = provideColorMenu()
+
+// The numbers row and "Coming up" are hidden for now. Set to true to bring them back.
+const showExtras = false
+
+// Category sidebar: always visible on wide screens, a drawer on narrow ones.
+const sidebarOpen = ref(false)
+const narrow = window.matchMedia('(max-width: 860px)')
+const closeSidebar = () => (sidebarOpen.value = false)
+const onKey = (e) => {
+  if (e.key === 'Escape') closeSidebar()
+}
+watch(sidebarOpen, (open) => (document.body.style.overflow = open ? 'hidden' : ''))
+onMounted(() => {
+  narrow.addEventListener('change', closeSidebar)
+  document.addEventListener('keydown', onKey)
+})
+onUnmounted(() => {
+  narrow.removeEventListener('change', closeSidebar)
+  document.removeEventListener('keydown', onKey)
+})
+
+const scrollToPayments = async () => {
+  await nextTick()
+  document.getElementById('payments').scrollIntoView({ block: 'start' })
+}
+function selectCategory(name) {
+  if (view.mode === 'stats') return showCategory(name)
+  ledger.filterCategory(name)
+  if (sidebarOpen.value) {
+    closeSidebar()
+    scrollToPayments()
+  }
+}
+// From the statistics view: show that category's payments.
+function showCategory(name) {
+  view.mode = 'payments'
+  if (name !== UNSORTED) view.direction = 'out'
+  view.category = name
+  view.type = 'all'
+  if (sidebarOpen.value) closeSidebar()
+  scrollToPayments()
+}
+function showUnsorted() {
+  view.category = UNSORTED
+  view.type = 'all'
+  scrollToPayments()
+}
+function categorise(id, category) {
+  const result = ledger.categorise(id, category)
+  if (!result) return
+  if (result.error) return show(result.error)
+  const undo = { label: 'Undo', run: result.undo }
+  if (result.count > 1) {
+    show(`${result.count} "${result.name}" payments (all months) → ${category}`, [
+      { label: 'Only this one', run: result.onlyThisOne },
+      undo,
+    ])
+  } else show(`Moved to ${category}`, [undo])
+}
+</script>
+
+<template>
+  <AppHeader
+    :accounts="accounts" :account="account" :month="view.month" :months="months"
+    :sidebar-open="sidebarOpen" :inert="sidebarOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
+    @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
+  />
+  <div class="shell">
+    <CategorySidebar
+      :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categoriesFor(view.direction)"
+      :direction="view.direction" :selected="view.category"
+      :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
+      :add-category="ledger.addCategory" :category-color="ledger.categoryColor"
+      @select="selectCategory" @reorder="ledger.setCategoryOrder" @toggle-direction="ledger.toggleDirection"
+      @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
+    />
+    <main :inert="sidebarOpen">
+      <StatsView
+        v-if="view.mode === 'stats'"
+        :stats="ledger.stats.value" :month="view.month" :account="account" :so-far="soFar"
+        :category-color="ledger.categoryColor" @show-category="showCategory"
+        :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
+      />
+      <template v-else>
+      <MonthOverview
+        :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
+        :month="view.month" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
+        @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)"
+      />
+      <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
+      <PaymentList
+        :view="view" :groups="groups" :options-for="ledger.optionsFor" :account-name="accountName"
+        :account-color="ledger.accountColor" :category-color="ledger.categoryColor"
+        @categorise="categorise" @filter-type="ledger.filterType" @clear-category="view.category = null"
+        @set-category-color="ledger.setCategoryColor"
+        @set-group="view.group = $event" @set-sort="view.sort = $event" @search="view.search = $event"
+      />
+      </template>
+      <BankStatus
+        :source="source" :bank="bank" :fetched-at="fetchedAt" :currencies="currencies"
+        @refresh="$emit('refresh')" @connect="$emit('connect')" @disconnect="$emit('disconnect')"
+      />
+    </main>
+  </div>
+  <div v-if="sidebarOpen" id="scrim" @click="closeSidebar"></div>
+  <ColorMenu
+    :state="colorMenu.state" :custom="ledger.customColors"
+    @pick="colorMenu.pick" @close="colorMenu.close"
+    @add-custom="ledger.addCustomColor" @remove-custom="ledger.removeCustomColor"
+  />
+  <AppToast :toast="toast" @dismiss="dismiss" />
+</template>

@@ -1,0 +1,144 @@
+// Turns Enable Banking's account data into the shape the app uses (see README).
+// Plain functions with no network access, so they can be tested.
+import { UNSORTED } from '../src/lib/finance.js'
+
+// Which balance to show, best first: available balances before booked ones.
+const BALANCE_ORDER = ['CLAV', 'ITAV', 'XPCD', 'ITBD', 'CLBD', 'OPAV', 'PRCD', 'VALU', 'OTHR']
+
+const money = (amount) => Math.round(Math.abs(Number(amount)) * 100) / 100
+
+// A stable id for an account, so saved category choices survive reconnecting.
+// (The `uid` Enable Banking gives changes with every new connection.)
+export function accountKey(account) {
+  return account.account_id?.iban || account.account_id?.other?.identification || account.uid
+}
+
+// Banks often put the holder's name in `name` ("Anders Madsen" on every account),
+// so the product ("Grundkonto") says more. Duplicates get the account's last digits.
+export function accountName(account) {
+  const iban = account.account_id?.iban
+  return account.product || account.name || (iban ? `Account …${iban.slice(-4)}` : 'Account')
+}
+function nameAccounts(accounts) {
+  const count = (name) => accounts.filter((a) => a.name === name).length
+  return accounts.map((a) => (count(a.name) > 1 && a.iban ? { ...a, name: `${a.name} …${a.iban.slice(-4)}` } : a))
+}
+// A Danish IBAN ends with the account number people write in transfer texts.
+const accountNumber = (iban) => (iban?.startsWith('DK') ? iban.slice(-10) : null)
+
+export function pickBalance(balances = []) {
+  const found = BALANCE_ORDER.map((type) => balances.find((b) => b.balance_type === type)).find(Boolean)
+  const chosen = found ?? balances[0]
+  if (!chosen) return 0
+  const value = money(chosen.balance_amount.amount)
+  return Number(chosen.balance_amount.amount) < 0 ? -value : value
+}
+
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'" }
+const clean = (text) =>
+  (text ?? '').replace(/&(?:amp|lt|gt|quot|apos|#39);/g, (e) => ENTITIES[e]).replace(/\s+/g, ' ').trim()
+
+// Bank texts carry card details, dates and reference numbers that change every time.
+// Removing them makes repeat payments share a name, so category choices can follow.
+export function cleanName(raw) {
+  const text = clean(raw)
+  const name = text
+    // "Visa køb 90.00 MURRES CAFE STOCKHOLM Den 04.06" -> "MURRES CAFE STOCKHOLM"
+    .replace(/^(?:visa|mastercard|maestro)(?:\/dankort)? køb [\d.,]+ (?:[A-Z]{3} )?(.+?)(?: den \d{1,2}\.\d{1,2})?$/i, '$1')
+    // "Dankort-nota Netto Slocher 7488" -> "Netto Slocher"
+    .replace(/^dankort-nota (.+?)(?: \d{3,})?$/i, '$1')
+    // trailing references like "1670018411450212" or "3722200011GEB", but not "konto nr. 123…"
+    .replace(/(?<!nr\.)(?: [\w-]*\d{6,}[\w-]*)+$/, '')
+    .trim()
+  return name || text
+}
+
+// Words that suggest money moved between accounts (Danish and English).
+const TRANSFER_WORDS = /overf[øo]r|transfer|til konto|fra konto|egen konto|opsparing/i
+
+export function toTransactions(raw, accountId) {
+  const seen = new Map()
+  return raw.map((t) => {
+    const out = t.credit_debit_indicator === 'DBIT'
+    const amount = out ? -money(t.transaction_amount.amount) : money(t.transaction_amount.amount)
+    const date = t.booking_date || t.value_date || t.transaction_date
+    const text = clean([].concat(t.remittance_information ?? []).join(' '))
+    const party = clean(out ? t.creditor?.name : t.debtor?.name)
+    const name = cleanName(party || text) || (out ? 'Payment out' : 'Payment in')
+    // Banks usually give an id. If not, build one from the details and count repeats.
+    let ref = t.entry_reference || t.transaction_id
+    if (!ref) {
+      const base = `${date}|${amount}|${name}|${text}`
+      const n = (seen.get(base) ?? 0) + 1
+      seen.set(base, n)
+      ref = `${base}|${n}`
+    }
+    return {
+      id: `${accountId}:${ref}`,
+      date,
+      account: accountId,
+      name,
+      amount,
+      category: UNSORTED,
+      transferTo: undefined,
+      pending: t.status === 'PDNG',
+      otherIban: (out ? t.creditor_account : t.debtor_account)?.iban,
+      text: `${party} ${text}`,
+    }
+  })
+}
+
+// Marks payments between your own accounts as transfers, so they are not counted
+// as spending or income: by the other account's IBAN, by one of your account numbers
+// in the text, or by an opposite amount on the same day in another of your accounts
+// when one side reads like a transfer. (Amount alone gave false matches: a wrongly
+// hidden payment is worse than a missed transfer, which you can still see.)
+export function markTransfers(transactions, accounts) {
+  const byIban = new Map(accounts.filter((a) => a.iban).map((a) => [a.iban, a.id]))
+  const byNumber = accounts.map((a) => [accountNumber(a.iban), a.id]).filter(([n]) => n)
+  for (const t of transactions) {
+    const other =
+      byIban.get(t.otherIban) ?? byNumber.find(([n, id]) => id !== t.account && t.text.includes(n))?.[1]
+    if (other && other !== t.account) t.transferTo = other
+  }
+  // A text naming an account number that is not yours is a payment to someone else.
+  const own = new Set(byNumber.map(([n]) => n))
+  const othersAccount = (t) => (t.text.match(/\b\d{10}\b/g) ?? []).some((n) => !own.has(n))
+  const looksLikeTransfer = (t) => TRANSFER_WORDS.test(t.text) && !othersAccount(t)
+  const open = transactions.filter((t) => !t.transferTo && !othersAccount(t))
+  for (const t of open) {
+    if (t.transferTo || t.amount >= 0) continue
+    const match = open.find(
+      (u) =>
+        !u.transferTo && u.account !== t.account && u.date === t.date && u.amount === -t.amount &&
+        (looksLikeTransfer(t) || looksLikeTransfer(u)),
+    )
+    if (match) {
+      t.transferTo = match.account
+      match.transferTo = t.account
+    }
+  }
+  for (const t of transactions) {
+    if (t.transferTo) t.category = null
+    delete t.otherIban
+    delete t.text
+  }
+  return transactions
+}
+
+// accounts: [{ id, uid, name, iban, balances, transactions }] with raw Enable Banking data.
+export function toAppData(accounts, asOf) {
+  const list = nameAccounts(
+    accounts.map((a) => ({ id: a.id, name: a.name, balance: pickBalance(a.balances), iban: a.iban })),
+  )
+  const transactions = markTransfers(
+    accounts.flatMap((a) => toTransactions(a.transactions, a.id)),
+    list,
+  ).sort((x, y) => x.date.localeCompare(y.date))
+  return {
+    asOf,
+    accounts: list.map(({ iban, ...rest }) => rest),
+    transactions,
+    scheduled: [],
+  }
+}

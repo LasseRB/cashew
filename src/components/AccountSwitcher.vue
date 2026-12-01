@@ -1,0 +1,99 @@
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { kr } from '../lib/format.js'
+import AppAvatar from './AppAvatar.vue'
+import AppIcon from './AppIcon.vue'
+import { useColorMenu } from '../composables/useColorMenu.js'
+
+const props = defineProps({
+  accounts: { type: Array, required: true },
+  selected: { type: Object, required: true },
+  accountColor: { type: Function, required: true },
+})
+const emit = defineEmits(['pick', 'set-color'])
+const openColorMenu = useColorMenu()
+// Right-click an account to pick its colour ("All accounts" has none).
+function chooseColor(event, a) {
+  if (a.id === 'all') return
+  openColorMenu(event, { label: `Colour for ${a.name}`, value: props.accountColor(a.id), onPick: (c) => emit('set-color', a.id, c) })
+}
+
+const open = ref(false)
+const query = ref('')
+const highlight = ref(0)
+const top = ref(48)
+const trigger = ref(null)
+const popup = ref(null)
+const input = ref(null)
+
+const shown = computed(() =>
+  props.accounts.filter((a) => a.name.toLowerCase().includes(query.value.toLowerCase())),
+)
+
+async function setOpen(value) {
+  open.value = value
+  if (!value) return
+  query.value = ''
+  highlight.value = Math.max(0, props.accounts.findIndex((a) => a.id === props.selected.id))
+  top.value = trigger.value.getBoundingClientRect().bottom + 6
+  await nextTick()
+  input.value.focus()
+}
+function pick(id) {
+  emit('pick', id)
+  setOpen(false)
+  trigger.value.focus()
+}
+function step(by) {
+  const n = shown.value.length || 1
+  highlight.value = (highlight.value + by + n) % n
+}
+function onKey(e) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    // Not while the mobile category drawer covers the header.
+    if (!trigger.value.closest('[inert]')) setOpen(!open.value)
+  } else if (e.key === 'Escape' && open.value) {
+    setOpen(false)
+    trigger.value.focus()
+  }
+}
+function onPointer(e) {
+  if (!popup.value?.contains(e.target) && !trigger.value.contains(e.target)) open.value = false
+}
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  document.addEventListener('pointerdown', onPointer)
+})
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKey)
+  document.removeEventListener('pointerdown', onPointer)
+})
+</script>
+
+<template>
+  <button id="switch" ref="trigger" aria-haspopup="true" :aria-expanded="open" @click="setOpen(!open)" @contextmenu="chooseColor($event, selected)">
+    <AppAvatar :name="selected.name" :color="accountColor(selected.id)" />{{ selected.name }}<AppIcon name="switcher" />
+  </button>
+  <div v-if="open" id="pop" ref="popup" :style="{ top: `${top}px` }">
+    <label class="search">
+      <AppIcon name="search" />
+      <input
+        id="find" ref="input" v-model="query" placeholder="Find account…" aria-label="Find account"
+        @input="highlight = 0"
+        @keydown.down.prevent="step(1)"
+        @keydown.up.prevent="step(-1)"
+        @keydown.enter="shown[highlight] && pick(shown[highlight].id)"
+      />
+    </label>
+    <div class="heading">Accounts</div>
+    <div id="list">
+      <button v-for="(a, i) in shown" :key="a.id" class="acct" :class="{ sel: i === highlight }" @click="pick(a.id)" @contextmenu="chooseColor($event, a)">
+        <AppAvatar :name="a.name" :color="accountColor(a.id)" /><span>{{ a.name }}</span><small>{{ kr(a.balance) }}</small>
+        <span class="tick"><AppIcon v-if="a.id === selected.id" name="check" /></span>
+      </button>
+      <div v-if="!shown.length" class="empty">No account found.</div>
+    </div>
+    <div class="foot"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> select <kbd>esc</kbd> close</div>
+  </div>
+</template>

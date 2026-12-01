@@ -1,0 +1,68 @@
+<script setup>
+import { computed } from 'vue'
+import { colorVar } from '../lib/colors.js'
+import { dayLabel, signed } from '../lib/format.js'
+import AppIcon from './AppIcon.vue'
+import PaymentRow from './PaymentRow.vue'
+
+const props = defineProps({
+  view: { type: Object, required: true },
+  groups: { type: Array, required: true },
+  optionsFor: { type: Function, required: true },
+  accountName: { type: Function, required: true },
+  accountColor: { type: Function, required: true },
+  categoryColor: { type: Function, required: true },
+})
+defineEmits(['categorise', 'filter-type', 'clear-category', 'set-group', 'set-sort', 'search', 'set-category-color'])
+
+const GROUPS = [['date', 'By day'], ['cat', 'By category']]
+const TYPES = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['transfer', 'Transfers']]
+
+const heading = (key) => (/^\d{4}-\d{2}-\d{2}$/.test(key) ? dayLabel(key) : key)
+const showDate = computed(() => props.view.group === 'cat' || ['big', 'small'].includes(props.view.sort))
+const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.view.sort === up ? 'sortUp' : 'switcher')
+</script>
+
+<template>
+  <section id="payments" class="frame">
+    <div class="fhead">
+      <h2>Payments</h2>
+      <div class="tabs" role="group" aria-label="Group payments">
+        <button v-for="[key, label] in GROUPS" :key="key" :class="{ on: view.group === key }" :aria-pressed="view.group === key" @click="$emit('set-group', key)">{{ label }}</button>
+      </div>
+    </div>
+    <div class="panel grid-panel">
+      <div class="toolbar">
+        <div class="inputwrap">
+          <AppIcon name="search" />
+          <input :value="view.search" placeholder="Search payments" aria-label="Search payments" @input="$emit('search', $event.target.value)" />
+        </div>
+        <div class="tabs" role="group" aria-label="Filter payments">
+          <button v-for="[key, label] in TYPES" :key="key" :class="{ on: view.type === key }" :aria-pressed="view.type === key" @click="$emit('filter-type', key)">{{ label }}</button>
+        </div>
+      </div>
+      <div v-if="view.category" id="clear">
+        <span class="dim">Category</span><span class="dim">is</span><span>{{ view.category }}</span>
+        <button aria-label="Remove filter" @click="$emit('clear-category')"><AppIcon name="close" /></button>
+      </div>
+      <div class="thead">
+        <button title="Sort by date" @click="$emit('set-sort', view.sort === 'new' ? 'old' : 'new')">Payment <AppIcon :name="sortIcon('new', 'old')" /></button>
+        <span>Category</span>
+        <button class="amount" title="Sort by size" @click="$emit('set-sort', view.sort === 'big' ? 'small' : 'big')">Amount <AppIcon :name="sortIcon('big', 'small')" /></button>
+      </div>
+      <div id="txs">
+        <template v-for="group in groups" :key="group.key">
+          <div class="group"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
+          <PaymentRow
+            v-for="t in group.items" :key="t.id" :payment="t"
+            :options="t.transferTo ? [] : optionsFor(t)" :account-name="accountName(t.account)" :show-date="showDate"
+            :account-color="accountColor(t.account)" :category-color="t.transferTo ? null : categoryColor(t.category)"
+            @categorise="(id, category) => $emit('categorise', id, category)"
+            @set-category-color="(name, c) => $emit('set-category-color', name, c)"
+          />
+        </template>
+        <div v-if="!groups.length" class="empty">No payments match. Try another filter or month.</div>
+      </div>
+    </div>
+  </section>
+</template>

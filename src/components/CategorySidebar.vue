@@ -1,0 +1,90 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { UNSORTED } from '../lib/finance.js'
+import { kr } from '../lib/format.js'
+import { colorVar } from '../lib/colors.js'
+import AppIcon from './AppIcon.vue'
+import DashGrid from './DashGrid.vue'
+import { useColorMenu } from '../composables/useColorMenu.js'
+
+const props = defineProps({
+  rows: { type: Array, required: true },
+  categories: { type: Array, required: true },
+  direction: { type: String, required: true },
+  selected: { type: String, default: null },
+  totalAmount: { type: Number, required: true },
+  open: Boolean,
+  addCategory: { type: Function, required: true },
+  categoryColor: { type: Function, required: true },
+})
+const emit = defineEmits(['select', 'reorder', 'toggle-direction', 'drop-payment', 'close', 'set-color'])
+
+// Categories can be dragged by their grip to change the order; "Needs sorting" stays last.
+const byName = computed(() => Object.fromEntries(props.rows.map((r) => [r.name, r])))
+const cards = computed(() => props.rows.map((r) => ({ id: r.name, label: r.name, x: 0, w: 12, fixed: r.name === UNSORTED })))
+function reorder(layout) {
+  emit('reorder', layout.map((l) => l.id).filter((id) => props.categories.includes(id)))
+}
+const openColorMenu = useColorMenu()
+// Right-click a category (or press the menu key on it) to pick its colour.
+function chooseColor(event, name) {
+  if (!props.categories.includes(name)) return
+  openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor(name), onPick: (c) => emit('set-color', name, c) })
+}
+const name = ref('')
+const error = ref('')
+const dropTarget = ref(null)
+const max = computed(() => Math.max(1, ...props.rows.map((r) => r.value)))
+const share = (v) => (props.totalAmount ? Math.round((v / props.totalAmount) * 100) : 0)
+
+function submit() {
+  if (!name.value.trim()) return
+  if (props.addCategory(name.value)) {
+    name.value = ''
+    error.value = ''
+  } else error.value = 'That category already exists.'
+}
+function drop(event, category) {
+  dropTarget.value = null
+  emit('drop-payment', event.dataTransfer.getData('text/plain'), category)
+}
+</script>
+
+<template>
+  <aside id="side" :class="{ open }" aria-labelledby="cattitle">
+    <div class="shead">
+      <h2 id="cattitle">{{ direction === 'out' ? 'Where it went' : 'Where it came from' }}</h2>
+      <button class="mobile sideclose" aria-label="Close categories" @click="$emit('close')"><AppIcon name="close" /></button>
+    </div>
+    <div class="tools">
+      <button @click="$emit('toggle-direction')">{{ direction === 'out' ? 'Show money in' : 'Show money out' }}</button>
+    </div>
+    <div id="cats">
+      <DashGrid class="catgrid" single :gap="2" :cards="cards" @update:layout="reorder">
+      <template #card="{ id }">
+      <div
+        v-for="row in [byName[id]].filter(Boolean)" :key="row.name" class="cat"
+        :class="{ income: direction === 'in', sel: selected === row.name, drop: dropTarget === row.name }"
+        @dragover.prevent="dropTarget = row.name"
+        @dragleave="dropTarget = null"
+        @drop.prevent="drop($event, row.name)"
+        @contextmenu="chooseColor($event, row.name)"
+      >
+        <button class="pick" :aria-pressed="selected === row.name" @click="$emit('select', row.name)">
+          <span class="row1">
+            <span class="cname"><i v-if="categoryColor(row.name)" class="dot" :style="{ background: colorVar(categoryColor(row.name)) }"></i>{{ row.name }}</span>
+            <span><b>{{ kr(row.value) }}</b> <small>{{ share(row.value) }}%</small></span>
+          </span>
+          <span class="track"><i :style="{ width: `${(row.value / max) * 100}%`, background: colorVar(categoryColor(row.name)) }"></i></span>
+        </button>
+      </div>
+      </template>
+      </DashGrid>
+    </div>
+    <form id="add" @submit.prevent="submit">
+      <input v-model="name" placeholder="New category" maxlength="30" aria-label="New category name" @input="error = ''" />
+      <button>Add</button>
+    </form>
+    <div class="sfoot" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Right-click to colour.' }}</div>
+  </aside>
+</template>

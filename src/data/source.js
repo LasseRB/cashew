@@ -1,0 +1,97 @@
+// The one place the app gets its data: your bank through the local backend
+// (npm run server), or made-up demo data. See README for the shape.
+import { createDemoData } from './demo.js'
+
+// Storage keys keep the app's old name (lebank), so saved choices survive the rename.
+const CHOICE = 'lebank-source' // 'demo' when you chose to look at demo data
+const OFFLINE = 'The bank connection is not running. Start it with "npm run server" and try again.'
+
+function remember(value) {
+  try {
+    if (value) localStorage.setItem(CHOICE, value)
+    else localStorage.removeItem(CHOICE)
+  } catch {
+    // Storage blocked: the choice just won't be remembered.
+  }
+}
+function remembered() {
+  try {
+    return localStorage.getItem(CHOICE)
+  } catch {
+    return null
+  }
+}
+
+async function api(path, options = {}) {
+  let res
+  try {
+    res = await fetch(`/api${path}`, { ...options, headers: { 'Content-Type': 'application/json' } })
+  } catch {
+    throw Object.assign(new Error(OFFLINE), { offline: true })
+  }
+  const body = await res.json().catch(() => null)
+  // With the backend stopped, the dev server answers with an empty error.
+  if (!body) throw Object.assign(new Error(OFFLINE), { offline: true })
+  if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { status: res.status })
+  return body
+}
+
+// What the bank sent back after logging in, read once and removed from the address bar.
+function takeReturnMessage() {
+  const params = new URLSearchParams(location.search)
+  const problem = params.get('connect_error')
+  const connected = params.has('connected')
+  if (problem || connected) history.replaceState(null, '', location.pathname)
+  return { problem, connected }
+}
+
+// Returns { status: 'ready', source, data, ... } or { status: 'connect', problem, ... }.
+export async function loadData({ refresh = false } = {}) {
+  const back = takeReturnMessage()
+  if (back.connected) remember(null)
+  if (back.problem) return { status: 'connect', problem: back.problem, configured: true }
+  if (remembered() === 'demo') return { status: 'ready', source: 'demo', data: createDemoData() }
+
+  let status
+  try {
+    status = await api('/status')
+  } catch (error) {
+    return { status: 'connect', problem: error.message, offline: true }
+  }
+  if (!status.configured) {
+    return {
+      status: 'connect',
+      problem: 'The backend found no Enable Banking key. Put the .pem file in the config folder and restart it.',
+    }
+  }
+  if (!status.connected) {
+    return {
+      status: 'connect',
+      configured: true,
+      problem: status.expired ? 'Your bank connection has ended. Connect again to see new payments.' : null,
+    }
+  }
+  try {
+    const result = await api(`/data${refresh ? '?refresh=1' : ''}`)
+    return { status: 'ready', source: 'live', ...result }
+  } catch (error) {
+    return { status: 'connect', configured: true, connected: true, bank: status.bank, problem: error.message }
+  }
+}
+
+export function chooseDemo() {
+  remember('demo')
+}
+export function chooseBank() {
+  remember(null)
+}
+
+export const listBanks = (country) => api(`/banks?country=${encodeURIComponent(country)}`)
+
+// Sends you to your bank's own login page. The bank then sends you back here.
+export async function connectBank(bank) {
+  const { url } = await api('/connect', { method: 'POST', body: JSON.stringify(bank) })
+  location.assign(url)
+}
+
+export const disconnect = () => api('/disconnect', { method: 'POST', body: '{}' })

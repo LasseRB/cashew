@@ -1,0 +1,116 @@
+# cashew
+
+A bank overview for people who are new to finances. Vue 3 (Composition API) and Vite.
+It reads your real accounts through Enable Banking via a small local backend, or shows
+made-up demo data.
+
+## Run it
+You need Node.js 20.19+ or 22.12+.
+
+    npm install
+    npm run server   # local backend on http://localhost:8000 (talks to Enable Banking)
+    npm run dev      # the app on http://localhost:5173 (always this port)
+    npm test         # calculation and bank-data tests (needs no installed packages)
+    npm run build    # production build in dist/
+
+Without the backend the app offers demo data instead.
+
+## What is where
+    server/index.js             local backend: bank login, callback, data, disconnect
+    server/enablebanking.js     signed calls to the Enable Banking API
+    server/map.js               bank data -> the app's data shape (tested)
+    config/                     git-ignored: your .pem key, session.json, cache.json
+    src/App.vue                 loading / connect screen / your accounts
+    src/LedgerApp.vue           the overview itself
+    src/data/source.js          the one place the app gets data (backend or demo)
+    src/data/demo.js            made-up accounts, payments and scheduled payments
+    src/lib/                    plain JavaScript: calculations and formatting
+    src/composables/            useLedger (state), useStoredChoices, useToast
+    src/components/             one file per part of the screen
+    src/styles.css              ReUI-inspired styling
+
+Category choices, lists and order, and the colours you give accounts and categories, are
+saved in your browser (localStorage).
+
+Colours: right-click a category, an account (in the switcher) or a payment to colour it
+(a payment colours its category). "+ New colour" opens a colour wheel; colours you make
+are kept for reuse, and right-clicking one in the menu deletes it. On an account page the
+circle before its name does the same. Payment cards take their category's hue.
+
+Statistics: the Payments | Statistics switch in the header. It shows the month's totals,
+where the money went, money in and out over 3 months, the biggest changes, top places and
+each category against its usual month (`statistics()` in `src/lib/finance.js`). While a
+month is still going, earlier months count only the same days. Cards can be dragged by their
+grip (or moved with the arrow keys) and snap into open space on a 12-column grid
+(`src/lib/layout.js`, `DashGrid.vue`). Drag a card's right edge (or Shift + left/right
+arrow on its grip) to change its width in whole columns; heights follow the content. The
+layout is saved in your browser, and "Reset layout" restores it. On narrow screens the
+cards stack and dragging changes their order.
+
+Categories in the sidebar are reordered the same way: drag a category by its grip (or
+up/down arrow on it). "Needs sorting" stays last.
+
+The numbers row and "Coming up" are hidden for now: `showExtras` in `src/LedgerApp.vue`.
+Choices are saved per payment; they are not yet applied to payments that arrive later.
+
+## Coming up
+- **Scheduled**: items in `scheduled` (what a bank might report).
+- **Expected**: once in each of the last three months, within 3 days, amounts within 20%.
+  It assumes `asOf` is at or near a month end, and caps the day at the 28th.
+  A real-data version needs a better rule, including weekends and mid-month dates.
+- A scheduled item replaces an expected one with the same account, name, direction and month.
+- Transfers between your accounts show only when viewing a single account.
+
+## Real data (Enable Banking)
+Set up once:
+1. Register an application at enablebanking.com (sandbox while testing) with the
+   redirect URL `http://localhost:8000/callback`.
+2. Put the downloaded key in `config/` as `<application id>.pem` (the name it downloads
+   with). `EB_KEY_FILE` and `EB_APP_ID` override this. Never commit it.
+3. `npm run server`, `npm run dev`, open the app and pick your bank. In the sandbox, use
+   "Mock ASPSP" (a made-up test bank) or a real bank's test version.
+
+How it works: the app asks the backend for a login link, you approve access on the bank's
+own site, the bank sends you to `/callback`, and the backend stores the session in
+`config/session.json` (90 days, or less if the bank allows less). Data is fetched for the
+current month and the three before, cached for 6 hours in `config/cache.json`;
+"Get new payments" fetches again. The backend listens on 127.0.0.1 only.
+
+What the mapping does (`server/map.js`):
+- Account ids are the IBAN (stable across reconnects); transaction ids are the bank's
+  reference, or built from the details when there is none.
+- Accounts are named by product ("Grundkonto"), not the holder's name; repeats get the
+  last 4 digits.
+- Names are cleaned so repeat payments match: card prefixes, amounts, dates and long
+  reference numbers are removed ("Visa køb 90.00 MURRES CAFE Den 04.06" -> "MURRES CAFE").
+- Payments between your own accounts become transfers: by the other IBAN, by one of your
+  account numbers in the text, or by an opposite amount on the same day when one side
+  reads like a transfer and names no one else's account. Amount alone gave false matches.
+- The available balance is preferred. Pending payments are included in the month.
+- Amounts are rounded to øre. Everything is shown as kr, even if the bank reports another
+  currency (the app says so). Banks give no scheduled payments here, so "Coming up" uses
+  only the expected ones.
+- Saved category choices for real data use their own storage key (`lebank-live-v1`).
+  Storage keys keep the app's old name, lebank, so saved choices survived the rename.
+
+Still to do: a mid-month rule for expected payments, weekends, more banks' quirks, and
+production access at Enable Banking.
+
+## Data shape
+`loadData()` (via the backend, or demo) gives:
+
+    {
+      asOf: 'YYYY-MM-DD',
+      accounts:     [{ id, name, balance }],
+      transactions: [{ id, date, account, name, amount, category, transferTo }],
+      scheduled:    [{ date, account, name, amount, transferTo? }]
+    }
+
+Amounts are in DKK; money out is negative. `category` is `'Needs sorting'` if unknown
+(`null` for transfers); `transferTo` is the other account's id for transfers only.
+
+Never put private keys or tokens in the frontend: everything there is readable in the browser.
+
+## Design credit
+Styling adapted from ReUI (https://github.com/keenthemes/reui), MIT. The notice is in
+`src/styles.css`. These are not ReUI's React components.

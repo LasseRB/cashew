@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { accountLabels, balanceText } from '../lib/format.js'
+import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
@@ -10,12 +11,17 @@ const props = defineProps({
   selected: { type: Object, required: true },
   accountColor: { type: Function, required: true },
 })
-const emit = defineEmits(['pick', 'set-color'])
+const emit = defineEmits(['pick', 'set-color', 'rename'])
 const openColorMenu = useColorMenu()
-// Right-click an account to pick its colour ("All accounts" has none).
+// Right-click an account to rename it or pick its colour ("All accounts" has neither).
 function chooseColor(event, a) {
   if (a.id === 'all') return
-  openColorMenu(event, { label: `Colour for ${a.name}`, value: props.accountColor(a.id), onPick: (c) => emit('set-color', a.id, c) })
+  openColorMenu(event, {
+    label: a.name,
+    value: props.accountColor(a.id),
+    onPick: (c) => emit('set-color', a.id, c),
+    rename: { value: a.name, original: a.bankName ?? a.name, onRename: (name) => emit('rename', a.id, name) },
+  })
 }
 
 const open = ref(false)
@@ -75,7 +81,7 @@ onUnmounted(() => {
 
 <template>
   <button id="switch" ref="trigger" aria-haspopup="true" :aria-expanded="open" @click="setOpen(!open)" @contextmenu="chooseColor($event, selected)">
-    <AppAvatar :name="selected.name" :color="accountColor(selected.id)" />{{ labels.get(selected.id) ?? selected.name }}<AppIcon name="switcher" />
+    <AppAvatar :name="selected.name" :color="accountColor(selected.id)" /><AccountLabel class="switch-name" :label="labels.get(selected.id) ?? selected.name" /><AppIcon name="switcher" />
   </button>
   <div v-if="open" id="pop" ref="popup" :style="{ top: `${top}px` }">
     <label class="search">

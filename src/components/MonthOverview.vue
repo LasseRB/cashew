@@ -16,10 +16,15 @@ const props = defineProps({
   color: { type: String, default: null },
   showStats: { type: Boolean, default: true },
 })
-const emit = defineEmits(['show-unsorted', 'set-color'])
+const emit = defineEmits(['show-unsorted', 'set-color', 'rename'])
 const openColorMenu = useColorMenu()
 const chooseColor = (e) =>
-  openColorMenu(e, { label: `Colour for ${props.account.name}`, value: props.color, onPick: (c) => emit('set-color', c) })
+  openColorMenu(e, {
+    label: props.account.name,
+    value: props.color,
+    onPick: (c) => emit('set-color', c),
+    rename: { value: props.account.name, original: props.account.bankName ?? props.account.name, onRename: (name) => emit('rename', name) },
+  })
 const isAll = computed(() => props.account.id === 'all')
 const headline = computed(() => {
   const { change } = props.summary
@@ -55,7 +60,7 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
 <template>
   <div class="balance">
     <div class="blabel">
-      <button v-if="!isAll" type="button" class="swatchbtn" :aria-label="`Colour for ${account.name}: ${colorName(color)}`" title="Choose a colour (or right-click the account)" @click="chooseColor" @contextmenu="chooseColor">
+      <button v-if="!isAll" type="button" class="swatchbtn" :aria-label="`Colour for ${account.name}: ${colorName(color)}`" title="Rename or choose a colour (or right-click the account)" @click="chooseColor" @contextmenu="chooseColor">
         <i class="dot" :class="{ none: !color }" :style="{ background: colorVar(color) }"></i>
       </button>
       <span class="blabel-text">

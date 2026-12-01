@@ -13,6 +13,7 @@ const menu = ref(null)
 const pos = ref({ left: '0px', top: '0px' })
 const making = ref(false)
 const draft = ref('#3b82f6')
+const name = ref('') // the Name field, for accounts
 
 // Keep the menu on screen: flip left or up when it would run off the edge.
 async function place() {
@@ -40,9 +41,11 @@ watch(
   () => [props.state.open, props.state.x, props.state.y, props.state.label],
   async ([open]) => {
     making.value = false
+    name.value = props.state.rename?.value ?? ''
     listen(open)
     if (!open) return
     await place()
+    if (props.state.rename) return menu.value?.querySelector('.cmname input')?.select()
     menu.value?.querySelector('[aria-pressed="true"]')?.focus() ?? menu.value?.querySelector('button')?.focus()
   },
 )
@@ -54,6 +57,10 @@ function keydown(e) {
     e.stopPropagation()
     emit('close')
   }
+}
+function rename(value) {
+  props.state.rename?.onRename(value)
+  emit('close')
 }
 function addDraft() {
   emit('add-custom', draft.value)
@@ -67,6 +74,17 @@ function addDraft() {
     :style="pos" @keydown="keydown" @contextmenu.prevent
   >
     <div class="cmhead">{{ state.label }}</div>
+    <form v-if="state.rename" class="cmname" @submit.prevent="rename(name)">
+      <label for="cm-name">Name</label>
+      <div class="cmname-row">
+        <input id="cm-name" v-model="name" maxlength="60" autocomplete="off" />
+        <button type="submit">Save</button>
+      </div>
+      <button v-if="state.rename.value !== state.rename.original" type="button" class="link" @click="rename('')">
+        Use the bank's name ({{ state.rename.original }})
+      </button>
+      <div class="cmsub">Colour</div>
+    </form>
     <div class="swatches-grid">
       <button
         v-for="c in COLORS" :key="c" type="button" class="swatch" :title="colorName(c)" :aria-label="colorName(c)"

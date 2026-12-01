@@ -6,7 +6,7 @@ import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tok
 import { accountKey, accountName, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
-const CACHE_VERSION = 2 // raise when the shape of the data changes, so old copies are fetched again
+const CACHE_VERSION = 3 // raise when the shape of the data changes, so old copies are fetched again
 const CONSENT_DAYS = 90
 const PENDING_MINUTES = 30 // how long a bank login may take
 const MAX_FAILURES = 10 // wrong passwords before sign-in pauses

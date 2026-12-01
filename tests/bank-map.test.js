@@ -135,3 +135,14 @@ test('account numbers are shown the way people know them', () => {
   assert.equal(formatNumber(' DK34 2030 1544 1198 78 '), '2030 1544119878')
   assert.equal(formatNumber(undefined), '')
 })
+
+test('the bank\'s own wording is kept when it says more than the name', () => {
+  const [card, plain] = toTransactions(
+    [tx({ entry_reference: '1', remittance_information: ['Visa køb 90.00 MURRES CAFE STOCKHOLM Den 04.06'] }),
+     tx({ entry_reference: '2', creditor: { name: 'Shop' } })],
+    'acc',
+  )
+  assert.equal(card.name, 'MURRES CAFE STOCKHOLM')
+  assert.equal(card.bankText, 'Visa køb 90.00 MURRES CAFE STOCKHOLM Den 04.06')
+  assert.equal(plain.bankText, undefined)
+})

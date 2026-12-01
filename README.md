@@ -32,6 +32,14 @@ Without the backend the app offers demo data instead.
 Category choices, lists and order, and the colours you give accounts and categories, are
 saved in your browser (localStorage).
 
+Payments: click one to open its details in a side panel: amount, date, account and number,
+category, the bank's own text, other payments with the same name, and a note. Notes save as
+you type, stay in this browser, and are found by the search box. J and K step through the
+list; Escape closes.
+
+Accounts: right-click one (in the switcher, or the circle on its page) to rename it or colour
+it. "Use the bank's name" undoes a rename.
+
 Colours: right-click a category, an account (in the switcher) or a payment to colour it
 (a payment colours its category). "+ New colour" opens a colour wheel; colours you make
 are kept for reuse, and right-clicking one in the menu deletes it. On an account page the

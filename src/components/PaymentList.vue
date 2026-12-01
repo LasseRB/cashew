@@ -12,8 +12,10 @@ const props = defineProps({
   accountName: { type: Function, required: true },
   accountColor: { type: Function, required: true },
   categoryColor: { type: Function, required: true },
+  noteFor: { type: Function, required: true },
+  openId: { type: String, default: null }, // the payment whose details are open
 })
-defineEmits(['categorise', 'filter-type', 'clear-category', 'set-group', 'set-sort', 'search', 'set-category-color'])
+defineEmits(['categorise', 'filter-type', 'clear-category', 'set-group', 'set-sort', 'search', 'set-category-color', 'open'])
 
 const GROUPS = [['date', 'By day'], ['cat', 'By category']]
 const TYPES = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['transfer', 'Transfers']]
@@ -59,6 +61,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
             :account-color="accountColor(t.account)" :category-color="t.transferTo ? null : categoryColor(t.category)"
             @categorise="(id, category) => $emit('categorise', id, category)"
             @set-category-color="(name, c) => $emit('set-category-color', name, c)"
+            :note="noteFor(t.id)" :selected="openId === t.id" @open="$emit('open', $event)"
           />
         </template>
         <div v-if="!groups.length" class="empty">No payments match. Try another filter or month.</div>

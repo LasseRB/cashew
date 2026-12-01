@@ -14,7 +14,7 @@ defineProps({
   mode: { type: String, default: 'payments' },
   accountColor: { type: Function, required: true },
 })
-defineEmits(['pick', 'step', 'open-sidebar', 'set-account-color', 'set-mode'])
+defineEmits(['pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode'])
 
 // The sidebar sits under the header, so publish the header's real height.
 const header = ref(null)
@@ -34,7 +34,7 @@ onUnmounted(() => observer?.disconnect())
       <AppIcon name="sidebar" />
     </button>
     <strong>cashew</strong><span class="slash">/</span>
-    <AccountSwitcher :accounts="accounts" :selected="account" :account-color="accountColor" @set-color="(id, c) => $emit('set-account-color', id, c)" @pick="$emit('pick', $event)" />
+    <AccountSwitcher :accounts="accounts" :selected="account" :account-color="accountColor" @set-color="(id, c) => $emit('set-account-color', id, c)" @rename="(id, n) => $emit('rename-account', id, n)" @pick="$emit('pick', $event)" />
     <nav class="tabs viewtabs" aria-label="View">
       <button :class="{ on: mode === 'payments' }" :aria-pressed="mode === 'payments'" @click="$emit('set-mode', 'payments')">Payments</button>
       <button :class="{ on: mode === 'stats' }" :aria-pressed="mode === 'stats'" @click="$emit('set-mode', 'stats')">Statistics</button>

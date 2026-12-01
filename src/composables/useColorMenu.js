@@ -4,10 +4,11 @@ const KEY = Symbol('colorMenu')
 
 // One colour menu for the whole page. Anything can open it, by right-click or a
 // button, for whatever it colours: openColorMenu(event, { label, value, onPick }).
+// Accounts also pass rename: { value, original, onRename } to get a Name field.
 export function provideColorMenu() {
-  const state = reactive({ open: false, x: 0, y: 0, label: '', value: null, onPick: null, returnTo: null })
+  const state = reactive({ open: false, x: 0, y: 0, label: '', value: null, onPick: null, rename: null, returnTo: null })
 
-  function open(event, { label, value, onPick }) {
+  function open(event, { label, value, onPick, rename = null }) {
     event.preventDefault()
     let { clientX: x, clientY: y } = event
     // From a button or the keyboard's menu key: open under the element instead.
@@ -16,7 +17,7 @@ export function provideColorMenu() {
       x = r.left
       y = r.bottom + 6
     }
-    Object.assign(state, { open: true, x, y, label, value, onPick, returnTo: document.activeElement })
+    Object.assign(state, { open: true, x, y, label, value, onPick, rename, returnTo: document.activeElement })
   }
   function close() {
     if (!state.open) return

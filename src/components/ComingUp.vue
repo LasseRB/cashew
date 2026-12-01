@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { dayLabel, kr, signed } from '../lib/format.js'
+import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 
@@ -46,7 +47,7 @@ const shown = computed(() => (expanded.value ? props.items : props.items.slice(0
       <div v-for="p in shown" :key="`${p.date}|${p.account}|${p.name}|${p.amount}`" class="up">
         <div class="who">
           <AppAvatar :name="p.name" />
-          <div><strong>{{ p.name }}</strong><small>{{ dayLabel(p.date) }} · {{ accountName(p.account) }}</small></div>
+          <div><strong>{{ p.name }}</strong><small>{{ dayLabel(p.date) }} · <AccountLabel :label="accountName(p.account)" /></small></div>
         </div>
         <span class="badge" :class="p.source === 'scheduled' ? 'info' : 'plain'" :title="p.source === 'scheduled' ? 'Listed by the bank. It can still change.' : 'Our guess from earlier months.'">
           {{ p.source === 'scheduled' ? 'Scheduled' : 'Expected' }}

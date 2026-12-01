@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
 import BankStatus from './components/BankStatus.vue'
@@ -8,6 +8,7 @@ import ColorMenu from './components/ColorMenu.vue'
 import ComingUp from './components/ComingUp.vue'
 import MonthOverview from './components/MonthOverview.vue'
 import PaymentList from './components/PaymentList.vue'
+import PaymentSheet from './components/PaymentSheet.vue'
 import StatsView from './components/StatsView.vue'
 import { provideColorMenu } from './composables/useColorMenu.js'
 import { useLedger } from './composables/useLedger.js'
@@ -79,6 +80,24 @@ function showUnsorted() {
   view.type = 'all'
   scrollToPayments()
 }
+// Payment details: the open payment, and stepping through the list as shown.
+const openId = ref(null)
+const openPayment = computed(() => (openId.value ? ledger.paymentById(openId.value) : null))
+const shownPayments = computed(() => groups.value.flatMap((g) => g.items))
+const openIndex = computed(() => shownPayments.value.findIndex((t) => t.id === openId.value))
+function stepPayment(step) {
+  const next = shownPayments.value[openIndex.value + step]
+  if (next) openId.value = next.id
+}
+const sheetOpen = computed(() => Boolean(openPayment.value))
+// Closing puts keyboard focus back on that payment in the list.
+async function closePayment() {
+  const id = openId.value
+  openId.value = null
+  await nextTick()
+  ;[...document.querySelectorAll('[data-payment]')].find((el) => el.dataset.payment === id)?.focus()
+}
+
 function categorise(id, category) {
   const result = ledger.categorise(id, category)
   if (!result) return
@@ -96,11 +115,12 @@ function categorise(id, category) {
 <template>
   <AppHeader
     :accounts="accounts" :account="account" :month="view.month" :months="months"
-    :sidebar-open="sidebarOpen" :inert="sidebarOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
+    :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">
     <CategorySidebar
+      :inert="sheetOpen"
       :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categoriesFor(view.direction)"
       :direction="view.direction" :selected="view.category"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
@@ -108,7 +128,7 @@ function categorise(id, category) {
       @select="selectCategory" @reorder="ledger.setCategoryOrder" @toggle-direction="ledger.toggleDirection"
       @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
     />
-    <main :inert="sidebarOpen">
+    <main :inert="sidebarOpen || sheetOpen">
       <StatsView
         v-if="view.mode === 'stats'"
         :stats="ledger.stats.value" :month="view.month" :account="account" :so-far="soFar"
@@ -119,12 +139,13 @@ function categorise(id, category) {
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
         :month="view.month" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
-        @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)"
+        @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
       />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
       <PaymentList
         :view="view" :groups="groups" :options-for="ledger.optionsFor" :account-name="accountName"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor"
+        :note-for="ledger.noteFor" :open-id="openId" @open="openId = $event"
         @categorise="categorise" @filter-type="ledger.filterType" @clear-category="view.category = null"
         @set-category-color="ledger.setCategoryColor"
         @set-group="view.group = $event" @set-sort="view.sort = $event" @search="view.search = $event"
@@ -137,6 +158,17 @@ function categorise(id, category) {
     </main>
   </div>
   <div v-if="sidebarOpen" id="scrim" @click="closeSidebar"></div>
+  <PaymentSheet
+    :payment="openPayment"
+    :account="openPayment && accounts.find((a) => a.id === openPayment.account)"
+    :account-name="accountName"
+    :options="openPayment && !openPayment.transferTo ? ledger.optionsFor(openPayment) : []"
+    :note="openPayment ? ledger.noteFor(openPayment.id) : ''"
+    :related="openPayment && ledger.samePayee(openPayment)"
+    :has-prev="openIndex > 0" :has-next="openIndex >= 0 && openIndex < shownPayments.length - 1"
+    @close="closePayment" @step="stepPayment" @open="openId = $event"
+    @categorise="categorise" @set-note="ledger.setNote"
+  />
   <ColorMenu
     :state="colorMenu.state" :custom="ledger.customColors"
     @pick="colorMenu.pick" @close="colorMenu.close"

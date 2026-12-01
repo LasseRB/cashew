@@ -16,6 +16,10 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
       in: [...(saved.categories?.in ?? DEFAULT_CATEGORIES.in)],
     },
     edits: { ...saved.edits },
+    // Your own names for accounts, by account id. The bank's name is used otherwise.
+    names: { ...saved.names },
+    // Your notes on payments, by payment id.
+    notes: { ...saved.notes },
     // Colour names chosen for accounts (by id) and categories (by name).
     colors: {
       accounts: { ...saved.colors?.accounts },

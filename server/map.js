@@ -87,6 +87,11 @@ export function toTransactions(raw, accountId) {
       category: UNSORTED,
       transferTo: undefined,
       pending: t.status === 'PDNG',
+      // The bank's own wording, when it says more than the tidied name.
+      bankText: (() => {
+        const raw = [party, text].filter(Boolean).join(' · ')
+        return raw && raw !== name ? raw : undefined
+      })(),
       otherIban: (out ? t.creditor_account : t.debtor_account)?.iban,
       text: `${party} ${text}`,
     }

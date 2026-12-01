@@ -27,14 +27,40 @@ export function useLedger(data, storageKey) {
     group: 'date',
   })
 
-  const accounts = [
+  // Accounts with your own names where you gave one (bankName keeps the bank's).
+  const accounts = computed(() => [
     { id: 'all', name: 'All accounts', balance: data.accounts.reduce((s, a) => s + a.balance, 0) },
-    ...data.accounts,
-  ]
-  const account = computed(() => accounts.find((a) => a.id === view.account))
+    ...data.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name })),
+  ])
+  const account = computed(() => accounts.value.find((a) => a.id === view.account))
   // Short label for tight places; the full name and number are on the account itself.
-  const labels = accountLabels(accounts)
-  const accountName = (id) => labels.get(id) ?? id
+  const labels = computed(() => accountLabels(accounts.value))
+  const accountName = (id) => labels.value.get(id) ?? id
+
+  // Notes on payments (saved in this browser). An empty note is removed.
+  const noteFor = (id) => choices.notes[id] ?? ''
+  function setNote(id, text) {
+    const clean = String(text ?? '').slice(0, 2000)
+    if (clean.trim()) choices.notes[id] = clean
+    else delete choices.notes[id]
+  }
+  const paymentById = (id) => transactions.value.find((t) => t.id === id) ?? null
+  // Every payment with the same name and direction, newest first.
+  function samePayee(t) {
+    const list = transactions.value
+      .filter((u) => u.name === t.name && Boolean(u.transferTo) === Boolean(t.transferTo) && (u.amount < 0) === (t.amount < 0))
+      .sort((a, b) => b.date.localeCompare(a.date))
+    return { count: list.length, total: finance.total(list), others: list.filter((u) => u.id !== t.id).slice(0, 5) }
+  }
+
+  // An empty name, or the bank's own, goes back to the bank's name.
+  function setAccountName(id, name) {
+    const original = data.accounts.find((a) => a.id === id)?.name
+    if (original === undefined) return
+    const clean = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (!clean || clean === original) delete choices.names[id]
+    else choices.names[id] = clean
+  }
 
   const monthList = computed(() => finance.select(transactions.value, view.month, view.account))
   const summary = computed(() => finance.summarise(monthList.value))
@@ -62,7 +88,7 @@ export function useLedger(data, storageKey) {
         // "Needs sorting" covers both directions; other filters follow the sidebar.
         if (view.category !== UNSORTED && finance.direction(t) !== view.direction) return false
       }
-      return `${t.name} ${t.category ?? ''}`.toLowerCase().includes(needle)
+      return `${t.name} ${t.category ?? ''} ${choices.notes[t.id] ?? ''}`.toLowerCase().includes(needle)
     })
     return finance.sortPayments(list, view.sort)
   })
@@ -184,7 +210,8 @@ export function useLedger(data, storageKey) {
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
     comingUp, outlook, categoriesFor, optionsFor, categorise, addCategory, setCategoryOrder,
     pickAccount, stepMonth, toggleDirection, filterCategory, filterType,
-    accountColor, categoryColor, setAccountColor, setCategoryColor,
+    accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
+    noteFor, setNote, paymentById, samePayee,
     customColors, addCustomColor, removeCustomColor,
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

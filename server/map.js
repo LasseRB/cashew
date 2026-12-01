@@ -14,14 +14,19 @@ export function accountKey(account) {
 }
 
 // Banks often put the holder's name in `name` ("Anders Madsen" on every account),
-// so the product ("Grundkonto") says more. Duplicates get the account's last digits.
+// so the product ("Grundkonto") says more. The app tells same-named accounts apart
+// by their number (see accountLabels in src/lib/format.js).
 export function accountName(account) {
   const iban = account.account_id?.iban
   return account.product || account.name || (iban ? `Account …${iban.slice(-4)}` : 'Account')
 }
-function nameAccounts(accounts) {
-  const count = (name) => accounts.filter((a) => a.name === name).length
-  return accounts.map((a) => (count(a.name) > 1 && a.iban ? { ...a, name: `${a.name} …${a.iban.slice(-4)}` } : a))
+// The account number as people know it: a Danish registration and account number
+// ("2030 1544117544"), other IBANs in groups of four.
+export function formatNumber(iban) {
+  const clean = String(iban ?? '').replace(/\s+/g, '')
+  if (!clean) return ''
+  if (/^DK\d{16}$/.test(clean)) return `${clean.slice(4, 8)} ${clean.slice(8)}`
+  return clean.replace(/(.{4})/g, '$1 ').trim()
 }
 // A Danish IBAN ends with the account number people write in transfer texts.
 const accountNumber = (iban) => (iban?.startsWith('DK') ? iban.slice(-10) : null)
@@ -128,16 +133,14 @@ export function markTransfers(transactions, accounts) {
 
 // accounts: [{ id, uid, name, iban, balances, transactions }] with raw Enable Banking data.
 export function toAppData(accounts, asOf) {
-  const list = nameAccounts(
-    accounts.map((a) => ({ id: a.id, name: a.name, balance: pickBalance(a.balances), iban: a.iban })),
-  )
+  const list = accounts.map((a) => ({ id: a.id, name: a.name, balance: pickBalance(a.balances), iban: a.iban }))
   const transactions = markTransfers(
     accounts.flatMap((a) => toTransactions(a.transactions, a.id)),
     list,
   ).sort((x, y) => x.date.localeCompare(y.date))
   return {
     asOf,
-    accounts: list.map(({ iban, ...rest }) => rest),
+    accounts: list.map(({ iban, ...rest }) => (iban ? { ...rest, number: formatNumber(iban) } : rest)),
     transactions,
     scheduled: [],
   }

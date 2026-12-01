@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountKey, accountName, cleanName, pickBalance, toAppData, toTransactions } from '../server/map.js'
+import { accountKey, accountName, cleanName, formatNumber, pickBalance, toAppData, toTransactions } from '../server/map.js'
 import { UNSORTED } from '../src/lib/finance.js'
 
 const tx = (over) => ({
@@ -116,15 +116,22 @@ test('bank texts become stable, readable names', () => {
   assert.equal(cleanName('4412345678'), '4412345678')
 })
 
-test('accounts are named by product, with digits when names repeat', () => {
+test('accounts are named by product and keep their number separately', () => {
   assert.equal(accountName({ name: 'Anders Madsen', product: 'Grundkonto' }), 'Grundkonto')
   const data = toAppData(
     [
-      { id: 'a', iban: 'DK001111', name: 'Grundkonto', balances: [], transactions: [] },
-      { id: 'b', iban: 'DK002222', name: 'Grundkonto', balances: [], transactions: [] },
-      { id: 'c', iban: 'DK003333', name: 'Opsparing', balances: [], transactions: [] },
+      { id: 'a', iban: 'DK3420301544119878', name: 'Superløn', balances: [], transactions: [] },
+      { id: 'b', iban: 'DK3420301544110337', name: 'Superløn', balances: [], transactions: [] },
+      { id: 'c', name: 'Opsparing', balances: [], transactions: [] },
     ],
     '2026-11-30',
   )
-  assert.deepEqual(data.accounts.map((a) => a.name), ['Grundkonto …1111', 'Grundkonto …2222', 'Opsparing'])
+  assert.deepEqual(data.accounts.map((a) => [a.name, a.number]), [['Superløn', '2030 1544119878'], ['Superløn', '2030 1544110337'], ['Opsparing', undefined]])
+})
+
+test('account numbers are shown the way people know them', () => {
+  assert.equal(formatNumber('DK3420301544119878'), '2030 1544119878')
+  assert.equal(formatNumber('FI2112345600000785'), 'FI21 1234 5600 0007 85')
+  assert.equal(formatNumber(' DK34 2030 1544 1198 78 '), '2030 1544119878')
+  assert.equal(formatNumber(undefined), '')
 })

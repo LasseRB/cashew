@@ -8,6 +8,22 @@ export const monthName = (iso) => fmt({ month: 'long' }).format(asDate(iso))
 export const monthLabel = (iso) => fmt({ month: 'long', year: 'numeric' }).format(asDate(iso))
 export const dayLabel = (iso) => fmt({ day: 'numeric', month: 'long' }).format(asDate(iso))
 
+// Short account labels for tight places (payment rows, the header): the name, plus
+// the last four digits of the account number when another account has the same name.
+export function accountLabels(accounts) {
+  const count = new Map()
+  for (const a of accounts) count.set(a.name, (count.get(a.name) ?? 0) + 1)
+  return new Map(
+    accounts.map((a) => {
+      const digits = String(a.number ?? '').replace(/\D/g, '')
+      return [a.id, count.get(a.name) > 1 && digits ? `${a.name} …${digits.slice(-4)}` : a.name]
+    }),
+  )
+}
+
+// A balance with its minus sign kept (kr() shows amounts without one).
+export const balanceText = (v) => (Math.round(v) < 0 ? `−${kr(v)}` : kr(v))
+
 export function initials(name) {
   return name
     .replace(/^(To|From|MobilePay|CARD \d+) /, '')

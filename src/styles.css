@@ -33,14 +33,18 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;gap:8px
 .months button{width:32px;padding:0}
 .months button:first-child{border-radius:6px 0 0 6px}.months button:last-child{border-radius:0 6px 6px 0}
 .months b{min-width:132px;display:grid;place-items:center;border-width:1px 0;font-weight:500}
-#pop{position:fixed;z-index:5;top:50px;left:12px;width:min(300px,calc(100% - 24px));background:var(--pop);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f;overflow:auto;max-height:calc(100vh - 70px)}
+#pop{position:fixed;z-index:5;top:50px;left:12px;width:min(360px,calc(100% - 24px));background:var(--pop);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f;overflow:auto;max-height:calc(100vh - 70px)}
 #pop[hidden],#toast[hidden],#clear[hidden]{display:none}
 .search{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--border);color:var(--muted-fg)}
 #find{flex:1;border:0;box-shadow:none;background:none;height:40px;padding:0;color:var(--fg)}
 .heading{padding:10px 12px 4px;font-size:12px;font-weight:500;color:var(--muted-fg)}
 #list{padding:0 4px 4px}
-.acct{width:100%;justify-content:flex-start;gap:8px;border:0;box-shadow:none;background:none;height:34px;padding:0 8px;border-radius:4px;font-weight:400}
-.acct small{margin-left:auto}.acct .tick{width:16px}
+.acct{width:100%;justify-content:flex-start;gap:8px;border:0;box-shadow:none;background:none;height:auto;min-height:34px;padding:6px 8px;border-radius:4px;font-weight:400;white-space:normal;text-align:left}
+.acct-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.acct-name{overflow-wrap:anywhere}
+.acct .acct-bal{margin-left:8px;white-space:nowrap;font-variant-numeric:tabular-nums}.acct .tick{width:16px;flex:none}
+.acctno{font-family:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted-fg);letter-spacing:0}
+.blabel-text{display:flex;flex-direction:column;line-height:1.35}
 .acct.sel,.acct:hover{background:var(--muted)}
 .foot{display:flex;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid var(--border);color:var(--muted-fg);font-size:12px}
 .shell{display:flex;align-items:flex-start}

@@ -2,10 +2,10 @@
 import { UNSORTED } from '../lib/finance.js'
 
 const accounts = [
-  { id: 'day', name: 'Everyday', balance: 8450 },
-  { id: 'bill', name: 'Bills', balance: 6120 },
-  { id: 'save', name: 'Savings', balance: 42300 },
-  { id: 'home', name: 'Shared home', balance: 3275 },
+  { id: 'day', name: 'Everyday', number: '1234 0001234567', balance: 8450 },
+  { id: 'bill', name: 'Bills', number: '1234 0001234575', balance: 6120 },
+  { id: 'save', name: 'Savings', number: '1234 0001234583', balance: 42300 },
+  { id: 'home', name: 'Shared home', number: '1234 0001234591', balance: 3275 },
 ]
 
 export function createDemoData() {

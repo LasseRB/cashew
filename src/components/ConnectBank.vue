@@ -27,6 +27,8 @@ const shown = computed(() => {
   const q = query.value.trim().toLowerCase()
   return banks.value.filter((b) => b.name.toLowerCase().includes(q))
 })
+// Only a sandbox application lists the made-up test bank, so its note shows only then.
+const sandbox = computed(() => banks.value.some((b) => b.name === 'Mock ASPSP'))
 
 async function loadBanks() {
   loading.value = true
@@ -95,8 +97,8 @@ onMounted(() => canPick.value && loadBanks())
         </ul>
       </div>
       <small class="ffoot">
-        Through Enable Banking. While cashew uses a sandbox app, banks are test versions:
-        "Mock ASPSP" is a made-up bank for trying things out.
+        Through Enable Banking.
+        <template v-if="sandbox">This is a test (sandbox) setup, so banks are test versions: "Mock ASPSP" is a made-up bank for trying things out.</template>
       </small>
     </section>
 

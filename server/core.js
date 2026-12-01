@@ -6,6 +6,7 @@ import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tok
 import { accountKey, accountName, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
+const CACHE_VERSION = 2 // raise when the shape of the data changes, so old copies are fetched again
 const CONSENT_DAYS = 90
 const PENDING_MINUTES = 30 // how long a bank login may take
 const MAX_FAILURES = 10 // wrong passwords before sign-in pauses
@@ -153,7 +154,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       const session = await currentSession()
       if (!session || session.expired) throw fail(409, 'Not connected to a bank.')
       const cache = await store.get('cache')
-      const fresh = cache && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
+      const fresh = cache?.version === CACHE_VERSION && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
       if (fresh && req.query.get('refresh') !== '1') return cache
       const data = await fetchData(session, { ip: req.ip, userAgent: req.headers['user-agent'] })
       const result = {
@@ -161,6 +162,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
         bank: session.bank,
         currencies: [...new Set(session.accounts.map((a) => a.currency).filter(Boolean))],
         fetchedAt: new Date().toISOString(),
+        version: CACHE_VERSION,
       }
       await store.set('cache', result)
       return result

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createDemoData } from '../src/data/demo.js'
 import * as f from '../src/lib/finance.js'
-import { initials, kr, monthLabel, signed } from '../src/lib/format.js'
+import { accountLabels, balanceText, initials, kr, monthLabel, signed } from '../src/lib/format.js'
 
 const data = createDemoData()
 const months = ['2026-09', '2026-10', '2026-11']
@@ -129,4 +129,19 @@ test('gridline steps are round numbers', () => {
   assert.equal(f.niceStep(32239, 4), 10000)
   assert.equal(f.niceStep(2500), 1000)
   assert.equal(f.niceStep(0), 1)
+})
+
+test('short account labels add digits only when names repeat', () => {
+  const labels = accountLabels([
+    { id: 'a', name: 'Superløn', number: '2030 1544119878' },
+    { id: 'b', name: 'Superløn', number: '2030 1544110337' },
+    { id: 'c', name: 'Budgetkonto', number: '2030 1544119653' },
+    { id: 'd', name: 'Budgetkonto' },
+  ])
+  assert.equal(labels.get('a'), 'Superløn …9878')
+  assert.equal(labels.get('b'), 'Superløn …0337')
+  assert.equal(labels.get('c'), 'Budgetkonto …9653')
+  assert.equal(labels.get('d'), 'Budgetkonto') // no number to tell it apart by
+  assert.equal(balanceText(-16678.21), '−16.678 kr')
+  assert.equal(balanceText(123.6), '124 kr')
 })

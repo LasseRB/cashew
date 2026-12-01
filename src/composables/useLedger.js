@@ -1,6 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
+import { accountLabels } from '../lib/format.js'
 import { useStoredChoices } from './useStoredChoices.js'
 
 const { UNSORTED, TRANSFERS } = finance
@@ -31,7 +32,9 @@ export function useLedger(data, storageKey) {
     ...data.accounts,
   ]
   const account = computed(() => accounts.find((a) => a.id === view.account))
-  const accountName = (id) => accounts.find((a) => a.id === id)?.name ?? id
+  // Short label for tight places; the full name and number are on the account itself.
+  const labels = accountLabels(accounts)
+  const accountName = (id) => labels.get(id) ?? id
 
   const monthList = computed(() => finance.select(transactions.value, view.month, view.account))
   const summary = computed(() => finance.summarise(monthList.value))

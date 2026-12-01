@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { kr } from '../lib/format.js'
+import { accountLabels, balanceText } from '../lib/format.js'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
@@ -26,8 +26,10 @@ const trigger = ref(null)
 const popup = ref(null)
 const input = ref(null)
 
+const labels = computed(() => accountLabels(props.accounts))
+// Find by name or account number.
 const shown = computed(() =>
-  props.accounts.filter((a) => a.name.toLowerCase().includes(query.value.toLowerCase())),
+  props.accounts.filter((a) => `${a.name} ${a.number ?? ''}`.toLowerCase().includes(query.value.toLowerCase())),
 )
 
 async function setOpen(value) {
@@ -73,7 +75,7 @@ onUnmounted(() => {
 
 <template>
   <button id="switch" ref="trigger" aria-haspopup="true" :aria-expanded="open" @click="setOpen(!open)" @contextmenu="chooseColor($event, selected)">
-    <AppAvatar :name="selected.name" :color="accountColor(selected.id)" />{{ selected.name }}<AppIcon name="switcher" />
+    <AppAvatar :name="selected.name" :color="accountColor(selected.id)" />{{ labels.get(selected.id) ?? selected.name }}<AppIcon name="switcher" />
   </button>
   <div v-if="open" id="pop" ref="popup" :style="{ top: `${top}px` }">
     <label class="search">
@@ -89,7 +91,9 @@ onUnmounted(() => {
     <div class="heading">Accounts</div>
     <div id="list">
       <button v-for="(a, i) in shown" :key="a.id" class="acct" :class="{ sel: i === highlight }" @click="pick(a.id)" @contextmenu="chooseColor($event, a)">
-        <AppAvatar :name="a.name" :color="accountColor(a.id)" /><span>{{ a.name }}</span><small>{{ kr(a.balance) }}</small>
+        <AppAvatar :name="a.name" :color="accountColor(a.id)" />
+        <span class="acct-text"><span class="acct-name">{{ a.name }}</span><small v-if="a.number" class="acctno">{{ a.number }}</small></span>
+        <small class="acct-bal">{{ balanceText(a.balance) }}</small>
         <span class="tick"><AppIcon v-if="a.id === selected.id" name="check" /></span>
       </button>
       <div v-if="!shown.length" class="empty">No account found.</div>

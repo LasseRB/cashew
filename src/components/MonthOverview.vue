@@ -58,7 +58,10 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
       <button v-if="!isAll" type="button" class="swatchbtn" :aria-label="`Colour for ${account.name}: ${colorName(color)}`" title="Choose a colour (or right-click the account)" @click="chooseColor" @contextmenu="chooseColor">
         <i class="dot" :class="{ none: !color }" :style="{ background: colorVar(color) }"></i>
       </button>
-      <small>{{ isAll ? 'All accounts together' : account.name }}, balance today</small>
+      <span class="blabel-text">
+        <small>{{ isAll ? 'All accounts together' : account.name }}, balance today</small>
+        <small v-if="!isAll && account.number" class="acctno">{{ account.number }}</small>
+      </span>
     </div>
     <h1 :class="{ short: account.balance < 0 }">{{ balance }}</h1>
     <p>{{ headline }}{{ comparison }}</p>

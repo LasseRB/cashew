@@ -1,5 +1,5 @@
 import { reactive, watch } from 'vue'
-import { DEFAULT_CATEGORIES } from '../lib/finance.js'
+import { DEFAULT_CATEGORIES, defaultShowFor } from '../lib/finance.js'
 
 // Categories used to be two lists, one for money out and one for money in. They are
 // one list now (money-out ones first), so either kind of payment can use any of them.
@@ -7,6 +7,21 @@ function savedCategories(saved) {
   if (Array.isArray(saved)) return [...saved]
   if (!saved || typeof saved !== 'object') return [...DEFAULT_CATEGORIES]
   return [...new Set([...(saved.out ?? []), ...(saved.in ?? [])])]
+}
+// Whether each category is offered for money out, money in or both. Old two-list
+// choices keep the side(s) a category was on; otherwise the starting categories get
+// their usual side and your own get both.
+function savedShowFor(saved, categories) {
+  if (saved.showFor && typeof saved.showFor === 'object') return { ...saved.showFor }
+  const old = saved.categories && !Array.isArray(saved.categories) ? saved.categories : null
+  return Object.fromEntries(
+    categories.map((name) => {
+      if (!old) return [name, defaultShowFor(name)]
+      const out = old.out?.includes(name)
+      const inc = old.in?.includes(name)
+      return [name, out && inc ? 'both' : inc ? 'in' : 'out']
+    }),
+  )
 }
 
 // The category list, its order and your category choices, kept in this browser.
@@ -18,8 +33,11 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
   } catch {
     // Storage blocked or damaged: start fresh.
   }
+  const categories = savedCategories(saved.categories)
   const choices = reactive({
-    categories: savedCategories(saved.categories),
+    categories,
+    // 'out', 'in' or 'both' per category name: which payments it is offered for.
+    showFor: savedShowFor(saved, categories),
     edits: { ...saved.edits },
     // Your own names for accounts, by account id. The bank's name is used otherwise.
     names: { ...saved.names },

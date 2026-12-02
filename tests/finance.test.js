@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createDemoData } from '../src/data/demo.js'
 import * as f from '../src/lib/finance.js'
-import { accountLabels, balanceText, initials, kr, monthLabel, signed } from '../src/lib/format.js'
+import { accountLabels, balanceText, initials, kr, monthLabel, periodName, rangeLabel, signed } from '../src/lib/format.js'
 
 const data = createDemoData()
 const months = ['2026-09', '2026-10', '2026-11']
@@ -134,6 +134,27 @@ test('statistics can cover any range of months', () => {
   // A start after the month shown falls back to the default.
   const late = f.statistics(data.transactions, { months, month: '2026-10', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-11' })
   assert.deepEqual(late.months, ['2026-09', '2026-10'])
+})
+
+test('a range of months includes both ends', () => {
+  const list = f.selectRange(data.transactions, '2026-10', '2026-11', 'all')
+  assert.equal(list.length, f.select(data.transactions, '2026-10', 'all').length + f.select(data.transactions, '2026-11', 'all').length)
+  assert.deepEqual(f.selectRange(data.transactions, '2026-11', '2026-11', 'all'), f.select(data.transactions, '2026-11', 'all'))
+})
+
+test('month ranges are named plainly', () => {
+  assert.equal(rangeLabel('2026-12', '2026-12'), 'December 2026')
+  assert.equal(rangeLabel('2026-10', '2026-12'), 'October – December 2026')
+  assert.equal(rangeLabel('2025-11', '2026-02'), 'November 2025 – February 2026')
+  assert.equal(periodName('2026-10', '2026-12'), 'October to December')
+})
+
+test('categories can be offered for money out, money in or both', () => {
+  assert.equal(f.defaultShowFor('Groceries'), 'out')
+  assert.equal(f.defaultShowFor('Salary'), 'in')
+  assert.equal(f.defaultShowFor('My own'), 'both')
+  assert.ok(f.showsFor('both', 'in') && f.showsFor(undefined, 'out'))
+  assert.ok(f.showsFor('out', 'out') && !f.showsFor('out', 'in'))
 })
 
 test('gridline steps are round numbers', () => {

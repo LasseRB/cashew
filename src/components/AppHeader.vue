@@ -1,23 +1,26 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
-import { monthLabel } from '../lib/format.js'
 import AccountSwitcher from './AccountSwitcher.vue'
 import AppIcon from './AppIcon.vue'
+import MonthPicker from './MonthPicker.vue'
 
 defineProps({
   accounts: { type: Array, required: true },
   account: { type: Object, required: true },
-  month: { type: String, required: true },
+  month: { type: String, required: true }, // the last month shown
+  from: { type: String, required: true }, // the first month shown
   months: { type: Array, required: true },
   sidebarOpen: Boolean,
   demo: Boolean,
   mode: { type: String, default: 'payments' },
   accountColor: { type: Function, required: true },
 })
-defineEmits(['pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode'])
+defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode'])
 
 // The sidebar sits under the header, so publish the header's real height.
 const header = ref(null)
+// The shortcut for the month buttons' hints: ⌘ on a Mac, Ctrl elsewhere.
+const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 let observer
 onMounted(() => {
   observer = new ResizeObserver(() => {
@@ -41,9 +44,9 @@ onUnmounted(() => observer?.disconnect())
     </nav>
     <span v-if="demo" class="badge">Demo data, not your bank</span>
     <div class="months">
-      <button aria-label="Previous month" :disabled="month === months[0]" @click="$emit('step', -1)"><AppIcon name="left" /></button>
-      <b>{{ monthLabel(month) }}</b>
-      <button aria-label="Next month" :disabled="month === months.at(-1)" @click="$emit('step', 1)"><AppIcon name="right" /></button>
+      <button :aria-label="from === month ? 'Previous month' : 'Move back a month'" :title="`${from === month ? 'Previous month' : 'Move back a month'} (${mod}←)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowLeft' : 'Control+ArrowLeft'" :disabled="from === months[0]" @click="$emit('step', -1)"><AppIcon name="left" /></button>
+      <MonthPicker :from="from" :to="month" :months="months" @set-range="(a, b) => $emit('set-range', a, b)" />
+      <button :aria-label="from === month ? 'Next month' : 'Move on a month'" :title="`${from === month ? 'Next month' : 'Move on a month'} (${mod}→)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowRight' : 'Control+ArrowRight'" :disabled="month === months.at(-1)" @click="$emit('step', 1)"><AppIcon name="right" /></button>
     </div>
   </header>
 </template>

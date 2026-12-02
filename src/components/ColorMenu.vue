@@ -16,6 +16,17 @@ const draft = ref('#3b82f6')
 const name = ref('') // the Name field, for accounts and categories
 const nameError = ref('')
 const removing = ref(false) // asking before a category is deleted
+// Which payments a category is offered for; at least one box stays ticked.
+const show = ref('both')
+const showsOut = () => show.value !== 'in'
+const showsIn = () => show.value !== 'out'
+function toggleShow(dir) {
+  const out = dir === 'out' ? !showsOut() : showsOut()
+  const inc = dir === 'in' ? !showsIn() : showsIn()
+  if (!out && !inc) return
+  show.value = out && inc ? 'both' : out ? 'out' : 'in'
+  props.state.show?.onChange(show.value)
+}
 const moveTo = ref('')
 
 // Keep the menu on screen: flip left or up when it would run off the edge.
@@ -48,6 +59,7 @@ watch(
     moveTo.value = props.state.remove?.options[0] ?? ''
     name.value = props.state.rename?.value ?? ''
     nameError.value = ''
+    show.value = props.state.show?.value ?? 'both'
     listen(open)
     if (!open) return
     await place()
@@ -100,6 +112,11 @@ function addDraft() {
       <button v-if="state.rename.value !== state.rename.original" type="button" class="link" @click="rename('')">
         Use the bank's name ({{ state.rename.original }})
       </button>
+      <fieldset v-if="state.show" class="cmshow">
+        <legend>Show for</legend>
+        <label><input type="checkbox" :checked="showsOut()" :disabled="showsOut() && !showsIn()" @change="toggleShow('out')" /> Money out</label>
+        <label><input type="checkbox" :checked="showsIn()" :disabled="showsIn() && !showsOut()" @change="toggleShow('in')" /> Money in</label>
+      </fieldset>
       <div class="cmsub">Colour</div>
     </form>
     <div class="swatches-grid">

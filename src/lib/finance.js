@@ -7,6 +7,12 @@ export const DEFAULT_CATEGORIES = [
   'Salary', 'Refunds', 'Other income',
 ]
 
+// Which kind of payment each starting category is offered for: 'out', 'in' or 'both'.
+// You can change this per category (right-click it in the sidebar).
+const STARTS_IN = ['Salary', 'Refunds', 'Other income']
+export const defaultShowFor = (name) => (STARTS_IN.includes(name) ? 'in' : DEFAULT_CATEGORIES.includes(name) ? 'out' : 'both')
+export const showsFor = (setting, dir) => !setting || setting === 'both' || setting === dir
+
 export const monthOf = (t) => t.date.slice(0, 7)
 export const direction = (t) => (t.amount < 0 ? 'out' : 'in')
 export const kind = (t) => (t.transferTo ? 'transfer' : direction(t))
@@ -14,6 +20,9 @@ export const total = (list) => list.reduce((sum, t) => sum + t.amount, 0)
 
 export const select = (transactions, month, account) =>
   transactions.filter((t) => monthOf(t) === month && (account === 'all' || t.account === account))
+// Payments from the months `from` to `to` (both included).
+export const selectRange = (transactions, from, to, account) =>
+  transactions.filter((t) => monthOf(t) >= from && monthOf(t) <= to && (account === 'all' || t.account === account))
 
 const daysIn = (month) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate()
 

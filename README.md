@@ -37,6 +37,14 @@ category, the bank's own text, other payments with the same name, and a note. No
 you type, stay in this browser, and are found by the search box. J and K step through the
 list; Escape closes.
 
+Months: click the month in the header (`MonthPicker.vue`) to pick one month, or click a
+month and then another for a range; quick choices (this month, last 3, 6, 12 months, all)
+sit underneath. Over several months, Payments shows one running list with a marker where
+each month starts (its number of payments and total). The column headings and the current
+month's marker stay at the top while you scroll. The arrows, and ⌘← and ⌘→ (Ctrl on Windows
+and Linux), move the month or the whole range one month back or on, except while typing in
+a field or with the details panel or a menu open.
+
 Accounts: right-click one (in the switcher, or the circle on its page) to rename it or colour
 it. "Use the bank's name" undoes a rename.
 
@@ -47,7 +55,7 @@ circle before its name does the same. Payment cards take their category's hue.
 
 Statistics: the Payments | Statistics switch in the header. It shows the month's totals,
 where the money went, money in and out by month, the biggest changes, top places and
-each category against its usual month. "Months … to …" picks the range (by default the
+each category against its usual month. The months picked in the header set the range (for one month: that
 month and the two before); the month-by-month cards, the averages and a range total use it (`statistics()` in `src/lib/finance.js`). While a
 month is still going, earlier months count only the same days. Cards can be dragged by their
 grip (or moved with the arrow keys) and snap into open space on a 12-column grid
@@ -59,10 +67,13 @@ cards stack and dragging changes their order.
 Categories in the sidebar are reordered the same way: drag a category by its grip (or
 up/down arrow on it). "Needs sorting" stays last.
 
-There is one category list for money in and money out, so both sides of a payment
-between two people (or two accounts the app does not know are yours) can share a
-category. The sidebar shows the current direction's amounts; categories with nothing
-in that direction are greyed. Older saved choices with two lists are merged on load.
+There is one category list for money in and money out. Each category has "Show for:
+Money out / Money in" ticks in its right-click menu (at least one stays ticked), so a
+category can be offered for either kind of payment or both; both sides of a payment
+between two accounts can then share one. The sidebar and the category menus list the
+categories shown for that direction, plus any other one a payment already has (so the
+amounts always add up). The starting categories begin on their usual side, your own on
+the side you added them. Older saved choices with two lists keep their sides.
 Right-click a category to rename it (its payments, colour and saved choices follow), give it a
 colour, or delete it (moving its payments to another category first).
 

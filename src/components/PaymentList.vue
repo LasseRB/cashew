@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { colorVar } from '../lib/colors.js'
-import { dayLabel, signed } from '../lib/format.js'
+import { dayLabel, monthLabel, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
 import PaymentRow from './PaymentRow.vue'
 
@@ -54,6 +54,10 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
       </div>
       <div id="txs">
         <template v-for="group in groups" :key="group.key">
+          <div v-if="group.monthStart" class="monthmark">
+            <strong>{{ monthLabel(group.monthStart.month) }}</strong>
+            <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }} · <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
+          </div>
           <div class="group"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
           <PaymentRow
             v-for="t in group.items" :key="t.id" :payment="t"
@@ -64,7 +68,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
             :note="noteFor(t.id)" :selected="openId === t.id" @open="$emit('open', $event)"
           />
         </template>
-        <div v-if="!groups.length" class="empty">No payments match. Try another filter or month.</div>
+        <div v-if="!groups.length" class="empty">No payments match. Try another filter or other months.</div>
       </div>
     </div>
   </section>

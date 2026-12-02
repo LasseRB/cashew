@@ -3,14 +3,15 @@ import { computed } from 'vue'
 import { lastDay } from '../lib/finance.js'
 import { colorName, colorVar } from '../lib/colors.js'
 import { useColorMenu } from '../composables/useColorMenu.js'
-import { kr, monthName, signed } from '../lib/format.js'
+import { kr, monthName, periodName, signed } from '../lib/format.js'
 
 const props = defineProps({
   summary: { type: Object, required: true },
   soFar: { type: Number, default: null }, // day reached in a month that is still going
   previous: { type: Object, default: null },
   previousMonth: { type: String, default: null },
-  month: { type: String, required: true },
+  month: { type: String, required: true }, // the last month shown
+  from: { type: String, default: null }, // the first, when several months are shown
   account: { type: Object, required: true },
   unsorted: { type: Number, default: 0 }, // payments this month that need a category
   color: { type: String, default: null },
@@ -29,7 +30,7 @@ const isAll = computed(() => props.account.id === 'all')
 const headline = computed(() => {
   const { change } = props.summary
   const where = isAll.value ? 'your accounts' : 'this account'
-  const month = monthName(props.month)
+  const month = periodName(props.from ?? props.month, props.month)
   const { moneyIn, moneyOut, moved } = props.summary
   if (!moneyIn && !moneyOut && !moved) return props.soFar ? `No payments yet in ${month}.` : `No payments in ${month}.`
   if (props.soFar) {

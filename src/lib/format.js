@@ -6,6 +6,19 @@ const fmt = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...
 
 export const monthName = (iso) => fmt({ month: 'long' }).format(asDate(iso))
 export const monthLabel = (iso) => fmt({ month: 'long', year: 'numeric' }).format(asDate(iso))
+// A month or a range of months, for headings: "December 2026", "October – December 2026",
+// "November 2025 – February 2026".
+export function rangeLabel(from, to) {
+  if (from === to) return monthLabel(to)
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${monthName(from)} – ${monthLabel(to)}`
+  return `${monthLabel(from)} – ${monthLabel(to)}`
+}
+// The same inside a sentence: "December", "October to December", "November 2025 to February 2026".
+export function periodName(from, to) {
+  if (from === to) return monthName(to)
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${monthName(from)} to ${monthName(to)}`
+  return `${monthLabel(from)} to ${monthLabel(to)}`
+}
 export const dayLabel = (iso) => fmt({ day: 'numeric', month: 'long' }).format(asDate(iso))
 
 // Short account labels for tight places (payment rows, the header): the name, plus

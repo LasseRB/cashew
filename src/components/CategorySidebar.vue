@@ -18,8 +18,9 @@ const props = defineProps({
   categoryColor: { type: Function, required: true },
   categoryUse: { type: Function, required: true }, // how many payments have a category
   renameCategory: { type: Function, required: true }, // (name, newName) -> error message or null
+  showFor: { type: Function, required: true }, // name -> 'out' | 'in' | 'both'
 })
-const emit = defineEmits(['remove', 'select', 'reorder', 'toggle-direction', 'drop-payment', 'close', 'set-color'])
+const emit = defineEmits(['set-show', 'remove', 'select', 'reorder', 'toggle-direction', 'drop-payment', 'close', 'set-color'])
 
 // Categories can be dragged by their grip to change the order; "Needs sorting" stays last.
 const byName = computed(() => Object.fromEntries(props.rows.map((r) => [r.name, r])))
@@ -33,6 +34,7 @@ function chooseColor(event, name) {
   if (!props.categories.includes(name)) return
   openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor(name), onPick: (c) => emit('set-color', name, c),
     rename: { value: name, original: name, onRename: (value) => props.renameCategory(name, value) },
+    show: { value: props.showFor(name), onChange: (value) => emit('set-show', name, value) },
     remove: {
       name,
       count: props.categoryUse(name),

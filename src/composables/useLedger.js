@@ -25,7 +25,7 @@ export function useLedger(data, storageKey) {
     search: '',
     sort: 'new',
     group: 'date',
-    statsFrom: null, // first month in statistics; null means the two months before
+    from: months.at(-1), // the first month shown; `month` is the last (the same for one month)
   })
 
   // Accounts with your own names where you gave one (bankName keeps the bank's).
@@ -63,9 +63,11 @@ export function useLedger(data, storageKey) {
     else choices.names[id] = clean
   }
 
-  const monthList = computed(() => finance.select(transactions.value, view.month, view.account))
+  const isRange = computed(() => view.from !== view.month)
+  const monthList = computed(() => finance.selectRange(transactions.value, view.from, view.month, view.account))
   const summary = computed(() => finance.summarise(monthList.value))
-  const previousMonth = computed(() => months[months.indexOf(view.month) - 1])
+  // Comparisons with the month before are for a single month only.
+  const previousMonth = computed(() => (isRange.value ? undefined : months[months.indexOf(view.month) - 1]))
   // While a month is still going, compare it with the same days of the month before.
   const soFar = computed(() => finance.daysSoFar(view.month, data.asOf))
   const previousSummary = computed(() => {
@@ -76,8 +78,18 @@ export function useLedger(data, storageKey) {
   const unsorted = computed(() =>
     monthList.value.filter((t) => !t.transferTo && t.category === UNSORTED),
   )
+  // Which payments a category is offered for, and changing it (at least one side).
+  const showFor = (name) => choices.showFor[name] ?? 'both'
+  const showsFor = (name, dir) => finance.showsFor(choices.showFor[name], dir)
+  function setShowFor(name, value) {
+    if (choices.categories.includes(name) && ['out', 'in', 'both'].includes(value)) choices.showFor[name] = value
+  }
+  // The sidebar lists the categories shown for this direction, and any other one
+  // that has money in it, so the amounts always add up.
   const categoryRows = computed(() =>
-    finance.categoryTotals(monthList.value, choices.categories, view.direction),
+    finance
+      .categoryTotals(monthList.value, choices.categories, view.direction)
+      .filter((r) => r.value > 0 || r.name === UNSORTED || showsFor(r.name, view.direction)),
   )
 
   const visible = computed(() => {
@@ -109,12 +121,23 @@ export function useLedger(data, storageKey) {
       const order = [UNSORTED, ...choices.categories, TRANSFERS]
       entries.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
     }
+    // Over several months, the day list gets a marker where each month starts.
+    if (isRange.value && view.group === 'date' && ['new', 'old'].includes(view.sort)) {
+      let last = null
+      for (const e of entries) {
+        const month = e.key.slice(0, 7)
+        if (month === last) continue
+        last = month
+        const items = visible.value.filter((t) => finance.monthOf(t) === month)
+        e.monthStart = { month, count: items.length, sum: finance.total(items) }
+      }
+    }
     return entries
   })
 
   const stats = computed(() =>
     finance.statistics(transactions.value, {
-      months, month: view.month, account: view.account, categories: choices.categories, from: view.statsFrom, soFar: soFar.value,
+      months, month: view.month, account: view.account, categories: choices.categories, from: isRange.value ? view.from : null, soFar: soFar.value,
     }),
   )
 
@@ -144,7 +167,11 @@ export function useLedger(data, storageKey) {
   }
 
   const categories = choices.categories // one list for money in and out
-  const optionsFor = () => [UNSORTED, ...choices.categories]
+  // Categories offered for a payment: those shown for its direction, plus its own.
+  const optionsFor = (t) => {
+    const dir = finance.direction(t)
+    return [UNSORTED, ...choices.categories.filter((c) => c === t.category || showsFor(c, dir))]
+  }
 
   function setCategory(t, category) {
     t.category = category
@@ -155,7 +182,7 @@ export function useLedger(data, storageKey) {
   function categorise(id, category) {
     const target = transactions.value.find((t) => t.id === id)
     if (!target || target.transferTo || target.category === category) return null
-    if (!optionsFor(target).includes(category)) return { error: `There is no category called "${category}".` }
+    if (category !== UNSORTED && !choices.categories.includes(category)) return { error: `There is no category called "${category}".` }
     const hits = finance.matching(transactions.value, target)
     const before = hits.map((t) => [t, t.category])
     hits.forEach((t) => setCategory(t, category))
@@ -173,6 +200,7 @@ export function useLedger(data, storageKey) {
     const taken = [...choices.categories, UNSORTED, TRANSFERS]
     if (taken.some((c) => c.toLowerCase() === clean.toLowerCase())) return false
     choices.categories.push(clean)
+    choices.showFor[clean] = view.direction // the side you added it on; change it by right-click
     return true
   }
 
@@ -189,6 +217,7 @@ export function useLedger(data, storageKey) {
     for (const [id, c] of Object.entries(choices.edits)) if (c === name) choices.edits[id] = target
     list.splice(list.indexOf(name), 1)
     delete choices.colors.categories[name]
+    delete choices.showFor[name]
     if (view.category === name) view.category = null
     return true
   }
@@ -208,24 +237,37 @@ export function useLedger(data, storageKey) {
     const color = choices.colors.categories[name]
     delete choices.colors.categories[name]
     if (color) choices.colors.categories[clean] = color
+    choices.showFor[clean] = choices.showFor[name] ?? 'both'
+    delete choices.showFor[name]
     if (view.category === name) view.category = clean
     return null
   }
 
   // A new order for the categories (same names, new order).
+  // The sidebar may show only some categories: they swap among their own places and
+  // the hidden ones stay where they are.
   function setCategoryOrder(names) {
     const list = choices.categories
-    if (names.length !== list.length || !names.every((n) => list.includes(n))) return
-    list.splice(0, list.length, ...names)
+    if (new Set(names).size !== names.length || !names.every((n) => list.includes(n))) return
+    const slots = list.map((n, i) => (names.includes(n) ? i : -1)).filter((i) => i >= 0)
+    slots.forEach((slot, k) => (list[slot] = names[k]))
   }
 
   function pickAccount(id) {
     view.account = id
     view.category = null
   }
+  // Moves the month (or the whole range, keeping its length) one month back or on.
   function stepMonth(step) {
-    const next = months[months.indexOf(view.month) + step]
-    if (next) view.month = next
+    const from = months[months.indexOf(view.from) + step]
+    const to = months[months.indexOf(view.month) + step]
+    if (from && to) Object.assign(view, { from, month: to })
+  }
+  // Shows the months from `a` to `b` (in either order); one month when they are the same.
+  function setRange(a, b = a) {
+    if (!months.includes(a) || !months.includes(b)) return
+    const [from, to] = a <= b ? [a, b] : [b, a]
+    Object.assign(view, { from, month: to })
   }
   function toggleDirection() {
     view.direction = view.direction === 'out' ? 'in' : 'out'
@@ -243,8 +285,8 @@ export function useLedger(data, storageKey) {
   return {
     asOf: data.asOf, view, months, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
-    comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder,
-    pickAccount, stepMonth, toggleDirection, filterCategory, filterType,
+    comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,
+    pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, filterType,
     accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
     noteFor, setNote, paymentById, samePayee,
     customColors, addCustomColor, removeCustomColor,

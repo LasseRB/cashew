@@ -41,8 +41,16 @@ const showExtras = false
 const sidebarOpen = ref(false)
 const narrow = window.matchMedia('(max-width: 860px)')
 const closeSidebar = () => (sidebarOpen.value = false)
+// ⌘← / ⌘→ (Ctrl on Windows and Linux) step to the previous or next month,
+// except while you type in a field or a panel or menu is open.
 const onKey = (e) => {
-  if (e.key === 'Escape') closeSidebar()
+  if (e.key === 'Escape') return closeSidebar()
+  const arrow = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+  if (!arrow || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
+  if (sheetOpen.value || colorMenu.state.open) return
+  e.preventDefault() // also stops ⌘← going back a page in the browser
+  ledger.stepMonth(arrow)
 }
 watch(sidebarOpen, (open) => (document.body.style.overflow = open ? 'hidden' : ''))
 onMounted(() => {
@@ -114,7 +122,7 @@ function categorise(id, category) {
 
 <template>
   <AppHeader
-    :accounts="accounts" :account="account" :month="view.month" :months="months"
+    :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
@@ -124,7 +132,7 @@ function categorise(id, category) {
       :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categories"
       :direction="view.direction" :selected="view.category"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
-      :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory"
+      :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory" :show-for="ledger.showFor" @set-show="ledger.setShowFor"
       @remove="ledger.removeCategory"
       @select="selectCategory" @reorder="ledger.setCategoryOrder" @toggle-direction="ledger.toggleDirection"
       @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
@@ -132,15 +140,14 @@ function categorise(id, category) {
     <main :inert="sidebarOpen || sheetOpen">
       <StatsView
         v-if="view.mode === 'stats'"
-        :stats="ledger.stats.value" :month="view.month" :account="account" :so-far="soFar"
+        :stats="ledger.stats.value" :month="view.month" :from="view.from" :account="account" :so-far="soFar"
         :category-color="ledger.categoryColor" @show-category="showCategory"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
-        :months="months" @set-from="view.statsFrom = $event" @set-month="view.month = $event"
       />
       <template v-else>
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
-        :month="view.month" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
+        :month="view.month" :from="view.from" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
         @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
       />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />

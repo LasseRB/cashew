@@ -30,9 +30,9 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;gap:8px
 .badge.ok{border-color:color-mix(in oklch,var(--ok) 20%,transparent);background:color-mix(in oklch,var(--ok) 10%,transparent);color:var(--ok-fg)}
 .badge.plain{border-color:var(--border);background:var(--bg);color:var(--muted-fg)}
 .months{margin-left:auto;display:flex;align-items:center}
-.months>*{border:1px solid var(--input);height:32px}
-.months button{width:32px;padding:0}
-.months button:first-child{border-radius:6px 0 0 6px}.months button:last-child{border-radius:0 6px 6px 0}
+.months>button,.months .mp-button{border:1px solid var(--input);height:32px}
+.months>button{width:32px;padding:0}
+.months>button:first-child{border-radius:6px 0 0 6px}.months>button:last-child{border-radius:0 6px 6px 0}
 .months b{min-width:132px;display:grid;place-items:center;border-width:1px 0;font-weight:500}
 #pop{position:fixed;z-index:5;top:50px;left:12px;width:min(360px,calc(100% - 24px));background:var(--pop);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f;overflow:auto;max-height:calc(100vh - 70px)}
 #pop[hidden],#toast[hidden],#clear[hidden]{display:none}
@@ -412,13 +412,38 @@ button.who:hover{background:none}button.who:hover strong{text-decoration:underli
 button.danger{background:var(--c-red);color:#fff;border-color:var(--c-red)}
 button.danger:hover{background:color-mix(in oklch,var(--c-red) 88%,#000)}
 .cat.quiet .cname,.cat.quiet .row1 span:last-child{color:var(--muted-fg)}
-.sv-range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted-fg)}
-.sv-range label{font-weight:500}
-.sv-range select{height:30px;font-size:13px}
-.sv-range .link{font-size:13px}
 .sv-span{margin:10px 2px 0;font-size:13px;color:var(--muted-fg);line-height:1.5}
 .sv-span b{color:var(--fg);font-weight:600;font-family:var(--mono);font-size:12.5px}
 .sv-span b.in{color:var(--ok-fg)}.sv-span b.short{color:var(--c-red)}
 .sv-month i{width:auto;flex:0 1 22px;min-width:2px}
 .sv-mini{gap:2px}.sv-mini i{width:auto;flex:0 1 16px;min-width:2px}
 .cmerror{font-size:12px;color:var(--c-red)}
+/* Month picker in the header */
+.mp{position:relative;display:flex}
+.months .mp-button{min-width:132px;padding:0 12px;border-radius:0;border-width:1px 0;box-shadow:none;font-weight:500;white-space:nowrap}
+.mp-button[aria-expanded="true"]{background:var(--muted)}
+.mp-pop{position:absolute;top:calc(100% + 6px);right:-33px;z-index:6;width:300px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);overflow:auto;background:var(--pop);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f;padding:12px;display:grid;gap:12px}
+.mp-hint{margin:0;font-size:12px;color:var(--muted-fg);line-height:1.4;min-height:2.8em}
+.mp-year{display:grid;gap:6px}.mp-year>b{font-size:12px;font-weight:600;font-family:var(--mono)}
+.mp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.mp .mp-month{height:30px;width:auto;border:0;box-shadow:none;background:none;border-radius:6px;font-size:13px;font-weight:400;padding:0}
+.mp .mp-month:hover:not(:disabled){background:var(--muted)}
+.mp .mp-month.in{background:var(--muted);border-radius:0}
+.mp .mp-month.end{background:var(--primary);color:var(--primary-fg);border-radius:6px}
+.mp .mp-month:disabled{color:var(--muted-fg);opacity:.45}
+.mp-presets{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border);padding-top:10px}
+.mp .mp-presets button{height:28px;width:auto;font-size:12px;padding:0 10px;border:1px solid var(--input);border-radius:6px}
+.mp .mp-presets button.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+/* Sticky column headings and month markers in the payment list */
+.grid-panel{overflow:clip}
+.thead{position:sticky;top:var(--top,53px);z-index:2}
+.monthmark{position:sticky;top:calc(var(--top,53px) + 38px);z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px;background:var(--card);border-top:2px solid var(--fg);border-bottom:1px solid var(--border);font-size:13px}
+.monthmark strong{font-size:14px;font-weight:600}
+.monthmark>span{color:var(--muted-fg);white-space:nowrap}
+#txs>.monthmark:first-child{border-top:0}
+@media(max-width:860px){.mp-pop{right:auto;left:-33px}}
+.cmshow{border:0;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.cmshow legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;color:var(--muted-fg)}
+.cmshow label{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.cmshow input{width:15px;height:15px;margin:0;accent-color:var(--primary)}
+.cmshow input:disabled{cursor:not-allowed}

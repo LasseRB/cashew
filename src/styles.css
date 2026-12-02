@@ -393,6 +393,15 @@ button.who:hover{background:none}button.who:hover strong{text-decoration:underli
 .facts dt{color:var(--muted-fg);font-size:13px}
 .facts dd{margin:0;overflow-wrap:anywhere}
 .facts dd .acctno{display:block}
+
+/* Logos from card-logo.com (AppAvatar.vue, PayMethod.vue). Logos are made for a light
+   background, so they sit on white in dark mode too. */
+.ava.logo{background:#fff;padding:3px;overflow:hidden}
+.ava.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.paymethod{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.paylogos{display:inline-flex;gap:3px}
+.paylogos img{height:14px;width:auto;max-width:40px;padding:1px 3px;box-sizing:content-box;background:#fff;border:1px solid var(--border);border-radius:3px;object-fit:contain;display:block}
+.paymethod.named .paylogos img{height:18px;max-width:52px}
 .facts select{width:100%;height:30px}
 .facts select.need{border-color:color-mix(in oklch,var(--warn) 45%,transparent);background-color:color-mix(in oklab,var(--warn) 12%,var(--card));color:var(--warn-fg)}
 .facts-hint{display:block;margin-top:2px}

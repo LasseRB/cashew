@@ -154,6 +154,11 @@ What the mapping does (`server/map.js`):
 - How a payment was made (Dankort, Visa/Dankort, Visa, Mastercard, MobilePay, Apple Pay, …)
   is read from the bank's text into `method`, shown under the payment and in its details,
   and searchable. The code after "DK-NOTA" is that payment's own reference, not a shop id.
+- Logos come from card-logo.com (the `card-logo` MCP server in `.mcp.json`), saved as SVG:
+  card and wallet logos in `src/assets/pay/`, service logos in `src/assets/brands/`
+  (cut down to the symbol where the logo has one, so it fits the round picture).
+  `src/lib/logos.js` says which file belongs to a method or a payment name; a payment
+  without a logo keeps its letters, a method without one shows its name.
 - Payments between your own accounts become transfers: by the other IBAN, by one of your
   account numbers in the text, or by an opposite amount on the same day when one side
   reads like a transfer and names no one else's account. Amount alone gave false matches.

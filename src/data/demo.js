@@ -31,8 +31,8 @@ export function createDemoData() {
     add(m, 3, 'bill', 'Electricity', -[540, 610, 735][i], 'Home')
     add(m, 5, 'bill', 'Phone plan', -149, 'Subscriptions')
     add(m, 7, 'bill', 'Insurance', -612, 'Home')
-    add(m, 12, 'bill', 'Music streaming', -109, 'Subscriptions')
-    add(m, 15, 'bill', 'Film streaming', -129, 'Subscriptions')
+    add(m, 12, 'bill', 'Spotify', -109, 'Subscriptions', undefined, 'Betalingsservice')
+    add(m, 15, 'bill', 'Netflix', -129, 'Subscriptions', undefined, 'Visa')
     add(m, 18, 'bill', 'Fitness club', -299, 'Health')
     add(m, 20, 'bill', 'Student loan', -1850, 'Other')
 

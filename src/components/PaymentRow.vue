@@ -6,6 +6,7 @@ import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import CategorySelect from './CategorySelect.vue'
+import PayMethod from './PayMethod.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
 
 const props = defineProps({
@@ -39,10 +40,10 @@ const drag = (event) => event.dataTransfer.setData('text/plain', props.payment.i
 <template>
   <div class="tx" :class="{ tint: categoryColor, selected }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" :draggable="!payment.transferTo" @dragstart="drag" @contextmenu="chooseColor" @click="open">
     <button type="button" class="who" :data-payment="payment.id" :title="note || payment.name" :aria-label="`Details for ${payment.name}`" @click.stop="emit('open', payment.id)">
-      <AppAvatar :name="payment.name" />
+      <AppAvatar :name="payment.name" brand />
       <div>
         <strong>{{ payment.name }}<AppIcon v-if="note" name="note" class="has-note" /></strong>
-        <small>{{ showDate ? `${dayLabel(payment.date)} · ` : '' }}<i v-if="accountColor" class="dot" :style="{ background: colorVar(accountColor) }"></i><AccountLabel :label="accountName" /><template v-if="payment.method"> · {{ payment.method }}</template></small>
+        <small>{{ showDate ? `${dayLabel(payment.date)} · ` : '' }}<i v-if="accountColor" class="dot" :style="{ background: colorVar(accountColor) }"></i><AccountLabel :label="accountName" /><template v-if="payment.method"> · <PayMethod :method="payment.method" /></template></small>
       </div>
     </button>
     <span v-if="payment.transferTo" class="badge plain moved">Your own money</span>

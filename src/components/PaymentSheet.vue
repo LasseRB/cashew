@@ -5,6 +5,7 @@ import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import CategorySelect from './CategorySelect.vue'
+import PayMethod from './PayMethod.vue'
 
 // A side panel with one payment's details and your note on it. Opens from the
 // payment list; J and K (or the buttons) step to the next and previous payment.
@@ -101,7 +102,7 @@ function trap(e) {
       @keydown="onKey($event); trap($event)"
     >
       <header class="sheet-head">
-        <AppAvatar :name="payment.name" />
+        <AppAvatar :name="payment.name" brand />
         <div class="sheet-titles">
           <h2 id="sheet-title">{{ payment.name }}</h2>
           <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.pending ? ' · pending' : '' }}</p>
@@ -134,7 +135,7 @@ function trap(e) {
           </div>
           <div v-if="payment.method">
             <dt>Paid with</dt>
-            <dd>{{ payment.method }}</dd>
+            <dd><PayMethod :method="payment.method" named /></dd>
           </div>
           <div v-if="payment.bankText">
             <dt>Bank's text</dt>

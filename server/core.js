@@ -2,7 +2,7 @@
 // Netlify Function (netlify/functions/api.mjs). It takes a plain request and
 // returns a plain response, so it can run anywhere and be tested without a network.
 import { randomBytes } from 'node:crypto'
-import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tokenValid } from './auth.js'
+import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tokenUser } from './auth.js'
 import { accountKey, accountName, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
@@ -22,12 +22,18 @@ const PAUSE_MINUTES = 15
 //   appUrl       where the app is, e.g. https://cashew-bank.netlify.app
 //   redirectUrl  where the bank sends you back; must be registered at Enable Banking
 //   password     sign-in password; null turns sign-in off (only for the local server)
+//   users        instead of password: [{ id, password }], one per person. Each has their
+//                own bank connection and data. The first user's data keeps the old
+//                store keys ('session', 'cache'); others' are prefixed ('u2-session').
 //   secret       signs the sign-in cookie (required with a password)
 //   timeZone     for "today" and the months fetched
 //   problem      a setup problem to report instead of working (e.g. a missing setting)
-export function createApp({ client, store, appUrl, redirectUrl, password = null, secret = null, timeZone = 'Europe/Copenhagen', problem = null }) {
+export function createApp({ client, store, appUrl, redirectUrl, password = null, users = null, secret = null, timeZone = 'Europe/Copenhagen', problem = null }) {
   const secure = appUrl.startsWith('https://')
-  const authOn = Boolean(password)
+  const people = (users ?? (password ? [{ id: '1', password }] : [])).filter((u) => u.password)
+  const authOn = people.length > 0
+  // Each user's own keys in the store.
+  const keyFor = (user, name) => (user === '1' ? name : `u${user}-${name}`)
 
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date()) // YYYY-MM-DD
   function historyStart(months) {
@@ -36,8 +42,8 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
     return d.toISOString().slice(0, 10)
   }
 
-  async function currentSession() {
-    const session = await store.get('session')
+  async function currentSession(user) {
+    const session = await store.get(keyFor(user, 'session'))
     if (!session) return null
     return new Date(session.validUntil) <= new Date() ? { ...session, expired: true } : session
   }
@@ -69,7 +75,9 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       throw fail(400, 'That request was not valid.')
     }
   }
-  const signedIn = (req) => !authOn || tokenValid(readCookie(req.headers.cookie), secret)
+  // Who is asking: the user in their sign-in cookie (always the first when sign-in is off).
+  const userOf = (req) => (authOn ? tokenUser(readCookie(req.headers.cookie), secret) : '1')
+  const signedIn = (req) => userOf(req) !== null
 
   const routes = {
     'GET /api/status': async (req) => {
@@ -77,10 +85,12 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       const auth = authOn ? (signedIn(req) ? 'ok' : 'required') : 'off'
       if (auth === 'required') return { configured: Boolean(client), connected: false, auth }
       if (!client) return { configured: false, connected: false, auth }
-      const s = await currentSession()
+      const user = userOf(req)
+      const s = await currentSession(user)
       return {
         configured: true,
         auth,
+        user,
         connected: Boolean(s && !s.expired),
         expired: Boolean(s?.expired),
         bank: s?.bank ?? null,
@@ -95,13 +105,14 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
         throw fail(429, `Too many wrong passwords. Try again in ${Math.ceil((failures.until - Date.now()) / 60000)} minutes.`)
       }
       const { password: given } = parse(req.body)
-      if (!passwordMatches(given, password)) {
+      const person = people.find((p) => passwordMatches(given, p.password))
+      if (!person) {
         const count = failures.count + 1
         await store.set('login-failures', { count: count >= MAX_FAILURES ? 0 : count, until: count >= MAX_FAILURES ? Date.now() + PAUSE_MINUTES * 60000 : 0 })
         throw fail(401, 'That password is not right.')
       }
       await store.del('login-failures')
-      return json(200, { ok: true }, { 'Set-Cookie': sessionCookie(makeToken(secret), secure) })
+      return json(200, { ok: true }, { 'Set-Cookie': sessionCookie(makeToken(secret, Date.now(), person.id), secure) })
     },
 
     'POST /api/logout': async () => json(200, { ok: true }, { 'Set-Cookie': clearCookie(secure) }),
@@ -121,7 +132,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       const validUntil = new Date(Date.now() + seconds * 1000).toISOString()
       const state = randomBytes(16).toString('hex')
       const bank = { name, country }
-      await store.set(`pending-${state}`, { bank, created: Date.now() })
+      await store.set(`pending-${state}`, { bank, created: Date.now(), user: userOf(req) })
       const { url } = await client.startAuth({ bank, state, redirectUrl, validUntil })
       return { url }
     },
@@ -140,15 +151,18 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       }
       const code = req.query.get('code')
       if (!code) return redirect(backToApp({ connect_error: 'The bank sent you back without a code.' }))
+      // The connection belongs to whoever started it, and they must be the one signed in.
+      const user = attempt.user ?? '1'
+      if (userOf(req) !== user) return redirect(backToApp({ connect_error: 'Please connect your bank while signed in as yourself.' }))
       try {
         const s = await client.createSession(code)
-        await store.set('session', {
+        await store.set(keyFor(user, 'session'), {
           sessionId: s.session_id,
           bank: attempt.bank,
           validUntil: s.access?.valid_until,
           accounts: (s.accounts ?? []).map((a) => ({ uid: a.uid, id: accountKey(a), name: accountName(a), iban: a.account_id?.iban, currency: a.currency })),
         })
-        await store.del('cache')
+        await store.del(keyFor(user, 'cache'))
         return redirect(backToApp({ connected: '1' }))
       } catch (error) {
         console.error('Could not create session:', error.message, error.detail ?? '')
@@ -157,9 +171,10 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
     },
 
     'GET /api/data': async (req) => {
-      const session = await currentSession()
+      const user = userOf(req)
+      const session = await currentSession(user)
       if (!session || session.expired) throw fail(409, 'Not connected to a bank.')
-      const cache = await store.get('cache')
+      const cache = await store.get(keyFor(user, 'cache'))
       const fresh = cache?.version === CACHE_VERSION && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
       if (fresh && req.query.get('refresh') !== '1') return cache
       const data = await fetchData(session, { ip: req.ip, userAgent: req.headers['user-agent'] })
@@ -170,15 +185,16 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
         fetchedAt: new Date().toISOString(),
         version: CACHE_VERSION,
       }
-      await store.set('cache', result)
+      await store.set(keyFor(user, 'cache'), result)
       return result
     },
 
-    'POST /api/disconnect': async () => {
-      const session = await store.get('session')
+    'POST /api/disconnect': async (req) => {
+      const user = userOf(req)
+      const session = await store.get(keyFor(user, 'session'))
       if (session?.sessionId) await client.deleteSession(session.sessionId).catch((e) => console.warn('Could not end session:', e.message))
-      await store.del('session')
-      await store.del('cache')
+      await store.del(keyFor(user, 'session'))
+      await store.del(keyFor(user, 'cache'))
       return { connected: false }
     },
   }

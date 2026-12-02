@@ -143,6 +143,7 @@ Set these in Netlify → Site configuration → Environment variables (never in 
 | `EB_APP_ID` | the Enable Banking application id |
 | `EB_PRIVATE_KEY` | the whole `.pem` file (or `EB_PRIVATE_KEY_BASE64`: the file in base64) |
 | `APP_PASSWORD` | the password to sign in to cashew, at least 12 characters |
+| `APP_PASSWORD_2` | optional: a second person's password, at least 8 characters. They connect their own bank; each person sees only their own accounts, and their categories, notes and colours are kept apart |
 | `SESSION_SECRET` | a random string of at least 32 characters (`openssl rand -hex 32`) |
 
 Without all four the function refuses to work and says what is missing. Then, at Enable

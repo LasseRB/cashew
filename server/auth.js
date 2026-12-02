@@ -1,5 +1,5 @@
-// Login for the deployed app: one password (set as a server setting), and a signed
-// cookie that keeps you signed in. Nothing here is stored in the browser except
+// Login for the deployed app: a password per user (server settings), and a signed
+// cookie that keeps you signed in and says which user you are. Nothing here is stored in the browser except
 // that cookie, which cannot be read by the page's scripts (HttpOnly).
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
@@ -14,22 +14,26 @@ export const passwordMatches = (given, expected) =>
 
 const sign = (payload, secret) => createHmac('sha256', secret).update(payload).digest('base64url')
 
-export function makeToken(secret, now = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ exp: now + DAYS * 86400_000 })).toString('base64url')
+export function makeToken(secret, now = Date.now(), user = '1') {
+  const payload = Buffer.from(JSON.stringify({ exp: now + DAYS * 86400_000, u: user })).toString('base64url')
   return `${payload}.${sign(payload, secret)}`
 }
 
-export function tokenValid(token, secret, now = Date.now()) {
-  if (typeof token !== 'string' || !token.includes('.')) return false
+// The user a valid token belongs to, or null. Tokens from before there were
+// several users have no user in them; they belong to the first.
+export function tokenUser(token, secret, now = Date.now()) {
+  if (typeof token !== 'string' || !token.includes('.')) return null
   const [payload, signature] = token.split('.')
   const expected = sign(payload, secret)
-  if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return false
+  if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null
   try {
-    return JSON.parse(Buffer.from(payload, 'base64url').toString()).exp > now
+    const { exp, u = '1' } = JSON.parse(Buffer.from(payload, 'base64url').toString())
+    return exp > now ? String(u) : null
   } catch {
-    return false
+    return null
   }
 }
+export const tokenValid = (token, secret, now) => tokenUser(token, secret, now) !== null
 
 export function readCookie(header, name = COOKIE) {
   for (const part of String(header ?? '').split(';')) {

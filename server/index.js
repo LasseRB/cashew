@@ -25,13 +25,16 @@ function findKey() {
 const key = findKey()
 
 // Sign-in is off locally (only this computer can reach the server), unless you set
-// APP_PASSWORD and SESSION_SECRET to try it out.
+// APP_PASSWORD and SESSION_SECRET to try it out (and APP_PASSWORD_2 for a second person).
 const handle = createApp({
   client: key && createClient(key),
   store: fileStore(CONFIG),
   appUrl: 'http://localhost:5173',
   redirectUrl: `http://localhost:${PORT}/callback`, // registered at Enable Banking
-  password: process.env.APP_PASSWORD || null,
+  users: [
+    { id: '1', password: process.env.APP_PASSWORD || null },
+    { id: '2', password: process.env.APP_PASSWORD_2 || null },
+  ],
   secret: process.env.SESSION_SECRET || null,
   problem: process.env.APP_PASSWORD && !process.env.SESSION_SECRET ? 'Set SESSION_SECRET too when you use APP_PASSWORD.' : null,
 })

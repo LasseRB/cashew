@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { makeToken, readCookie, tokenValid } from '../server/auth.js'
+import { createHmac } from 'node:crypto'
+import { makeToken, readCookie, tokenUser, tokenValid } from '../server/auth.js'
 import { createApp } from '../server/core.js'
 import { memoryStore } from '../server/stores.js'
 
@@ -120,6 +121,44 @@ test('with a password, nothing but status and sign-in works until you sign in', 
   assert.equal((await call('GET', '/api/banks', { cookie: forged })).status, 401)
   const out = await call('POST', '/api/logout', { body: '{}', cookie })
   assert.match(out.headers['Set-Cookie'], /Max-Age=0/)
+})
+
+test('two people sign in with their own passwords and see only their own bank', async () => {
+  const users = [{ id: '1', password: 'first person password' }, { id: '2', password: 'second99' }]
+  const { call, client, store } = setup({ users, secret: 's'.repeat(40) })
+  const signIn = async (password) => `cashew_session=${cookieOf(await call('POST', '/api/login', { body: JSON.stringify({ password }) }))}`
+  const one = await signIn('first person password')
+  const two = await signIn('second99')
+  assert.equal(body(await call('GET', '/api/status', { cookie: one })).user, '1')
+  assert.equal(body(await call('GET', '/api/status', { cookie: two })).user, '2')
+
+  // The second person connects their bank.
+  await call('POST', '/api/connect', { cookie: two, body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })
+  const { state } = client.calls.at(-1)[1]
+  // Someone else can't finish their login.
+  assert.match((await call('GET', `/api/callback?state=${state}&code=c1`, { cookie: one })).headers.Location, /as%20yourself|as\+yourself/)
+  await call('POST', '/api/connect', { cookie: two, body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })
+  const again = client.calls.at(-1)[1].state
+  assert.match((await call('GET', `/api/callback?state=${again}&code=c2`, { cookie: two })).headers.Location, /connected=1/)
+  assert.ok(await store.get('u2-session'))
+  assert.equal(await store.get('session'), null) // the first person's connection is untouched
+
+  assert.equal(body(await call('GET', '/api/status', { cookie: two })).connected, true)
+  assert.equal(body(await call('GET', '/api/status', { cookie: one })).connected, false)
+  assert.equal((await call('GET', '/api/data', { cookie: one })).status, 409)
+  assert.equal((await call('GET', '/api/data', { cookie: two })).status, 200)
+  assert.ok(await store.get('u2-cache'))
+
+  await call('POST', '/api/disconnect', { cookie: two, body: '{}' })
+  assert.equal(await store.get('u2-session'), null)
+})
+
+test('sign-in cookies from before several users belong to the first', () => {
+  const secret = 's'.repeat(40)
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + 60_000 })).toString('base64url')
+  const old = `${payload}.${createHmac('sha256', secret).update(payload).digest('base64url')}`
+  assert.equal(tokenUser(old, secret), '1')
+  assert.equal(tokenUser(makeToken(secret, Date.now(), '2'), secret), '2')
 })
 
 test('sign-in pauses after ten wrong passwords', async () => {

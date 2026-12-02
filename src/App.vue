@@ -56,9 +56,9 @@ onMounted(load)
   />
   <LedgerApp
     v-else
-    :key="`${state.source}-${state.fetchedAt}`"
+    :key="`${state.source}-${state.user}-${state.fetchedAt}`"
     :data="state.data" :source="state.source" :bank="state.bank"
-    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth"
+    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user"
     @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect" @sign-out="signOut"
   />
 </template>

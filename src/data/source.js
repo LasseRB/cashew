@@ -83,7 +83,7 @@ export async function loadData({ refresh = false } = {}) {
   }
   try {
     const result = await api(`/data${refresh ? '?refresh=1' : ''}`)
-    return { status: 'ready', source: 'live', auth: status.auth, ...result }
+    return { status: 'ready', source: 'live', auth: status.auth, user: status.user ?? '1', ...result }
   } catch (error) {
     if (error.login) return { status: 'login' }
     return { status: 'connect', configured: true, connected: true, bank: status.bank, problem: error.message }

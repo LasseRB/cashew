@@ -22,11 +22,14 @@ const props = defineProps({
   fetchedAt: { type: String, default: null },
   currencies: { type: Array, default: () => [] },
   auth: { type: String, default: null }, // 'ok' when signed in to the deployed app
+  user: { type: String, default: '1' }, // who is signed in; each has their own choices
 })
 defineEmits(['refresh', 'connect', 'disconnect', 'sign-out'])
 
-// Storage keys keep the old name (lebank) so saved choices survive the rename.
-const ledger = useLedger(props.data, props.source === 'demo' ? 'lebank-vue-v1' : 'lebank-live-v1')
+// Storage keys keep the old name (lebank) so saved choices survive the rename. Each
+// signed-in person has their own (the first keeps the original key).
+const storageKey = props.source === 'demo' ? 'lebank-vue-v1' : props.user === '1' ? 'lebank-live-v1' : `lebank-live-u${props.user}-v1`
+const ledger = useLedger(props.data, storageKey)
 const {
   view, months, accounts, account, accountName, asOf,
   summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, comingUp, outlook,

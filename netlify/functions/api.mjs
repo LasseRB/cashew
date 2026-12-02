@@ -5,6 +5,8 @@
 //   EB_APP_ID       your Enable Banking application id
 //   EB_PRIVATE_KEY  the whole .pem file (or EB_PRIVATE_KEY_BASE64: the file in base64)
 //   APP_PASSWORD    the password for signing in to cashew (at least 12 characters)
+//   APP_PASSWORD_2  optional: a second person's password (at least 8 characters). They
+//                   connect their own bank and see only their own accounts.
 //   SESSION_SECRET  a long random string that signs the sign-in cookie
 import { getStore } from '@netlify/blobs'
 import { createApp } from '../../server/core.js'
@@ -25,6 +27,8 @@ function setupProblem() {
   if (!privateKey()) missing.push('EB_PRIVATE_KEY')
   if (missing.length) return `The server is not set up yet. Missing in Netlify: ${missing.join(', ')}.`
   if (env('APP_PASSWORD').length < 12) return 'APP_PASSWORD in Netlify must be at least 12 characters.'
+  if (env('APP_PASSWORD_2') && env('APP_PASSWORD_2').length < 8) return 'APP_PASSWORD_2 in Netlify must be at least 8 characters.'
+  if (env('APP_PASSWORD_2') === env('APP_PASSWORD')) return 'APP_PASSWORD_2 must be different from APP_PASSWORD.'
   if (env('SESSION_SECRET').length < 32) return 'SESSION_SECRET in Netlify must be at least 32 characters.'
   return null
 }
@@ -39,7 +43,10 @@ function app(origin) {
     store: blobStore(getStore('cashew', { consistency: 'strong' })),
     appUrl,
     redirectUrl: `${appUrl}/api/callback`, // register this at Enable Banking
-    password: env('APP_PASSWORD') || 'unset',
+    users: [
+      { id: '1', password: env('APP_PASSWORD') || 'unset' },
+      { id: '2', password: env('APP_PASSWORD_2') },
+    ],
     secret: env('SESSION_SECRET') || 'unset',
     problem,
   })

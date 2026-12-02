@@ -96,8 +96,9 @@ payments, shown only when there is something to suggest, for payments that need 
 month or account. A name you sorted before gets the category you usually chose (not if you
 mixed); a similar name (same shop word, e.g. "netto") needs two earlier payments that agree;
 otherwise a list of well-known Danish and international shops is used, only for categories
-you have and that are shown for that direction. Apply (or "Apply all") sorts them with undo;
-No saves a "shop→Category" key in your choices so that suggestion never comes back.
+you have and that are shown for that direction. Each row's category can be changed before
+applying. Apply (or "Apply all") sorts them with undo; Skip saves a "shop→Category" key in
+your choices so that suggestion never comes back.
 
 Calculator: a drawer that pulls up from the bottom (`CalculatorDrawer.vue`, maths in
 `src/lib/calculator.js`). It stays hidden until you open it with the header button or ⌘J

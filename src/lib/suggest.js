@@ -60,7 +60,7 @@ function vote(map, key, t) {
 }
 
 // transactions: every payment. categories: your category names. showsFor(name, dir):
-// whether a category is offered for money out/in. dismissed: keys you said no to.
+// whether a category is offered for money out/in. dismissed: keys you skipped.
 // Returns groups, most payments first:
 // { key, category, name, ids, total, reason: { kind: 'same'|'similar'|'known', example, count } }
 export function suggestCategories(transactions, { categories, showsFor = () => true, dismissed = [] }) {

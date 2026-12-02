@@ -141,6 +141,8 @@ function applySuggestions(list) {
     : `Sorted ${count} payments`
   show(message, [{ label: 'Undo', run: undo }])
 }
+// The categories a suggestion can go in: those offered for its payments (not "Needs sorting").
+const suggestionOptions = (g) => ledger.optionsFor(ledger.paymentById(g.ids[0])).filter((c) => c !== UNSORTED)
 function dismissSuggestion(g) {
   const undo = ledger.dismissSuggestion(g.key)
   show(`We won't suggest ${g.category} for "${g.name}" again`, [{ label: 'Undo', run: undo }])
@@ -180,7 +182,7 @@ function dismissSuggestion(g) {
       />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
       <SortSuggestions
-        :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor"
+        :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor" :options-for="suggestionOptions"
         @apply="applySuggestions" @dismiss="dismissSuggestion" @open="openId = $event"
       />
       <PaymentList

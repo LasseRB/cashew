@@ -227,7 +227,7 @@ export function useLedger(data, storageKey) {
     }
     return { count: before.length, undo: () => before.forEach(([t, old]) => setCategory(t, old)) }
   }
-  // "No": that suggestion is not made again. Returns how to take the no back.
+  // "Skip": that suggestion is not made again. Returns how to undo the skip.
   function dismissSuggestion(key) {
     if (!choices.dismissed.includes(key)) choices.dismissed.push(key)
     return () => {

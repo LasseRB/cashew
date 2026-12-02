@@ -77,10 +77,11 @@ const scrollToPayments = async () => {
   await nextTick()
   document.getElementById('payments').scrollIntoView({ block: 'start' })
 }
-function selectCategory(name) {
+// Shift-click adds the category to the filter (or takes it out) and leaves the sidebar open.
+function selectCategory(name, add = false) {
   if (view.mode === 'stats') return showCategory(name)
-  ledger.filterCategory(name)
-  if (sidebarOpen.value) {
+  ledger.filterCategory(name, add)
+  if (sidebarOpen.value && !add) {
     closeSidebar()
     scrollToPayments()
   }
@@ -89,13 +90,13 @@ function selectCategory(name) {
 function showCategory(name) {
   view.mode = 'payments'
   if (name !== UNSORTED) view.direction = 'out'
-  view.category = name
+  view.categories = [name]
   view.type = 'all'
   if (sidebarOpen.value) closeSidebar()
   scrollToPayments()
 }
 function showUnsorted() {
-  view.category = UNSORTED
+  view.categories = [UNSORTED]
   view.type = 'all'
   scrollToPayments()
 }
@@ -142,7 +143,7 @@ function categorise(id, category) {
     <CategorySidebar
       :inert="sheetOpen"
       :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categories"
-      :direction="view.direction" :selected="view.category"
+      :direction="view.direction" :selected="view.categories"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
       :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory" :show-for="ledger.showFor" @set-show="ledger.setShowFor"
       @remove="ledger.removeCategory"
@@ -167,7 +168,7 @@ function categorise(id, category) {
         :view="view" :groups="groups" :options-for="ledger.optionsFor" :account-name="accountName"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor"
         :note-for="ledger.noteFor" :open-id="openId" @open="openId = $event"
-        @categorise="categorise" @filter-type="ledger.filterType" @clear-category="view.category = null"
+        @categorise="categorise" @filter-type="ledger.filterType" @set-categories="ledger.setCategoryFilter" :filter-options="categoryRows.map((r) => r.name)"
         @set-category-color="ledger.setCategoryColor"
         @set-group="view.group = $event" @set-sort="view.sort = $event" @search="view.search = $event"
       />

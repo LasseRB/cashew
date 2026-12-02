@@ -24,7 +24,7 @@ export function useLedger(data, storageKey) {
     account: 'all',
     month: months.at(-1),
     direction: 'out',
-    category: null,
+    categories: [], // the category filter: payments in any of these (empty: all)
     type: 'all',
     search: '',
     sort: 'new',
@@ -100,10 +100,10 @@ export function useLedger(data, storageKey) {
     const needle = view.search.trim().toLowerCase()
     const list = monthList.value.filter((t) => {
       if (view.type !== 'all' && finance.kind(t) !== view.type) return false
-      if (view.category) {
-        if (t.transferTo || t.category !== view.category) return false
-        // "Needs sorting" covers both directions; other filters follow the sidebar.
-        if (view.category !== UNSORTED && finance.direction(t) !== view.direction) return false
+      if (view.categories.length) {
+        if (t.transferTo || !view.categories.includes(t.category)) return false
+        // "Needs sorting" covers both directions; other categories follow the sidebar.
+        if (t.category !== UNSORTED && finance.direction(t) !== view.direction) return false
       }
       // The bank's own wording too: it often holds text the tidied name leaves out.
       return `${t.name} ${t.bankText ?? ''} ${t.category ?? ''} ${choices.notes[t.id] ?? ''}`.toLowerCase().includes(needle)
@@ -223,7 +223,7 @@ export function useLedger(data, storageKey) {
     list.splice(list.indexOf(name), 1)
     delete choices.colors.categories[name]
     delete choices.showFor[name]
-    if (view.category === name) view.category = null
+    view.categories = view.categories.filter((c) => c !== name)
     return true
   }
 
@@ -244,7 +244,7 @@ export function useLedger(data, storageKey) {
     if (color) choices.colors.categories[clean] = color
     choices.showFor[clean] = choices.showFor[name] ?? 'both'
     delete choices.showFor[name]
-    if (view.category === name) view.category = clean
+    view.categories = view.categories.map((c) => (c === name ? clean : c))
     return null
   }
 
@@ -260,7 +260,7 @@ export function useLedger(data, storageKey) {
 
   function pickAccount(id) {
     view.account = id
-    view.category = null
+    view.categories = []
   }
   // Moves the month (or the whole range, keeping its length) one month back or on.
   function stepMonth(step) {
@@ -276,22 +276,30 @@ export function useLedger(data, storageKey) {
   }
   function toggleDirection() {
     view.direction = view.direction === 'out' ? 'in' : 'out'
-    view.category = null
+    view.categories = []
   }
-  function filterCategory(name) {
-    view.category = view.category === name ? null : name
+  // A click shows only that category (or, clicked again, all). With `add` (shift-click)
+  // it joins or leaves the categories already shown.
+  function filterCategory(name, add = false) {
+    const list = view.categories
+    if (add) view.categories = list.includes(name) ? list.filter((c) => c !== name) : [...list, name]
+    else view.categories = list.length === 1 && list[0] === name ? [] : [name]
     view.type = 'all'
+  }
+  function setCategoryFilter(names) {
+    view.categories = [...names]
+    if (names.length) view.type = 'all'
   }
   function filterType(type) {
     view.type = type
-    view.category = null
+    view.categories = []
   }
 
   return {
     asOf: data.asOf, view, months, dataMonths, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
     comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,
-    pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, filterType,
+    pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, setCategoryFilter, filterType,
     accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
     noteFor, setNote, paymentById, samePayee, allPayments: transactions,
     customColors, addCustomColor, removeCustomColor,

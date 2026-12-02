@@ -35,7 +35,7 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;gap:8px
 .months>button:first-child{border-radius:6px 0 0 6px}.months>button:last-child{border-radius:0 6px 6px 0}
 .months b{min-width:132px;display:grid;place-items:center;border-width:1px 0;font-weight:500}
 #pop{position:fixed;z-index:5;top:50px;left:12px;width:min(360px,calc(100% - 24px));background:var(--pop);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f;overflow:auto;max-height:calc(100vh - 70px)}
-#pop[hidden],#toast[hidden],#clear[hidden]{display:none}
+#pop[hidden],#toast[hidden]{display:none}
 .search{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--border);color:var(--muted-fg)}
 #find{flex:1;border:0;box-shadow:none;background:none;height:40px;padding:0;color:var(--fg)}
 .heading{padding:10px 12px 4px;font-size:12px;font-weight:500;color:var(--muted-fg)}
@@ -93,10 +93,20 @@ h2{font-size:14px;margin:0;font-weight:600}
 .tabs button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px #0000001a;border-color:var(--border)}
 .inputwrap{position:relative;flex:1 1 150px;color:var(--muted-fg)}
 .inputwrap svg{position:absolute;left:10px;top:8px}.inputwrap input{width:100%;padding-left:32px;color:var(--fg)}
-#clear{display:inline-flex;margin:10px;border:1px solid var(--input);border-radius:6px;box-shadow:var(--xs);overflow:hidden;font-size:13px}
-#clear[hidden]{display:none}
-#clear span{padding:0 10px;line-height:28px;border-right:1px solid var(--border)}#clear span.dim{color:var(--muted-fg)}
-#clear button{border:0;box-shadow:none;border-radius:0;height:28px;width:28px;padding:0}
+/* The filter row above the payments (CategoryFilter.vue) */
+.cflt{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-bottom:1px solid var(--border)}
+.cflt-chip{display:inline-flex;max-width:100%;border:1px solid var(--input);border-radius:6px;box-shadow:var(--xs);overflow:hidden;font-size:13px}
+.cflt-chip>span{padding:0 10px;line-height:28px;border-right:1px solid var(--border);white-space:nowrap}.cflt-chip>span.dim{color:var(--muted-fg)}
+.cflt-chip button{border:0;box-shadow:none;border-radius:0;height:28px;font-size:13px;font-weight:400}
+.cflt-value{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 10px;border-right:1px solid var(--border)!important;background:var(--card)}
+.cflt-value>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cflt-value:hover,.cflt-value[aria-expanded="true"],.cflt-x:hover{background:var(--muted)}
+.cflt-value .dot{width:6px;height:6px;margin:0 -2px 0 0;flex:none}.cflt-value .dot:last-of-type{margin-right:2px}
+.cflt-value .dot.none{border:1px solid var(--ring);background:none}.cflt-value .dot.sorting{background:var(--warn)}
+.cflt-x{width:28px;padding:0;flex:none}
+.cflt-add{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;font-size:13px;font-weight:400;border:1px dashed var(--input);border-radius:6px;box-shadow:none;background:none;color:var(--muted-fg)}
+.cflt-add:hover,.cflt-add[aria-expanded="true"]{background:var(--muted);color:var(--fg)}
+.cflt-add svg{width:14px;height:14px}
 .tx,.thead{display:grid;grid-template-columns:minmax(0,1fr) 168px 112px;align-items:center;column-gap:10px;padding:0 12px}
 .thead{background:var(--frame);border-bottom:1px solid var(--border);height:38px;color:var(--muted-fg);font-size:13px}
 .thead button{border:0;box-shadow:none;background:none;height:26px;padding:0 6px;margin-left:-6px;color:inherit;justify-self:start}

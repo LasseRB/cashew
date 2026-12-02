@@ -11,7 +11,7 @@ const props = defineProps({
   rows: { type: Array, required: true },
   categories: { type: Array, required: true },
   direction: { type: String, required: true },
-  selected: { type: String, default: null },
+  selected: { type: Array, default: () => [] }, // the categories the payment list is filtered to
   totalAmount: { type: Number, required: true },
   open: Boolean,
   addCategory: { type: Function, required: true },
@@ -76,13 +76,16 @@ function drop(event, category) {
       <template #card="{ id }">
       <div
         v-for="row in [byName[id]].filter(Boolean)" :key="row.name" class="cat"
-        :class="{ income: direction === 'in', quiet: !row.value, sel: selected === row.name, drop: dropTarget === row.name }"
+        :class="{ income: direction === 'in', quiet: !row.value, sel: selected.includes(row.name), drop: dropTarget === row.name }"
         @dragover.prevent="dropTarget = row.name"
         @dragleave="dropTarget = null"
         @drop.prevent="drop($event, row.name)"
         @contextmenu="chooseColor($event, row.name)"
       >
-        <button class="pick" :aria-pressed="selected === row.name" @click="$emit('select', row.name)">
+        <button
+          class="pick" :aria-pressed="selected.includes(row.name)" title="Click to show only this category; shift-click to add it to the filter"
+          @mousedown="$event.shiftKey && $event.preventDefault()" @click="$emit('select', row.name, $event.shiftKey)"
+        >
           <span class="row1">
             <span class="cname"><i v-if="categoryColor(row.name)" class="dot" :style="{ background: colorVar(categoryColor(row.name)) }"></i>{{ row.name }}</span>
             <span><b>{{ kr(row.value) }}</b> <small>{{ share(row.value) }}%</small></span>

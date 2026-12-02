@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { colorVar } from '../lib/colors.js'
 import { dayLabel, monthLabel, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
+import CategoryFilter from './CategoryFilter.vue'
 import PaymentRow from './PaymentRow.vue'
 
 const props = defineProps({
@@ -14,8 +15,9 @@ const props = defineProps({
   categoryColor: { type: Function, required: true },
   noteFor: { type: Function, required: true },
   openId: { type: String, default: null }, // the payment whose details are open
+  filterOptions: { type: Array, default: () => [] }, // categories the filter offers
 })
-defineEmits(['categorise', 'filter-type', 'clear-category', 'set-group', 'set-sort', 'search', 'set-category-color', 'open'])
+defineEmits(['categorise', 'filter-type', 'set-categories', 'set-group', 'set-sort', 'search', 'set-category-color', 'open'])
 
 const GROUPS = [['date', 'By day'], ['cat', 'By category']]
 const TYPES = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['transfer', 'Transfers']]
@@ -43,10 +45,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
           <button v-for="[key, label] in TYPES" :key="key" :class="{ on: view.type === key }" :aria-pressed="view.type === key" @click="$emit('filter-type', key)">{{ label }}</button>
         </div>
       </div>
-      <div v-if="view.category" id="clear">
-        <span class="dim">Category</span><span class="dim">is</span><span>{{ view.category }}</span>
-        <button aria-label="Remove filter" @click="$emit('clear-category')"><AppIcon name="close" /></button>
-      </div>
+      <CategoryFilter :selected="view.categories" :options="filterOptions" :color-of="categoryColor" @change="$emit('set-categories', $event)" />
       <div class="thead">
         <button title="Sort by date" @click="$emit('set-sort', view.sort === 'new' ? 'old' : 'new')">Payment <AppIcon :name="sortIcon('new', 'old')" /></button>
         <span>Category</span>

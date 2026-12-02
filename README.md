@@ -85,6 +85,12 @@ the side you added them. Older saved choices with two lists keep their sides.
 Right-click a category to rename it (its payments, colour and saved choices follow), give it a
 colour, or delete it (moving its payments to another category first).
 
+Filtering by category: click a category in the sidebar to show only its payments (click it
+again for all); shift-click to add it to the filter or take it out. The filter row above the
+payments (`CategoryFilter.vue`) shows "Category · is any of · …"; click its value, or
+"Filter" when nothing is filtered, to tick categories on or off. `view.categories` holds the
+list (empty: everything). Switching account, direction or Money in/out clears it.
+
 Calculator: a drawer that pulls up from the bottom (`CalculatorDrawer.vue`, maths in
 `src/lib/calculator.js`). It stays hidden until you open it with the header button or ⌘J
 (Ctrl+J); hide it again the same way, with the bar's arrow or a click on the bar. Drag the bar to change its height (remembered). One calculation

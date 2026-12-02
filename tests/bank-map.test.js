@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountKey, accountName, cleanName, formatNumber, keepHistory, pickBalance, toAppData, toTransactions } from '../server/map.js'
+import { accountKey, accountName, cleanName, formatNumber, keepHistory, paymentMethod, pickBalance, toAppData, toTransactions } from '../server/map.js'
 import { UNSORTED } from '../src/lib/finance.js'
 
 const tx = (over) => ({
@@ -114,6 +114,8 @@ test('bank texts become stable, readable names', () => {
   assert.equal(cleanName('Overførsel, konto nr. 1545437127'), 'Overførsel, konto nr. 1545437127')
   assert.equal(cleanName('Bgs Members fee 2019'), 'Bgs Members fee 2019')
   assert.equal(cleanName('4412345678'), '4412345678')
+  assert.equal(cleanName('DK-NOTAC5191 365 VALBY'), '365 VALBY')
+  assert.equal(cleanName('DK-NOTA 365 VALBY'), '365 VALBY')
 })
 
 test('accounts are named by product and keep their number separately', () => {
@@ -159,4 +161,21 @@ test('saved history fills in before the downloaded span, the bank decides after 
   // Saved: the old payment and the booked fresh one (not the pending), other accounts untouched.
   assert.deepEqual(history.a.map((x) => x.name), ['old', 'kept'])
   assert.deepEqual(history.b, saved.b)
+})
+
+test('the payment method is read from the bank text', () => {
+  assert.equal(paymentMethod('DK-NOTAC5191 365 VALBY'), 'Dankort')
+  assert.equal(paymentMethod('Visa/Dankort køb 45.00 NETTO'), 'Visa/Dankort')
+  assert.equal(paymentMethod('Visa køb 90.00 MURRES CAFE STOCKHOLM Den 04.06'), 'Visa')
+  assert.equal(paymentMethod('MobilePay: Sanne Sondersen'), 'MobilePay')
+  assert.equal(paymentMethod('Overførsel, konto nr. 1545437127'), undefined)
+})
+
+test('ids built from the name stay the same when names are tidied better', () => {
+  const raw = [{ booking_date: '2026-11-02', credit_debit_indicator: 'DBIT', transaction_amount: { amount: '50.00' }, remittance_information: ['DK-NOTAC5191 365 VALBY'] }]
+  const [t] = toTransactions(raw, 'acc')
+  assert.equal(t.name, '365 VALBY')
+  assert.equal(t.method, 'Dankort')
+  // Built from the name as it was tidied before DK-NOTA texts were understood.
+  assert.equal(t.id, 'acc:2026-11-02|-50|DK-NOTAC5191 365 VALBY|DK-NOTAC5191 365 VALBY|1')
 })

@@ -8,8 +8,17 @@ let n = 0
 const pay = (name, amount, category = UNSORTED, extra = {}) => ({ id: `p${n++}`, date: '2026-11-01', account: 'a', name, amount, category, ...extra })
 
 test('words drop card numbers and punctuation', () => {
-  assert.deepEqual(words('Dankort-nota NETTO Slocher 7488'), ['dankort', 'nota', 'netto', 'slocher'])
+  assert.deepEqual(words('Dankort-nota NETTO Slocher 7488'), ['dankort', 'nota', 'netto', 'slocher', '7488'])
   assert.deepEqual(words("McDonald's"), ['mcdonald', 's'])
+  assert.deepEqual(words('DK-NOTAC5191 365 VALBY'), ['dk', '365', 'valby'])
+  assert.deepEqual(words('Visa køb 90.00 REMA 1000 Den 04.06'), ['visa', 'køb', 'rema', '1000', 'den'])
+})
+
+test('number shop names count, and longer names win', () => {
+  const groceries = suggestCategories([pay('365 VALBY', -50)], { categories: ['Groceries', 'Subscriptions'] })
+  assert.equal(groceries[0].category, 'Groceries')
+  const office = suggestCategories([pay('Microsoft 365', -79)], { categories: ['Groceries', 'Subscriptions'] })
+  assert.equal(office[0].category, 'Subscriptions')
 })
 
 test('a name you sorted before gets your usual category', () => {

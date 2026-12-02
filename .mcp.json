@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "card-logo": {
+      "type": "http",
+      "url": "https://app.card-logo.com/api/mcp"
+    }
+  }
+}

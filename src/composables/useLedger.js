@@ -107,7 +107,7 @@ export function useLedger(data, storageKey) {
         if (t.category !== UNSORTED && finance.direction(t) !== view.direction) return false
       }
       // The bank's own wording too: it often holds text the tidied name leaves out.
-      return `${t.name} ${t.bankText ?? ''} ${t.category ?? ''} ${choices.notes[t.id] ?? ''}`.toLowerCase().includes(needle)
+      return `${t.name} ${t.bankText ?? ''} ${t.method ?? ''} ${t.category ?? ''} ${choices.notes[t.id] ?? ''}`.toLowerCase().includes(needle)
     })
     return finance.sortPayments(list, view.sort)
   })

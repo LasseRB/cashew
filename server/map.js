@@ -52,10 +52,41 @@ export function cleanName(raw) {
     .replace(/^(?:visa|mastercard|maestro)(?:\/dankort)? køb [\d.,]+ (?:[A-Z]{3} )?(.+?)(?: den \d{1,2}\.\d{1,2})?$/i, '$1')
     // "Dankort-nota Netto Slocher 7488" -> "Netto Slocher"
     .replace(/^dankort-nota (.+?)(?: \d{3,})?$/i, '$1')
+    // "DK-NOTAC5191 365 VALBY" -> "365 VALBY" (the code after DK-NOTA is the payment's own reference)
+    .replace(/^dk-nota(?:[a-z]*\d+)?\s+(?=\S)/i, '')
     // trailing references like "1670018411450212" or "3722200011GEB", but not "konto nr. 123…"
     .replace(/(?<!nr\.)(?: [\w-]*\d{6,}[\w-]*)+$/, '')
     .trim()
   return name || text
+}
+
+// The name as cleanName gave it before DK-NOTA texts were tidied. Payment ids built from
+// the name (for banks that give none) use this, so they stay the same and saved category
+// choices still match. Never change it.
+function idName(raw) {
+  const text = clean(raw)
+  const name = text
+    .replace(/^(?:visa|mastercard|maestro)(?:\/dankort)? køb [\d.,]+ (?:[A-Z]{3} )?(.+?)(?: den \d{1,2}\.\d{1,2})?$/i, '$1')
+    .replace(/^dankort-nota (.+?)(?: \d{3,})?$/i, '$1')
+    .replace(/(?<!nr\.)(?: [\w-]*\d{6,}[\w-]*)+$/, '')
+    .trim()
+  return name || text
+}
+
+// How a payment was made, when the bank's text says so ("DK-NOTA…" is a Dankort payment).
+const METHODS = [
+  [/visa\/dankort/i, 'Visa/Dankort'],
+  [/\bdk-nota|\bdankort/i, 'Dankort'],
+  [/\bmobilepay\b/i, 'MobilePay'],
+  [/\bapple ?pay\b/i, 'Apple Pay'],
+  [/\bgoogle ?pay\b/i, 'Google Pay'],
+  [/\bvisa\b/i, 'Visa'],
+  [/\bmastercard\b/i, 'Mastercard'],
+  [/\bmaestro\b/i, 'Maestro'],
+  [/\bbetalingsservice\b/i, 'Betalingsservice'],
+]
+export function paymentMethod(text) {
+  return METHODS.find(([pattern]) => pattern.test(text ?? ''))?.[1]
 }
 
 // Words that suggest money moved between accounts (Danish and English).
@@ -73,7 +104,7 @@ export function toTransactions(raw, accountId) {
     // Banks usually give an id. If not, build one from the details and count repeats.
     let ref = t.entry_reference || t.transaction_id
     if (!ref) {
-      const base = `${date}|${amount}|${name}|${text}`
+      const base = `${date}|${amount}|${idName(party || text) || (out ? 'Payment out' : 'Payment in')}|${text}`
       const n = (seen.get(base) ?? 0) + 1
       seen.set(base, n)
       ref = `${base}|${n}`
@@ -92,6 +123,7 @@ export function toTransactions(raw, accountId) {
         const raw = [party, text].filter(Boolean).join(' · ')
         return raw && raw !== name ? raw : undefined
       })(),
+      method: paymentMethod(`${party} ${text}`),
       otherIban: (out ? t.creditor_account : t.debtor_account)?.iban,
       text: `${party} ${text}`,
     }

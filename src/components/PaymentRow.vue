@@ -42,7 +42,7 @@ const drag = (event) => event.dataTransfer.setData('text/plain', props.payment.i
       <AppAvatar :name="payment.name" />
       <div>
         <strong>{{ payment.name }}<AppIcon v-if="note" name="note" class="has-note" /></strong>
-        <small>{{ showDate ? `${dayLabel(payment.date)} · ` : '' }}<i v-if="accountColor" class="dot" :style="{ background: colorVar(accountColor) }"></i><AccountLabel :label="accountName" /></small>
+        <small>{{ showDate ? `${dayLabel(payment.date)} · ` : '' }}<i v-if="accountColor" class="dot" :style="{ background: colorVar(accountColor) }"></i><AccountLabel :label="accountName" /><template v-if="payment.method"> · {{ payment.method }}</template></small>
       </div>
     </button>
     <span v-if="payment.transferTo" class="badge plain moved">Your own money</span>

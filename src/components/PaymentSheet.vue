@@ -132,6 +132,10 @@ function trap(e) {
               />
             </dd>
           </div>
+          <div v-if="payment.method">
+            <dt>Paid with</dt>
+            <dd>{{ payment.method }}</dd>
+          </div>
           <div v-if="payment.bankText">
             <dt>Bank's text</dt>
             <dd class="facts-raw">{{ payment.bankText }}</dd>

@@ -11,9 +11,9 @@ const accounts = [
 export function createDemoData() {
   const transactions = []
   let n = 0
-  const add = (month, day, account, name, amount, category = UNSORTED, transferTo) => {
+  const add = (month, day, account, name, amount, category = UNSORTED, transferTo, method) => {
     const date = `2026-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    transactions.push({ id: `t${n++}`, date, account, name, amount, category, transferTo })
+    transactions.push({ id: `t${n++}`, date, account, name, amount, category, transferTo, ...(method ? { method } : {}) })
   }
   const nameOf = (id) => accounts.find((a) => a.id === id).name
 
@@ -37,15 +37,15 @@ export function createDemoData() {
     add(m, 20, 'bill', 'Student loan', -1850, 'Other')
 
     ;[[3, 412], [9, 287], [16, 534], [23, 365], [28, 198]].forEach(([d, v], k) =>
-      add(m, d, 'day', 'Corner Supermarket', -(v + i * 23 + k), 'Groceries'))
+      add(m, d, 'day', 'Corner Supermarket', -(v + i * 23 + k), 'Groceries', undefined, 'Dankort'))
     ;[[5, 688], [19, 742]].forEach(([d, v]) => add(m, d, 'home', 'Big Basket Market', -(v + i * 31), 'Groceries'))
     add(m, 11, 'home', 'Home goods store', -[260, 845, 390][i], 'Shopping')
-    ;[4, 13, 21, 27].forEach((d, k) => add(m, d, 'day', 'Bean There Café', -(48 + k * 9), 'Eating out'))
+    ;[4, 13, 21, 27].forEach((d, k) => add(m, d, 'day', 'Bean There Café', -(48 + k * 9), 'Eating out', undefined, 'Visa/Dankort'))
     add(m, 14, 'day', 'Noodle House', -(236 + i * 40), 'Eating out')
     add(m, 6, 'day', 'Travel card top-up', -400, 'Transport')
     add(m, 17, 'day', 'Cinema tickets', -[190, 120, 260][i], 'Fun')
-    add(m, 8, 'day', 'MobilePay A. Jensen', -(150 + i * 25))
-    add(m, 22, 'day', 'MobilePay A. Jensen', -90)
+    add(m, 8, 'day', 'MobilePay A. Jensen', -(150 + i * 25), UNSORTED, undefined, 'MobilePay')
+    add(m, 22, 'day', 'MobilePay A. Jensen', -90, UNSORTED, undefined, 'MobilePay')
     add(m, 24, 'day', 'CARD 4821 NORDWEB', -(329 + i * 60))
     add(m, 26, 'day', 'Pharmacy', -(87 + i * 14), 'Health')
   })
@@ -54,10 +54,11 @@ export function createDemoData() {
   add(11, 29, 'day', 'MobilePay M. Holm', 240)
   add(10, 30, 'save', 'Interest', 112, 'Other income')
   // New payments not sorted yet, so the app has sorting suggestions to show.
-  add(11, 30, 'day', 'Corner Supermarket', -318)
-  add(11, 26, 'day', 'Dankort-nota BEAN THERE 2210', -57)
-  add(11, 29, 'day', 'NETTO SLOCHER 7488', -146)
-  add(11, 29, 'day', 'Visa køb DSB 30.11', -84)
+  add(11, 30, 'day', 'Corner Supermarket', -318, UNSORTED, undefined, 'Dankort')
+  add(11, 26, 'day', 'Dankort-nota BEAN THERE 2210', -57, UNSORTED, undefined, 'Dankort')
+  add(11, 29, 'day', 'NETTO SLOCHER 7488', -146, UNSORTED, undefined, 'Dankort')
+  add(11, 29, 'day', 'Visa køb DSB 30.11', -84, UNSORTED, undefined, 'Visa')
+  add(11, 28, 'day', '365 VALBY', -92, UNSORTED, undefined, 'Dankort')
 
   // What a bank might report as already scheduled.
   const scheduled = [

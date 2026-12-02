@@ -6,7 +6,7 @@ import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tok
 import { accountKey, accountName, keepHistory, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
-const CACHE_VERSION = 5 // raise when the shape of the data changes, so old copies are fetched again
+const CACHE_VERSION = 6 // raise when the shape of the data changes, so old copies are fetched again
 const CONSENT_DAYS = 90
 // Months of history to fetch before the current one, longest first. Some banks give
 // less (often only the last 90 days); then the app asks again for the next span.

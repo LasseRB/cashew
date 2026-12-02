@@ -143,11 +143,17 @@ span just downloaded the bank's data wins. "Disconnect" deletes the history too.
 
 What the mapping does (`server/map.js`):
 - Account ids are the IBAN (stable across reconnects); transaction ids are the bank's
-  reference, or built from the details when there is none.
+  reference, or built from the details when there is none. Those built ids use the name as
+  it was tidied before DK-NOTA texts were understood (`idName`), so they never change and
+  saved choices keep matching. Improve `cleanName`, never `idName`.
 - Accounts are named by product ("Grundkonto"), not the holder's name; repeats get the
   last 4 digits.
 - Names are cleaned so repeat payments match: card prefixes, amounts, dates and long
-  reference numbers are removed ("Visa køb 90.00 MURRES CAFE Den 04.06" -> "MURRES CAFE").
+  reference numbers are removed ("Visa køb 90.00 MURRES CAFE Den 04.06" -> "MURRES CAFE",
+  "DK-NOTAC5191 365 VALBY" -> "365 VALBY").
+- How a payment was made (Dankort, Visa/Dankort, Visa, Mastercard, MobilePay, Apple Pay, …)
+  is read from the bank's text into `method`, shown under the payment and in its details,
+  and searchable. The code after "DK-NOTA" is that payment's own reference, not a shop id.
 - Payments between your own accounts become transfers: by the other IBAN, by one of your
   account numbers in the text, or by an opposite amount on the same day when one side
   reads like a transfer and names no one else's account. Amount alone gave false matches.

@@ -92,7 +92,7 @@ test('statistics for one month compare with the month before', () => {
   assert.deepEqual(s.period, ['2026-11'])
   assert.deepEqual(s.before, ['2026-10'])
   assert.deepEqual(s.months, months) // the charts show two months before for context
-  assert.equal(Math.round(s.summary.moneyOut), 21943) // includes 605 kr of demo payments not sorted yet
+  assert.equal(Math.round(s.summary.moneyOut), 22035) // includes 697 kr of demo payments not sorted yet
   assert.equal(Math.round(s.previousOut), 19013)
   assert.equal(Math.round(s.categories.reduce((sum, c) => sum + c.value, 0)), Math.round(s.summary.moneyOut))
   assert.equal(s.categories[0].name, 'Home')

@@ -8,13 +8,15 @@ const STOP = new Set([
   'betaling', 'payment', 'overførsel', 'the', 'and', 'og', 'aps', 'dk', 'www', 'com', 'net', 'den', 'fra', 'til',
 ])
 
-// Lower case, punctuation as spaces; words with digits (card numbers, dates) left out.
+// Lower case, punctuation as spaces. Words with digits (card numbers, references, dates,
+// amounts) are left out, except plain 3–4 digit numbers that can be a shop's name
+// ("365" for 365discount, "1000" in "Rema 1000").
 export function words(text) {
   return String(text ?? '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .split(' ')
-    .filter((w) => w && !/\d/.test(w))
+    .filter((w) => w && (!/\d/.test(w) || /^\d{3,4}$/.test(w)))
 }
 const nameKey = (t) => words(t.name).join(' ')
 // The first word that names the shop ("netto" in "Dankort-nota NETTO SLOCHER").
@@ -23,8 +25,8 @@ const shopWord = (t) => words(t.name).find((w) => w.length >= 3 && !STOP.has(w))
 // Well-known Danish and international names, by the category they usually belong in.
 // Only used when you have a category with that name.
 const KNOWN = {
-  Groceries: ['netto', 'rema', 'føtex', 'foetex', 'bilka', 'lidl', 'aldi', 'coop', 'irma', 'kvickly', 'superbrugsen',
-    'brugsen', 'meny', 'spar', 'løvbjerg', 'nemlig', 'too good to go', 'supermarket', 'grocery'],
+  Groceries: ['netto', 'rema', '365discount', '365 discount', '365', 'føtex', 'foetex', 'bilka', 'lidl', 'aldi', 'coop', 'irma', 'kvickly', 'superbrugsen',
+    'brugsen', 'dagli brugsen', 'meny', 'spar', 'løvbjerg', 'nemlig', 'salling', 'abc lavpris', 'min købmand', 'too good to go', 'supermarket', 'grocery'],
   'Eating out': ['mcdonalds', 'mcdonald s', 'burger king', 'sunset boulevard', 'joe the juice', 'starbucks',
     'espresso house', 'wolt', 'just eat', 'restaurant', 'café', 'cafe', 'pizza', 'sushi', 'kebab', 'bakery', 'bageri'],
   Transport: ['dsb', 'rejsekort', 'movia', 'metro', 'uber', 'bolt', 'circle k', 'q8', 'ok benzin', 'shell', 'ingo',
@@ -74,7 +76,10 @@ export function suggestCategories(transactions, { categories, showsFor = () => t
     vote(byName, `${dir}|${nameKey(t)}`, t)
     vote(byWord, `${dir}|${shopWord(t)}`, t)
   }
-  const known = Object.entries(KNOWN).flatMap(([category, list]) => list.map((w) => [` ${w} `, category]))
+  // Longest names first, so "microsoft 365" is found before "365".
+  const known = Object.entries(KNOWN)
+    .flatMap(([category, list]) => list.map((w) => [` ${w} `, category]))
+    .sort((a, b) => b[0].length - a[0].length)
 
   const groups = new Map()
   for (const t of transactions) {

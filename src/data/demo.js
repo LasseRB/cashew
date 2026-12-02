@@ -53,6 +53,11 @@ export function createDemoData() {
   add(11, 25, 'day', 'Returned jacket', 499, 'Refunds')
   add(11, 29, 'day', 'MobilePay M. Holm', 240)
   add(10, 30, 'save', 'Interest', 112, 'Other income')
+  // New payments not sorted yet, so the app has sorting suggestions to show.
+  add(11, 30, 'day', 'Corner Supermarket', -318)
+  add(11, 26, 'day', 'Dankort-nota BEAN THERE 2210', -57)
+  add(11, 29, 'day', 'NETTO SLOCHER 7488', -146)
+  add(11, 29, 'day', 'Visa køb DSB 30.11', -84)
 
   // What a bank might report as already scheduled.
   const scheduled = [

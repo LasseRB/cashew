@@ -91,6 +91,14 @@ payments (`CategoryFilter.vue`) shows "Category · is any of · …"; click its 
 "Filter" when nothing is filtered, to tick categories on or off. `view.categories` holds the
 list (empty: everything). Switching account, direction or Money in/out clears it.
 
+Sorting suggestions (`SortSuggestions.vue`, logic in `src/lib/suggest.js`): a card above the
+payments, shown only when there is something to suggest, for payments that need sorting in any
+month or account. A name you sorted before gets the category you usually chose (not if you
+mixed); a similar name (same shop word, e.g. "netto") needs two earlier payments that agree;
+otherwise a list of well-known Danish and international shops is used, only for categories
+you have and that are shown for that direction. Apply (or "Apply all") sorts them with undo;
+No saves a "shop→Category" key in your choices so that suggestion never comes back.
+
 Calculator: a drawer that pulls up from the bottom (`CalculatorDrawer.vue`, maths in
 `src/lib/calculator.js`). It stays hidden until you open it with the header button or ⌘J
 (Ctrl+J); hide it again the same way, with the bar's arrow or a click on the bar. Drag the bar to change its height (remembered). One calculation

@@ -548,3 +548,20 @@ body.calc-open [data-calc-pay]:hover,body.calc-open [data-calc-acct]:hover{backg
 .calctoggle kbd{line-height:18px}
 @media(max-width:860px){.calctoggle span,.calctoggle kbd{display:none}.calctoggle{width:32px;padding:0}}
 @media(max-width:560px){.calc-sheet{grid-template-columns:minmax(0,1fr) minmax(92px,max-content)}.calc-editor textarea,.calc-mirror,.calc-res{font-size:13px}.calc-peek{display:none}.calc-wide{display:none}.calc-grab{padding:0 12px}}
+
+/* Sorting suggestions (SortSuggestions.vue) */
+.sugg-row{display:grid;grid-template-columns:132px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.sugg-cat{display:flex;align-items:center;gap:8px;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.sugg-cat .dot{width:8px;height:8px;margin:0;flex:none}.sugg-cat .dot.none{border:1px solid var(--ring);background:none}
+.sugg-what{min-width:0}.sugg-what .link{font-weight:500;text-decoration:none;white-space:normal;text-align:left}.sugg-what .link:hover{text-decoration:underline}
+.sugg-what .dim{color:var(--muted-fg);font-size:13px}
+.sugg-what small{display:block;color:var(--muted-fg);font-size:12px}
+.sugg-row .amt{min-width:80px}
+.sugg-acts{display:flex;gap:6px}.sugg-acts button{height:28px;font-size:13px;padding:0 10px}
+.sugg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sugg-foot button{height:28px;font-size:13px}
+@container (max-width:560px){
+  .sugg-row{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
+  .sugg-cat{grid-column:1/-1}.sugg-what{grid-column:1}.sugg-row .amt{grid-column:2;grid-row:2}
+  .sugg-acts{grid-column:1/-1;justify-content:flex-end}
+}

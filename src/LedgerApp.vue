@@ -10,6 +10,7 @@ import ComingUp from './components/ComingUp.vue'
 import MonthOverview from './components/MonthOverview.vue'
 import PaymentList from './components/PaymentList.vue'
 import PaymentSheet from './components/PaymentSheet.vue'
+import SortSuggestions from './components/SortSuggestions.vue'
 import StatsView from './components/StatsView.vue'
 import { provideColorMenu } from './composables/useColorMenu.js'
 import { useLedger } from './composables/useLedger.js'
@@ -130,6 +131,20 @@ function categorise(id, category) {
     ])
   } else show(`Moved to ${category}`, [undo])
 }
+
+// Sorting suggestions: apply some (with undo) or say no to one.
+function applySuggestions(list) {
+  const { count, undo } = ledger.applySuggestions(list)
+  if (!count) return
+  const message = list.length === 1
+    ? `${count === 1 ? `"${list[0].name}"` : `${count} "${list[0].name}" payments`} → ${list[0].category}`
+    : `Sorted ${count} payments`
+  show(message, [{ label: 'Undo', run: undo }])
+}
+function dismissSuggestion(g) {
+  const undo = ledger.dismissSuggestion(g.key)
+  show(`We won't suggest ${g.category} for "${g.name}" again`, [{ label: 'Undo', run: undo }])
+}
 </script>
 
 <template>
@@ -164,6 +179,10 @@ function categorise(id, category) {
         @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
       />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
+      <SortSuggestions
+        :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor"
+        @apply="applySuggestions" @dismiss="dismissSuggestion" @open="openId = $event"
+      />
       <PaymentList
         :view="view" :groups="groups" :options-for="ledger.optionsFor" :account-name="accountName"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor"

@@ -2,6 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
 import { accountLabels } from '../lib/format.js'
+import { suggestCategories } from '../lib/suggest.js'
 import { useStoredChoices } from './useStoredChoices.js'
 
 const { UNSORTED, TRANSFERS } = finance
@@ -209,6 +210,32 @@ export function useLedger(data, storageKey) {
     return true
   }
 
+  // Suggested categories for payments that need sorting, in every month and account.
+  const suggestions = computed(() =>
+    suggestCategories(transactions.value, { categories: choices.categories, showsFor, dismissed: choices.dismissed }),
+  )
+  // Sorts the payments of these suggestions; returns how many, and how to reverse it.
+  function applySuggestions(list) {
+    const before = []
+    for (const g of list) {
+      for (const id of g.ids) {
+        const t = transactions.value.find((u) => u.id === id)
+        if (!t || t.transferTo || t.category !== UNSORTED) continue
+        before.push([t, t.category])
+        setCategory(t, g.category)
+      }
+    }
+    return { count: before.length, undo: () => before.forEach(([t, old]) => setCategory(t, old)) }
+  }
+  // "No": that suggestion is not made again. Returns how to take the no back.
+  function dismissSuggestion(key) {
+    if (!choices.dismissed.includes(key)) choices.dismissed.push(key)
+    return () => {
+      const i = choices.dismissed.indexOf(key)
+      if (i >= 0) choices.dismissed.splice(i, 1)
+    }
+  }
+
   // How many payments (in every month) have this category.
   const categoryUse = (name) => transactions.value.filter((t) => !t.transferTo && t.category === name).length
 
@@ -302,6 +329,7 @@ export function useLedger(data, storageKey) {
     pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, setCategoryFilter, filterType,
     accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
     noteFor, setNote, paymentById, samePayee, allPayments: transactions,
+    suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

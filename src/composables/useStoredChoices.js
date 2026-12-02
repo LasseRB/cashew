@@ -49,6 +49,8 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
       categories: { ...saved.colors?.categories },
       custom: [...(saved.colors?.custom ?? [])], // your own colours from the colour wheel
     },
+    // Sorting suggestions you said no to, as "shop→Category" keys (see src/lib/suggest.js).
+    dismissed: Array.isArray(saved.dismissed) ? [...saved.dismissed] : [],
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.
     statsLayout: Array.isArray(saved.statsLayout) ? saved.statsLayout : null,
   })

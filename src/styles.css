@@ -260,7 +260,9 @@ i.sorting{background:repeating-linear-gradient(135deg,var(--warn) 0 4px,color-mi
 .sv-chart{padding:14px 14px 8px 52px}
 .sv-plot{position:relative;height:170px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;border-bottom:1px solid var(--ring)}
 .sv-grid{position:absolute;left:0;right:0;border-top:1px dashed var(--border)}
-.sv-grid small{position:absolute;right:calc(100% + 8px);top:-8px;font-size:11px;font-variant-numeric:tabular-nums}
+.sv-grid small{position:absolute;right:calc(100% + 6px);top:-8px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sv-grid .short{display:none}
+@container (max-width:460px){.sv-grid .full{display:none}.sv-grid .short{display:inline}}
 .sv-month{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:2px;height:100%}
 .sv-month i{width:22px;border-radius:4px 4px 0 0;min-height:2px}
 .out-bar{background:color-mix(in oklab,var(--fg) 35%,var(--card))}
@@ -360,7 +362,7 @@ i.sorting{background:repeating-linear-gradient(135deg,var(--warn) 0 4px,color-mi
 .acctlabel .num{font-size:.95em;letter-spacing:0}
 
 /* Renaming an account in the right-click menu */
-.cmname{display:grid;gap:6px;margin-bottom:4px}
+.cmname{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:4px}
 .cmname label,.cmsub{font-size:12px;font-weight:500;color:var(--muted-fg)}
 .cmname-row{display:flex;gap:6px}.cmname-row input{flex:1;min-width:0;height:30px}.cmname-row button{height:30px;font-size:13px}
 .cmname .link{justify-self:start;font-size:12px;font-weight:400;color:var(--muted-fg);white-space:normal;text-align:left}

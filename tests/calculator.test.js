@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { appendToLine, createRefs, evaluate, highlight, money, parseNumber, sampleSheet, searchRefs } from '../src/lib/calculator.js'
+import { appendToLine, createRefs, evaluate, highlight, money, parseNumber, refKey, refSpans, sampleSheet, searchRefs, snapOutOfRef } from '../src/lib/calculator.js'
 
 const refs = createRefs({
   asOf: '2026-12-02',
@@ -87,4 +87,22 @@ test('the coloured copy escapes text and marks refs', () => {
 test('the first sheet works with the accounts there are', () => {
   const results = evaluate(sampleSheet(refs), refs.find).results
   assert.ok(results.every((r) => !r?.error))
+})
+
+test('references are deleted whole, stepped over and never entered', () => {
+  const t = 'x = @[All accounts] - @[Fælles Opsparing]'
+  const [[a1, a2], [b1, b2]] = refSpans(t)
+  assert.equal(t.slice(b1, b2), '@[Fælles Opsparing]')
+  assert.deepEqual(refKey(t, 'Backspace', b2, b2), { from: b1, to: b2 }) // right after it
+  assert.deepEqual(refKey(t, 'Backspace', b1 + 4, b1 + 4), { from: b1, to: b2 }) // inside it
+  assert.equal(refKey(t, 'Backspace', b1, b1), null) // just before it: an ordinary key
+  assert.deepEqual(refKey(t, 'Delete', a1, a1), { from: a1, to: a2 })
+  assert.deepEqual(refKey(t, 'Delete', 2, a1 + 3), { from: 2, to: a2 }) // a selection takes the whole reference
+  assert.equal(refKey(t, 'Delete', 0, 2), null)
+  assert.deepEqual(refKey(t, 'ArrowLeft', b2, b2), { caret: b1 })
+  assert.deepEqual(refKey(t, 'ArrowRight', b1, b1), { caret: b2 })
+  assert.equal(refKey(t, 'ArrowRight', b2, b2), null)
+  assert.equal(snapOutOfRef(t, a1 + 2), a1)
+  assert.equal(snapOutOfRef(t, a2 - 1), a2)
+  assert.equal(snapOutOfRef(t, 1), 1)
 })

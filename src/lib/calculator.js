@@ -52,6 +52,50 @@ export function createRefs({ accounts, transactions, asOf, accountName = (id) =>
   return { list, find, labelForAccount: (id) => byAccount.get(id), labelForPayment: (id) => byPayment.get(id) }
 }
 
+// Where each @[…] reference is in the text, as [start, end) positions. The editor treats
+// each one as a single piece: deleted whole, stepped over, never entered.
+export function refSpans(text) {
+  return [...text.matchAll(/@\[[^\]\n]*\]/g)].map((m) => [m.index, m.index + m[0].length])
+}
+
+// What a key does near references, or null to let the textarea handle it. `from`/`to` is
+// the selection. Returns { from, to } to delete, or { caret } to move to.
+export function refKey(text, key, from, to) {
+  const spans = refSpans(text)
+  if (key === 'Backspace' || key === 'Delete') {
+    let a = from
+    let b = to
+    if (a === b) {
+      const hit = spans.find(([s, e]) => (key === 'Backspace' ? s < a && a <= e : s <= a && a < e))
+      if (!hit) return null
+      ;[a, b] = hit
+    }
+    // A selection that cuts through a reference takes all of it.
+    for (const [s, e] of spans) {
+      if (s < a && a < e) a = s
+      if (s < b && b < e) b = e
+    }
+    return a === from && b === to ? null : { from: a, to: b }
+  }
+  if (from !== to) return null
+  if (key === 'ArrowLeft') {
+    const hit = spans.find(([s, e]) => s < from && from <= e)
+    return hit ? { caret: hit[0] } : null
+  }
+  if (key === 'ArrowRight') {
+    const hit = spans.find(([s, e]) => s <= from && from < e)
+    return hit ? { caret: hit[1] } : null
+  }
+  return null
+}
+
+// A caret inside a reference moves to its nearer edge.
+export function snapOutOfRef(text, at) {
+  const hit = refSpans(text).find(([s, e]) => s < at && at < e)
+  if (!hit) return at
+  return at - hit[0] <= hit[1] - at ? hit[0] : hit[1]
+}
+
 // Picker matches: accounts first, then payments, at most `limit` of them.
 export function searchRefs(refs, query, limit = 60) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)

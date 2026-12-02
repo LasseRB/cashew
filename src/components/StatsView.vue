@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { colorVar } from '../lib/colors.js'
 import { UNSORTED, niceStep } from '../lib/finance.js'
 import { initials, kr, monthLabel, monthName as longMonth, periodName, signed } from '../lib/format.js'
@@ -39,9 +39,24 @@ const previousName = computed(() => (s.value.before ? periodName(s.value.before[
 const latestName = computed(() => monthName(props.month)) // the last month, in the month-by-month cards
 
 const first = computed(() => s.value.months[0])
-// With many months, label every few so the names don't crowd.
-const labelEvery = computed(() => Math.ceil(s.value.months.length / 12))
-const showLabel = (k) => k % labelEvery.value === 0 || k === s.value.months.length - 1
+// Label as many months as fit (about 44px each), counting back from the latest so it
+// always has its name and the gaps stay even.
+const plot = ref(null)
+const plotWidth = ref(0)
+const sizer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([e]) => (plotWidth.value = e.contentRect.width))
+watch(plot, (el, old) => {
+  if (old) sizer?.unobserve(old)
+  if (el) sizer?.observe(el)
+})
+onUnmounted(() => sizer?.disconnect())
+const labelEvery = computed(() => {
+  const n = s.value.months.length
+  const fit = plotWidth.value ? Math.max(1, Math.floor(plotWidth.value / 44)) : 12
+  return Math.max(1, Math.ceil(n / Math.min(fit, 12)))
+})
+const showLabel = (k) => (s.value.months.length - 1 - k) % labelEvery.value === 0
+// Gridline amounts in full ("40.000"), or short ("40k") when the card is narrow (see CSS).
+const shortAmount = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${v}`)
 
 // Category colours; "Needs sorting" keeps its stripes, no colour is grey.
 function paint(category) {
@@ -165,8 +180,8 @@ const trendRow = (c) => {
             <span class="sv-legend"><span><i class="in-key"></i>Came in</span><span><i class="out-key"></i>Spent</span></span>
           </div>
           <div class="panel sv-chart">
-            <div class="sv-plot">
-              <div v-for="l in chart.lines" :key="l.value" class="sv-grid" :style="{ bottom: l.at }"><small>{{ kr(l.value).replace(' kr', '') }}</small></div>
+            <div ref="plot" class="sv-plot">
+              <div v-for="l in chart.lines" :key="l.value" class="sv-grid" :style="{ bottom: l.at }"><small><span class="full">{{ kr(l.value).replace(' kr', '') }}</span><span class="short">{{ shortAmount(l.value) }}</span></small></div>
               <div v-for="(m, k) in chart.bars" :key="m.month" class="sv-month">
                 <i class="in-bar" :style="{ height: m.inH }" :title="`${monthName(m.month)}: ${kr(m.moneyIn)} came in`"></i>
                 <i class="out-bar" :class="{ now: k === chart.bars.length - 1 }" :style="{ height: m.outH }" :title="`${monthName(m.month)}: ${kr(m.moneyOut)} spent`"></i>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { appendToLine, evaluate, highlight, money, sampleSheet, searchRefs } from '../lib/calculator.js'
+import { appendToLine, evaluate, highlight, money, refKey, sampleSheet, searchRefs, snapOutOfRef } from '../lib/calculator.js'
 import AppIcon from './AppIcon.vue'
 
 // A calculator that pulls up from the bottom, a little like Soulver: one calculation
@@ -186,6 +186,35 @@ function onInput(e) {
   text.value = e.target.value
   checkAt()
 }
+// References (@[…]) act as one piece: Backspace and Delete remove all of one, the arrows
+// step over it, and a click inside puts the caret at its nearer edge.
+function refKeys(e) {
+  if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return
+  const el = input.value
+  const act = refKey(el.value, e.key, el.selectionStart, el.selectionEnd)
+  if (!act) return
+  e.preventDefault()
+  if ('caret' in act) return el.setSelectionRange(act.caret, act.caret)
+  el.setSelectionRange(act.from, act.to)
+  // execCommand keeps the browser's undo; setting the text is the fallback (it can
+  // report success without deleting, e.g. when the page doesn't have focus).
+  const before = el.value
+  document.execCommand('delete')
+  if (el.value === before) {
+    text.value = el.value.slice(0, act.from) + el.value.slice(act.to)
+    placeCaret(act.from)
+  }
+}
+function snapCaret() {
+  const el = input.value
+  if (!el || el.selectionStart !== el.selectionEnd) return
+  const at = snapOutOfRef(el.value, el.selectionStart)
+  if (at !== el.selectionStart) el.setSelectionRange(at, at)
+}
+function onKeydown(e) {
+  if (pickerOpen.value) return pickKeys(e)
+  refKeys(e)
+}
 function pickKeys(e) {
   if (!pickerOpen.value) return
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -279,7 +308,7 @@ defineExpose({ toggle, shortcut })
           <div class="calc-mirror" aria-hidden="true" v-html="mirror"></div>
           <textarea
             ref="input" :value="text" spellcheck="false" autocomplete="off" wrap="off" aria-label="Calculations, one per line"
-            @input="onInput" @keydown="pickKeys" @blur="rememberCaret"
+            @input="onInput" @keydown="onKeydown" @blur="rememberCaret" @mouseup="snapCaret" @focus="snapCaret"
             @scroll="$event.target.previousElementSibling.scrollLeft = $event.target.scrollLeft"
           ></textarea>
         </div>

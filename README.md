@@ -84,6 +84,19 @@ the side you added them. Older saved choices with two lists keep their sides.
 Right-click a category to rename it (its payments, colour and saved choices follow), give it a
 colour, or delete it (moving its payments to another category first).
 
+Calculator: a drawer that pulls up from the bottom (`CalculatorDrawer.vue`, maths in
+`src/lib/calculator.js`). Open or fold it with the header button, the bar's arrow, a click
+on the bar, or ⌘J (Ctrl+J); drag the bar to change its height (remembered). One calculation
+per line, a little like Soulver: `+ - * / ^ ( ) x`, Danish numbers (`1.234,50`, `5k`),
+`20% of`, `+ 10%`, `15% off`, `sum` (lines above, back to the last empty line), `prev`,
+`goal = 50.000` to name a number; other words, `Label:` and `// comments` are ignored.
+Type `@` (or use "+ Account or payment") to add any account balance or any payment in any
+month as `@[Name]`; payments are `@[Name D Mon]` (the year is added for other years, `#2`
+for a second one the same day), and the name alone works when only one payment has it.
+While it is open, clicking a balance or a payment's amount on the page adds it to the end of
+the current line. Click a result to copy it. The sheet is saved in this browser, per person
+(storage key + `-calc`).
+
 The numbers row and "Coming up" are hidden for now: `showExtras` in `src/LedgerApp.vue`.
 Choices are saved per payment; they are not yet applied to payments that arrive later.
 

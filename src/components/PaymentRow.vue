@@ -50,6 +50,6 @@ const drag = (event) => event.dataTransfer.setData('text/plain', props.payment.i
       v-else :value="payment.category" :options="options" :color-of="colorOf"
       :label="`Category for ${payment.name}`" @change="emit('categorise', payment.id, $event)"
     />
-    <span class="amt" :class="{ in: !payment.transferTo && payment.amount > 0 }">{{ signed(payment.amount) }}</span>
+    <span class="amt" :data-calc-pay="payment.id" :class="{ in: !payment.transferTo && payment.amount > 0 }">{{ signed(payment.amount) }}</span>
   </div>
 </template>

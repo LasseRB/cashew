@@ -294,7 +294,7 @@ export function useLedger(data, storageKey) {
     comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,
     pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, filterType,
     accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
-    noteFor, setNote, paymentById, samePayee,
+    noteFor, setNote, paymentById, samePayee, allPayments: transactions,
     customColors, addCustomColor, removeCustomColor,
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

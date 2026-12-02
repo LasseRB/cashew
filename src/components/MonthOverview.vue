@@ -69,7 +69,7 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
         <small v-if="!isAll && account.number" class="acctno">{{ account.number }}</small>
       </span>
     </div>
-    <h1 :class="{ short: account.balance < 0 }">{{ balance }}</h1>
+    <h1 :class="{ short: account.balance < 0 }" :data-calc-acct="account.id">{{ balance }}</h1>
     <p>{{ headline }}{{ comparison }}</p>
   </div>
   <dl v-if="showStats" class="stats" :aria-label="`${monthName(month)} in numbers`">

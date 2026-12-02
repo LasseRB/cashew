@@ -15,8 +15,9 @@ defineProps({
   demo: Boolean,
   mode: { type: String, default: 'payments' },
   accountColor: { type: Function, required: true },
+  calcOpen: Boolean,
 })
-defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode'])
+defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'toggle-calc'])
 
 // The sidebar sits under the header, so publish the header's real height.
 const header = ref(null)
@@ -44,6 +45,9 @@ onUnmounted(() => observer?.disconnect())
       <button :class="{ on: mode === 'stats' }" :aria-pressed="mode === 'stats'" @click="$emit('set-mode', 'stats')">Statistics</button>
     </nav>
     <span v-if="demo" class="badge">Demo data, not your bank</span>
+    <button type="button" class="calctoggle" :class="{ on: calcOpen }" aria-controls="calc" :aria-expanded="calcOpen" :title="`Calculator (${mod === '⌘' ? '⌘J' : 'Ctrl+J'})`" @click="$emit('toggle-calc')">
+      <AppIcon name="calc" /><span>Calculator</span><kbd>{{ mod === '⌘' ? '⌘J' : 'Ctrl+J' }}</kbd>
+    </button>
     <div class="months">
       <button :aria-label="from === month ? 'Previous month' : 'Move back a month'" :title="`${from === month ? 'Previous month' : 'Move back a month'} (${mod}←)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowLeft' : 'Control+ArrowLeft'" :disabled="from === months[0]" @click="$emit('step', -1)"><AppIcon name="left" /></button>
       <MonthPicker :from="from" :to="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" />

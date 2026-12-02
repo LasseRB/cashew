@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
 import BankStatus from './components/BankStatus.vue'
+import CalculatorDrawer from './components/CalculatorDrawer.vue'
 import CategorySidebar from './components/CategorySidebar.vue'
 import ColorMenu from './components/ColorMenu.vue'
 import ComingUp from './components/ComingUp.vue'
@@ -14,6 +15,7 @@ import { provideColorMenu } from './composables/useColorMenu.js'
 import { useLedger } from './composables/useLedger.js'
 import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
+import { createRefs } from './lib/calculator.js'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -35,6 +37,12 @@ const {
   summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, comingUp, outlook,
 } = ledger
 const { toast, show, dismiss } = useToast()
+
+// The calculator drawer: every account and payment (all months) can go in a sum.
+const calcOpen = ref(false)
+const calcRefs = computed(() =>
+  createRefs({ accounts: accounts.value, transactions: ledger.allPayments.value, asOf, accountName }),
+)
 const colorMenu = provideColorMenu()
 
 // The numbers row and "Coming up" are hidden for now. Set to true to bring them back.
@@ -127,6 +135,7 @@ function categorise(id, category) {
   <AppHeader
     :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
+    :calc-open="calcOpen" @toggle-calc="calcOpen = !calcOpen"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">
@@ -186,5 +195,6 @@ function categorise(id, category) {
     @pick="colorMenu.pick" @close="colorMenu.close"
     @add-custom="ledger.addCustomColor" @remove-custom="ledger.removeCustomColor"
   />
+  <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
   <AppToast :toast="toast" @dismiss="dismiss" />
 </template>

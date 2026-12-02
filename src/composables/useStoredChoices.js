@@ -1,7 +1,15 @@
 import { reactive, watch } from 'vue'
 import { DEFAULT_CATEGORIES } from '../lib/finance.js'
 
-// Category lists, their order and your category choices, kept in this browser.
+// Categories used to be two lists, one for money out and one for money in. They are
+// one list now (money-out ones first), so either kind of payment can use any of them.
+function savedCategories(saved) {
+  if (Array.isArray(saved)) return [...saved]
+  if (!saved || typeof saved !== 'object') return [...DEFAULT_CATEGORIES]
+  return [...new Set([...(saved.out ?? []), ...(saved.in ?? [])])]
+}
+
+// The category list, its order and your category choices, kept in this browser.
 // Demo and real data use different keys, so made-up choices never mix with real ones.
 export function useStoredChoices(KEY = 'lebank-vue-v1') {
   let saved = {}
@@ -11,10 +19,7 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     // Storage blocked or damaged: start fresh.
   }
   const choices = reactive({
-    categories: {
-      out: [...(saved.categories?.out ?? DEFAULT_CATEGORIES.out)],
-      in: [...(saved.categories?.in ?? DEFAULT_CATEGORIES.in)],
-    },
+    categories: savedCategories(saved.categories),
     edits: { ...saved.edits },
     // Your own names for accounts, by account id. The bank's name is used otherwise.
     names: { ...saved.names },

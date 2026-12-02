@@ -6,8 +6,12 @@ import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tok
 import { accountKey, accountName, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
-const CACHE_VERSION = 3 // raise when the shape of the data changes, so old copies are fetched again
+const CACHE_VERSION = 4 // raise when the shape of the data changes, so old copies are fetched again
 const CONSENT_DAYS = 90
+// Months of history to fetch before the current one. Some banks only give the last
+// 90 days; then the app asks again for the short span (FALLBACK_MONTHS).
+const HISTORY_MONTHS = 12
+const FALLBACK_MONTHS = 3
 const PENDING_MINUTES = 30 // how long a bank login may take
 const MAX_FAILURES = 10 // wrong passwords before sign-in pauses
 const PAUSE_MINUTES = 15
@@ -26,10 +30,9 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
   const authOn = Boolean(password)
 
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date()) // YYYY-MM-DD
-  function historyStart() {
-    // The current month and the three before it: enough for the app's "expected" guesses.
+  function historyStart(months) {
     const [y, m] = today().split('-').map(Number)
-    const d = new Date(Date.UTC(y, m - 1 - 3, 1))
+    const d = new Date(Date.UTC(y, m - 1 - months, 1))
     return d.toISOString().slice(0, 10)
   }
 
@@ -44,7 +47,10 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       session.accounts.map(async (a) => {
         const [balances, transactions] = await Promise.all([
           client.balances(a.uid, psu),
-          client.transactions(a.uid, historyStart(), psu),
+          client.transactions(a.uid, historyStart(HISTORY_MONTHS), psu).catch((error) => {
+            console.warn(`Long history refused (${error.message}); fetching ${FALLBACK_MONTHS} months instead.`)
+            return client.transactions(a.uid, historyStart(FALLBACK_MONTHS), psu)
+          }),
         ])
         return { ...a, balances: balances.balances, transactions }
       }),

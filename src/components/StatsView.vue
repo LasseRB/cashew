@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { colorVar } from '../lib/colors.js'
 import { UNSORTED, niceStep } from '../lib/finance.js'
-import { initials, kr, monthName, signed } from '../lib/format.js'
+import { initials, kr, monthLabel, monthName as longMonth, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
 import DashGrid from './DashGrid.vue'
 
@@ -13,8 +13,9 @@ const props = defineProps({
   soFar: { type: Number, default: null },
   categoryColor: { type: Function, required: true },
   layout: { type: Array, default: null }, // your card layout, saved in this browser
+  months: { type: Array, required: true }, // every month there is data for
 })
-defineEmits(['show-category', 'update:layout'])
+defineEmits(['show-category', 'update:layout', 'set-from', 'set-month'])
 
 // The cards and where they start (columns out of 12).
 const CARDS = [
@@ -28,9 +29,19 @@ const CARDS = [
 
 const isAll = computed(() => props.account.id === 'all')
 const s = computed(() => props.stats)
+// With months from more than one year, names carry the year ("Nov '25").
+const spansYears = computed(() => s.value.months[0].slice(0, 4) !== s.value.months.at(-1).slice(0, 4))
+const monthName = (m) => (spansYears.value ? monthLabel(m) : longMonth(m))
+const asShort = (m) => `${longMonth(m).slice(0, 3)}${spansYears.value ? ` '${m.slice(2, 4)}` : ''}`
 const name = computed(() => monthName(props.month))
 const previousName = computed(() => (s.value.months.length > 1 ? monthName(s.value.months.at(-2)) : null))
-const asShort = (m) => monthName(m).slice(0, 3)
+
+// The range: from any month up to the month shown (the header's month).
+const first = computed(() => s.value.months[0])
+const startOptions = computed(() => props.months.filter((m) => m <= props.month))
+// With many months, label every few so the names don't crowd.
+const labelEvery = computed(() => Math.ceil(s.value.months.length / 12))
+const showLabel = (k) => k % labelEvery.value === 0 || k === s.value.months.length - 1
 
 // Category colours; "Needs sorting" keeps its stripes, no colour is grey.
 function paint(category) {
@@ -109,6 +120,17 @@ const trendRow = (c) => {
         <small>{{ isAll ? 'All accounts' : account.name }}</small>
         <h1>{{ soFar ? `${name} so far` : `${name} in numbers` }}</h1>
       </div>
+      <div class="sv-range" role="group" aria-label="Months to compare">
+        <label for="sv-from">Months</label>
+        <select id="sv-from" :value="first" @change="$emit('set-from', $event.target.value)">
+          <option v-for="m in startOptions" :key="m" :value="m">{{ monthLabel(m) }}</option>
+        </select>
+        <span>to</span>
+        <select :value="month" aria-label="Last month" @change="$emit('set-month', $event.target.value)">
+          <option v-for="m in months" :key="m" :value="m">{{ monthLabel(m) }}</option>
+        </select>
+        <button v-if="first !== months[0]" type="button" class="link" @click="$emit('set-from', months[0])">All months</button>
+      </div>
       <small class="sv-hint">Drag a card by <AppIcon name="grip" /> to move it.<button v-if="layout" class="link" @click="$emit('update:layout', null)">Reset layout</button></small>
     </div>
 
@@ -161,8 +183,12 @@ const trendRow = (c) => {
                 <i class="out-bar" :class="{ now: k === chart.bars.length - 1 }" :style="{ height: m.outH }" :title="`${monthName(m.month)}: ${kr(m.moneyOut)} spent`"></i>
               </div>
             </div>
-            <div class="sv-axis"><span v-for="(m, k) in chart.bars" :key="m.month" :class="{ now: k === chart.bars.length - 1 }">{{ asShort(m.month) }}</span></div>
+            <div class="sv-axis"><span v-for="(m, k) in chart.bars" :key="m.month" :class="{ now: k === chart.bars.length - 1 }">{{ showLabel(k) ? asShort(m.month) : '' }}</span></div>
           </div>
+          <p v-if="s.months.length > 1" class="sv-span">
+            In these {{ s.months.length }} months: <b>{{ kr(s.span.moneyIn) }}</b> came in, <b>{{ kr(s.span.moneyOut) }}</b> spent,
+            <b :class="{ in: s.span.inMinusOut >= 0, short: s.span.inMinusOut < 0 }">{{ signed(s.span.inMinusOut) }}</b> left over.
+          </p>
           <small class="ffoot">{{ soFar ? 'Earlier months count the same days. ' : '' }}Moves between your own accounts are left out.</small>
         </section>
       </template>
@@ -209,7 +235,7 @@ const trendRow = (c) => {
           <div class="panel sv-trends">
             <template v-if="trends.length">
               <div class="sv-trow sv-thead">
-                <span>Category</span><span>{{ s.months.map(asShort).join(' · ') }}</span><span>Compared with its usual month</span>
+                <span>Category</span><span>{{ s.months.length > 4 ? `${asShort(first)} – ${asShort(month)}` : s.months.map(asShort).join(' · ') }}</span><span>Compared with its usual month</span>
                 <span>{{ name }}</span><span>vs {{ s.months.length }}-month average</span>
               </div>
               <div v-for="c in trends" :key="c.name" class="sv-trow" :class="{ stands: trendRow(c).stands }" :style="paint(c.name).bar && paint(c.name).bar !== 'sorting' ? { '--tint': paint(c.name).bar } : null">

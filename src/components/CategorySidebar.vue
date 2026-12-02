@@ -16,8 +16,10 @@ const props = defineProps({
   open: Boolean,
   addCategory: { type: Function, required: true },
   categoryColor: { type: Function, required: true },
+  categoryUse: { type: Function, required: true }, // how many payments have a category
+  renameCategory: { type: Function, required: true }, // (name, newName) -> error message or null
 })
-const emit = defineEmits(['select', 'reorder', 'toggle-direction', 'drop-payment', 'close', 'set-color'])
+const emit = defineEmits(['remove', 'select', 'reorder', 'toggle-direction', 'drop-payment', 'close', 'set-color'])
 
 // Categories can be dragged by their grip to change the order; "Needs sorting" stays last.
 const byName = computed(() => Object.fromEntries(props.rows.map((r) => [r.name, r])))
@@ -26,10 +28,18 @@ function reorder(layout) {
   emit('reorder', layout.map((l) => l.id).filter((id) => props.categories.includes(id)))
 }
 const openColorMenu = useColorMenu()
-// Right-click a category (or press the menu key on it) to pick its colour.
+// Right-click a category (or press the menu key on it) to rename, colour or delete it.
 function chooseColor(event, name) {
   if (!props.categories.includes(name)) return
-  openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor(name), onPick: (c) => emit('set-color', name, c) })
+  openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor(name), onPick: (c) => emit('set-color', name, c),
+    rename: { value: name, original: name, onRename: (value) => props.renameCategory(name, value) },
+    remove: {
+      name,
+      count: props.categoryUse(name),
+      options: [UNSORTED, ...props.categories.filter((c) => c !== name)],
+      onRemove: (moveTo) => emit('remove', name, moveTo),
+    },
+  })
 }
 const name = ref('')
 const error = ref('')
@@ -64,7 +74,7 @@ function drop(event, category) {
       <template #card="{ id }">
       <div
         v-for="row in [byName[id]].filter(Boolean)" :key="row.name" class="cat"
-        :class="{ income: direction === 'in', sel: selected === row.name, drop: dropTarget === row.name }"
+        :class="{ income: direction === 'in', quiet: !row.value, sel: selected === row.name, drop: dropTarget === row.name }"
         @dragover.prevent="dropTarget = row.name"
         @dragleave="dropTarget = null"
         @drop.prevent="drop($event, row.name)"
@@ -85,6 +95,6 @@ function drop(event, category) {
       <input v-model="name" placeholder="New category" maxlength="30" aria-label="New category name" @input="error = ''" />
       <button>Add</button>
     </form>
-    <div class="sfoot" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Right-click to colour.' }}</div>
+    <div class="sfoot" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Right-click to rename, colour or delete.' }}</div>
   </aside>
 </template>

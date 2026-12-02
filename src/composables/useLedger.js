@@ -25,6 +25,7 @@ export function useLedger(data, storageKey) {
     search: '',
     sort: 'new',
     group: 'date',
+    statsFrom: null, // first month in statistics; null means the two months before
   })
 
   // Accounts with your own names where you gave one (bankName keeps the bank's).
@@ -76,7 +77,7 @@ export function useLedger(data, storageKey) {
     monthList.value.filter((t) => !t.transferTo && t.category === UNSORTED),
   )
   const categoryRows = computed(() =>
-    finance.categoryTotals(monthList.value, choices.categories[view.direction], view.direction),
+    finance.categoryTotals(monthList.value, choices.categories, view.direction),
   )
 
   const visible = computed(() => {
@@ -105,7 +106,7 @@ export function useLedger(data, storageKey) {
     }
     const entries = [...map].map(([key, items]) => ({ key, items, sum: finance.total(items) }))
     if (view.group === 'cat') {
-      const order = [UNSORTED, ...choices.categories.out, ...choices.categories.in, TRANSFERS]
+      const order = [UNSORTED, ...choices.categories, TRANSFERS]
       entries.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
     }
     return entries
@@ -113,7 +114,7 @@ export function useLedger(data, storageKey) {
 
   const stats = computed(() =>
     finance.statistics(transactions.value, {
-      months, month: view.month, account: view.account, categories: choices.categories.out, soFar: soFar.value,
+      months, month: view.month, account: view.account, categories: choices.categories, from: view.statsFrom, soFar: soFar.value,
     }),
   )
 
@@ -122,7 +123,6 @@ export function useLedger(data, storageKey) {
   )
   const outlook = computed(() => finance.forecast(account.value.balance, comingUp.value))
 
-  const categoriesFor = (dir) => choices.categories[dir]
 
   const accountColor = (id) => choices.colors.accounts[id] ?? null
   const categoryColor = (name) => choices.colors.categories[name] ?? null
@@ -143,7 +143,8 @@ export function useLedger(data, storageKey) {
     if (i >= 0) customColors.splice(i, 1)
   }
 
-  const optionsFor = (t) => [UNSORTED, ...categoriesFor(finance.direction(t))]
+  const categories = choices.categories // one list for money in and out
+  const optionsFor = () => [UNSORTED, ...choices.categories]
 
   function setCategory(t, category) {
     t.category = category
@@ -154,9 +155,7 @@ export function useLedger(data, storageKey) {
   function categorise(id, category) {
     const target = transactions.value.find((t) => t.id === id)
     if (!target || target.transferTo || target.category === category) return null
-    if (!optionsFor(target).includes(category)) {
-      return { error: `"${category}" does not fit this payment's direction.` }
-    }
+    if (!optionsFor(target).includes(category)) return { error: `There is no category called "${category}".` }
     const hits = finance.matching(transactions.value, target)
     const before = hits.map((t) => [t, t.category])
     hits.forEach((t) => setCategory(t, category))
@@ -171,15 +170,51 @@ export function useLedger(data, storageKey) {
   function addCategory(name) {
     const clean = name.trim()
     if (!clean) return false
-    const taken = [...choices.categories.out, ...choices.categories.in, UNSORTED, TRANSFERS]
+    const taken = [...choices.categories, UNSORTED, TRANSFERS]
     if (taken.some((c) => c.toLowerCase() === clean.toLowerCase())) return false
-    choices.categories[view.direction].push(clean)
+    choices.categories.push(clean)
     return true
   }
 
-  // A new order for the current direction's categories (same names, new order).
+  // How many payments (in every month) have this category.
+  const categoryUse = (name) => transactions.value.filter((t) => !t.transferTo && t.category === name).length
+
+  // Deletes a category. Its payments move to `moveTo` (another category, or "Needs
+  // sorting"), and so do saved choices for payments not loaded now.
+  function removeCategory(name, moveTo = UNSORTED) {
+    const list = choices.categories
+    if (!list.includes(name)) return false
+    const target = moveTo !== name && list.includes(moveTo) ? moveTo : UNSORTED
+    for (const t of transactions.value) if (!t.transferTo && t.category === name) setCategory(t, target)
+    for (const [id, c] of Object.entries(choices.edits)) if (c === name) choices.edits[id] = target
+    list.splice(list.indexOf(name), 1)
+    delete choices.colors.categories[name]
+    if (view.category === name) view.category = null
+    return true
+  }
+
+  // Renames a category everywhere: its payments, saved choices and colour.
+  // Returns an error message when the name can't be used.
+  function renameCategory(name, wanted) {
+    const list = choices.categories
+    const i = list.indexOf(name)
+    const clean = String(wanted ?? '').replace(/\s+/g, ' ').trim().slice(0, 30)
+    if (i < 0 || !clean || clean === name) return null
+    const taken = [...list, UNSORTED, TRANSFERS].filter((c) => c !== name)
+    if (taken.some((c) => c.toLowerCase() === clean.toLowerCase())) return 'That category already exists.'
+    for (const t of transactions.value) if (!t.transferTo && t.category === name) setCategory(t, clean)
+    for (const [id, c] of Object.entries(choices.edits)) if (c === name) choices.edits[id] = clean
+    list.splice(i, 1, clean)
+    const color = choices.colors.categories[name]
+    delete choices.colors.categories[name]
+    if (color) choices.colors.categories[clean] = color
+    if (view.category === name) view.category = clean
+    return null
+  }
+
+  // A new order for the categories (same names, new order).
   function setCategoryOrder(names) {
-    const list = choices.categories[view.direction]
+    const list = choices.categories
     if (names.length !== list.length || !names.every((n) => list.includes(n))) return
     list.splice(0, list.length, ...names)
   }
@@ -208,7 +243,7 @@ export function useLedger(data, storageKey) {
   return {
     asOf: data.asOf, view, months, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
-    comingUp, outlook, categoriesFor, optionsFor, categorise, addCategory, setCategoryOrder,
+    comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder,
     pickAccount, stepMonth, toggleDirection, filterCategory, filterType,
     accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
     noteFor, setNote, paymentById, samePayee,

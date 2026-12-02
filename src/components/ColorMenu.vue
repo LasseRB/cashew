@@ -13,7 +13,10 @@ const menu = ref(null)
 const pos = ref({ left: '0px', top: '0px' })
 const making = ref(false)
 const draft = ref('#3b82f6')
-const name = ref('') // the Name field, for accounts
+const name = ref('') // the Name field, for accounts and categories
+const nameError = ref('')
+const removing = ref(false) // asking before a category is deleted
+const moveTo = ref('')
 
 // Keep the menu on screen: flip left or up when it would run off the edge.
 async function place() {
@@ -41,7 +44,10 @@ watch(
   () => [props.state.open, props.state.x, props.state.y, props.state.label],
   async ([open]) => {
     making.value = false
+    removing.value = false
+    moveTo.value = props.state.remove?.options[0] ?? ''
     name.value = props.state.rename?.value ?? ''
+    nameError.value = ''
     listen(open)
     if (!open) return
     await place()
@@ -49,7 +55,7 @@ watch(
     menu.value?.querySelector('[aria-pressed="true"]')?.focus() ?? menu.value?.querySelector('button')?.focus()
   },
 )
-watch(making, place)
+watch([making, removing], place)
 onUnmounted(() => listen(false))
 
 function keydown(e) {
@@ -58,8 +64,19 @@ function keydown(e) {
     emit('close')
   }
 }
+// onRename may return a message (e.g. the name is taken); then the menu stays open.
 function rename(value) {
-  props.state.rename?.onRename(value)
+  const problem = props.state.rename?.onRename(value)
+  if (typeof problem === 'string' && problem) nameError.value = problem
+  else emit('close')
+}
+async function askRemove() {
+  removing.value = true
+  await nextTick()
+  menu.value?.querySelector('.cmremove select, .cmremove .danger')?.focus()
+}
+function remove() {
+  props.state.remove?.onRemove(moveTo.value)
   emit('close')
 }
 function addDraft() {
@@ -73,13 +90,13 @@ function addDraft() {
     v-if="state.open" ref="menu" class="colormenu" role="dialog" :aria-label="state.label"
     :style="pos" @keydown="keydown" @contextmenu.prevent
   >
-    <div class="cmhead">{{ state.label }}</div>
     <form v-if="state.rename" class="cmname" @submit.prevent="rename(name)">
       <label for="cm-name">Name</label>
       <div class="cmname-row">
-        <input id="cm-name" v-model="name" maxlength="60" autocomplete="off" />
+        <input id="cm-name" v-model="name" maxlength="60" autocomplete="off" :aria-invalid="Boolean(nameError)" aria-describedby="cm-name-error" @input="nameError = ''" />
         <button type="submit">Save</button>
       </div>
+      <small v-if="nameError" id="cm-name-error" class="cmerror" role="alert">{{ nameError }}</small>
       <button v-if="state.rename.value !== state.rename.original" type="button" class="link" @click="rename('')">
         Use the bank's name ({{ state.rename.original }})
       </button>
@@ -105,5 +122,22 @@ function addDraft() {
         <button type="button" class="primary" @click="addDraft">Add and use</button>
       </div>
     </div>
+    <template v-if="state.remove">
+      <button v-if="!removing" type="button" class="cmdelete" @click="askRemove">Delete category</button>
+      <form v-else class="cmremove" @submit.prevent="remove">
+        <p v-if="state.remove.count">
+          {{ state.remove.count === 1 ? '1 payment has' : `${state.remove.count} payments have` }} the category
+          <b>{{ state.remove.name }}</b>. Move {{ state.remove.count === 1 ? 'it' : 'them' }} to:
+        </p>
+        <p v-else>Delete <b>{{ state.remove.name }}</b>? No payments have this category.</p>
+        <select v-if="state.remove.count" v-model="moveTo" aria-label="Move payments to">
+          <option v-for="o in state.remove.options" :key="o" :value="o">{{ o }}</option>
+        </select>
+        <div class="cmactions">
+          <button type="button" @click="removing = false">Cancel</button>
+          <button type="submit" class="danger">{{ state.remove.count ? 'Move and delete' : 'Delete' }}</button>
+        </div>
+      </form>
+    </template>
   </div>
 </template>

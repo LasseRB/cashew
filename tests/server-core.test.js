@@ -69,6 +69,23 @@ test('connecting a bank: login link, callback, data, disconnect', async () => {
   assert.deepEqual(client.calls.at(-1), ['delete', 's1'])
 })
 
+test('a bank that refuses a year of history is asked for three months', async () => {
+  const { client, call, store } = setup()
+  await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [{ uid: 'u1', id: 'DK5020001544117544', name: 'Konto' }] })
+  const asked = []
+  const short = client.transactions
+  client.transactions = async (uid, from, psu) => {
+    asked.push(from)
+    if (asked.length === 1) throw new Error('Too far back')
+    return short(uid, from, psu)
+  }
+  const res = await call('GET', '/api/data')
+  assert.equal(res.status, 200)
+  assert.equal(body(res).data.transactions.length, 1)
+  assert.equal(asked.length, 2)
+  assert.ok(asked[0] < asked[1]) // first the long span, then the short one
+})
+
 test('an unknown or reused callback is refused', async () => {
   const { call } = setup()
   const res = await call('GET', '/api/callback?state=0123456789abcdef0123456789abcdef&code=x')

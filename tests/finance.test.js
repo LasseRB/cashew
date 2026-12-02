@@ -22,7 +22,7 @@ test('category totals add up to money in and money out', () => {
     const list = f.select(data.transactions, m, 'all')
     const s = f.summarise(list)
     for (const [dir, expected] of [['out', s.moneyOut], ['in', s.moneyIn]]) {
-      const rows = f.categoryTotals(list, f.DEFAULT_CATEGORIES[dir], dir)
+      const rows = f.categoryTotals(list, f.DEFAULT_CATEGORIES, dir)
       assert.equal(rows.reduce((sum, r) => sum + r.value, 0), expected)
     }
   }
@@ -88,7 +88,7 @@ test('initials skip words that are not names', () => {
 
 test('statistics add up and compare with the months before', () => {
   const months = ['2026-09', '2026-10', '2026-11']
-  const s = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES.out })
+  const s = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES })
   assert.deepEqual(s.months, months)
   assert.equal(Math.round(s.summary.moneyOut), 21338)
   assert.equal(Math.round(s.previousOut), 19013)
@@ -106,7 +106,7 @@ test('statistics add up and compare with the months before', () => {
 })
 
 test('statistics for the first month have nothing to compare with', () => {
-  const s = f.statistics(data.transactions, { months: ['2026-09', '2026-10', '2026-11'], month: '2026-09', account: 'day', categories: f.DEFAULT_CATEGORIES.out })
+  const s = f.statistics(data.transactions, { months: ['2026-09', '2026-10', '2026-11'], month: '2026-09', account: 'day', categories: f.DEFAULT_CATEGORIES })
   assert.equal(s.months.length, 1)
   assert.equal(s.previousOut, null)
   assert.ok(s.categories.every((c) => c.change === null && c.vsAverage === null))
@@ -122,6 +122,18 @@ test('a month still going is compared with the same days before', () => {
   const s = f.statistics(list, { months: ['2026-11', '2026-12'], month: '2026-12', account: 'all', categories: ['Shopping'], soFar: 5 })
   assert.equal(s.previousOut, 100)
   assert.equal(s.categories[0].change, 50)
+})
+
+test('statistics can cover any range of months', () => {
+  const months = ['2026-09', '2026-10', '2026-11']
+  const all = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-09' })
+  assert.deepEqual(all.months, months)
+  const two = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-10' })
+  assert.deepEqual(two.months, ['2026-10', '2026-11'])
+  assert.equal(Math.round(two.span.moneyOut), Math.round(two.perMonth.reduce((s, m) => s + m.moneyOut, 0)))
+  // A start after the month shown falls back to the default.
+  const late = f.statistics(data.transactions, { months, month: '2026-10', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-11' })
+  assert.deepEqual(late.months, ['2026-09', '2026-10'])
 })
 
 test('gridline steps are round numbers', () => {

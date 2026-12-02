@@ -121,10 +121,11 @@ function categorise(id, category) {
   <div class="shell">
     <CategorySidebar
       :inert="sheetOpen"
-      :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categoriesFor(view.direction)"
+      :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categories"
       :direction="view.direction" :selected="view.category"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
-      :add-category="ledger.addCategory" :category-color="ledger.categoryColor"
+      :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory"
+      @remove="ledger.removeCategory"
       @select="selectCategory" @reorder="ledger.setCategoryOrder" @toggle-direction="ledger.toggleDirection"
       @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
     />
@@ -134,6 +135,7 @@ function categorise(id, category) {
         :stats="ledger.stats.value" :month="view.month" :account="account" :so-far="soFar"
         :category-color="ledger.categoryColor" @show-category="showCategory"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
+        :months="months" @set-from="view.statsFrom = $event" @set-month="view.month = $event"
       />
       <template v-else>
       <MonthOverview

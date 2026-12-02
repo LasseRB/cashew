@@ -46,8 +46,9 @@ are kept for reuse, and right-clicking one in the menu deletes it. On an account
 circle before its name does the same. Payment cards take their category's hue.
 
 Statistics: the Payments | Statistics switch in the header. It shows the month's totals,
-where the money went, money in and out over 3 months, the biggest changes, top places and
-each category against its usual month (`statistics()` in `src/lib/finance.js`). While a
+where the money went, money in and out by month, the biggest changes, top places and
+each category against its usual month. "Months … to …" picks the range (by default the
+month and the two before); the month-by-month cards, the averages and a range total use it (`statistics()` in `src/lib/finance.js`). While a
 month is still going, earlier months count only the same days. Cards can be dragged by their
 grip (or moved with the arrow keys) and snap into open space on a 12-column grid
 (`src/lib/layout.js`, `DashGrid.vue`). Drag a card's right edge (or Shift + left/right
@@ -57,6 +58,13 @@ cards stack and dragging changes their order.
 
 Categories in the sidebar are reordered the same way: drag a category by its grip (or
 up/down arrow on it). "Needs sorting" stays last.
+
+There is one category list for money in and money out, so both sides of a payment
+between two people (or two accounts the app does not know are yours) can share a
+category. The sidebar shows the current direction's amounts; categories with nothing
+in that direction are greyed. Older saved choices with two lists are merged on load.
+Right-click a category to rename it (its payments, colour and saved choices follow), give it a
+colour, or delete it (moving its payments to another category first).
 
 The numbers row and "Coming up" are hidden for now: `showExtras` in `src/LedgerApp.vue`.
 Choices are saved per payment; they are not yet applied to payments that arrive later.
@@ -81,7 +89,7 @@ Set up once:
 How it works: the app asks the backend for a login link, you approve access on the bank's
 own site, the bank sends you to `/callback`, and the backend stores the session in
 `config/session.json` (90 days, or less if the bank allows less). Data is fetched for the
-current month and the three before, cached for 6 hours in `config/cache.json`;
+current month and the 12 before (3 if the bank refuses that much), cached for 6 hours in `config/cache.json`;
 "Get new payments" fetches again. The backend listens on 127.0.0.1 only.
 
 What the mapping does (`server/map.js`):

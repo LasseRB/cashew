@@ -1,10 +1,11 @@
 // Pure money logic: no Vue and no browser APIs, so it can be tested with plain Node.
 export const UNSORTED = 'Needs sorting'
 export const TRANSFERS = 'Between your accounts'
-export const DEFAULT_CATEGORIES = {
-  out: ['Home', 'Groceries', 'Eating out', 'Transport', 'Subscriptions', 'Shopping', 'Fun', 'Health', 'Other'],
-  in: ['Salary', 'Refunds', 'Other income'],
-}
+// One list for money in and money out, so both sides of a payment can share a category.
+export const DEFAULT_CATEGORIES = [
+  'Home', 'Groceries', 'Eating out', 'Transport', 'Subscriptions', 'Shopping', 'Fun', 'Health', 'Other',
+  'Salary', 'Refunds', 'Other income',
+]
 
 export const monthOf = (t) => t.date.slice(0, 7)
 export const direction = (t) => (t.amount < 0 ? 'out' : 'in')
@@ -133,12 +134,13 @@ export function forecast(balance, items) {
 }
 
 // Everything the statistics view shows, for one month and account (or 'all'),
-// compared with up to two months before it. While `month` is still going (soFar
+// compared with the months from `from` up to it (by default the two before it). While `month` is still going (soFar
 // is its day), the earlier months count only the same days, so it stays fair.
 // Moves between your own accounts are left out throughout.
-export function statistics(transactions, { months, month, account, categories, soFar = null, top = 5 }) {
+export function statistics(transactions, { months, month, account, categories, from = null, soFar = null, top = 5 }) {
   const i = months.indexOf(month)
-  const span = months.slice(Math.max(0, i - 2), i + 1)
+  const start = from && months.indexOf(from) >= 0 && from <= month ? months.indexOf(from) : Math.max(0, i - 2)
+  const span = months.slice(start, i + 1)
   const lists = span.map((m) => {
     const list = select(transactions, m, account)
     return soFar && m !== month ? upToDay(list, soFar) : list
@@ -181,6 +183,8 @@ export function statistics(transactions, { months, month, account, categories, s
       const { moneyIn, moneyOut } = summarise(lists[k])
       return { month: m, moneyIn, moneyOut }
     }),
+    // All the months together (earlier ones cut to the same days while a month is going).
+    span: summarise(lists.flat()),
     categories: [...rows].sort((a, b) => b.value - a.value),
     changes: rows.filter((r) => r.change > 0 && r.name !== UNSORTED).sort((a, b) => b.change - a.change).slice(0, 3),
     places: [...places.values()].sort((a, b) => b.value - a.value).slice(0, top),

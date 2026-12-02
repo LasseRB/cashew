@@ -150,3 +150,26 @@ export function toAppData(accounts, asOf) {
     scheduled: [],
   }
 }
+
+// Adds payments saved from earlier downloads to fresh data, so history the bank no
+// longer gives stays in the app. `saved` is { [accountId]: [payment] }; `since` is
+// { [accountId]: 'YYYY-MM-DD' }, the first day just downloaded for each account.
+// From that day on the bank's fresh data counts (payments may have changed, or a
+// pending one gone); before it, saved payments fill in what the bank left out.
+// Returns the merged data and what to save next time.
+export function keepHistory(data, saved = {}, since = {}) {
+  const history = { ...saved }
+  const fresh = new Set(data.transactions.map((t) => t.id))
+  const older = []
+  for (const { id } of data.accounts) {
+    const start = since[id]
+    const kept = (saved[id] ?? []).filter((t) => !t.pending && !fresh.has(t.id) && (!start || t.date < start))
+    older.push(...kept)
+    history[id] = [...kept, ...data.transactions.filter((t) => t.account === id && !t.pending)]
+      .sort((x, y) => x.date.localeCompare(y.date))
+  }
+  return {
+    data: { ...data, transactions: [...older, ...data.transactions].sort((x, y) => x.date.localeCompare(y.date)) },
+    history,
+  }
+}

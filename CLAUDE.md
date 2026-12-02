@@ -28,3 +28,6 @@ Read README.md for structure and the data shape.
 - Real data: keys never in the frontend or the repo. The user's bank is not yet known;
   sandbox login reaches Mock ASPSP, but the callback and data import are not yet tested
   against real responses. Production access at Enable Banking not yet requested.
+- History: the backend fetches 24 months (falling back to 12, then 3) and keeps every booked
+  payment in the 'history' store, so older months stay. Anything before the first download
+  needs a CSV import from the user's netbank: agreed for later, needs a sample export first.

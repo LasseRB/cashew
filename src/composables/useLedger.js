@@ -14,13 +14,11 @@ export function useLedger(data, storageKey) {
     data.transactions.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category })),
   )
 
-  // Every month of the last YEARS_BACK years (or since the first payment, if earlier)
-  // up to this month, so any past month can be picked; dataMonths have payments fetched.
-  const YEARS_BACK = 20
+  // The months you can pick: from the first one with payments up to this month (earlier
+  // ones would be empty, as the bank gave nothing that far back). dataMonths have payments.
   const thisMonth = data.asOf.slice(0, 7)
   const dataMonths = [...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort()
-  const earliest = `${Number(thisMonth.slice(0, 4)) - YEARS_BACK}-01`
-  const months = finance.monthsBetween(dataMonths[0] && dataMonths[0] < earliest ? dataMonths[0] : earliest, thisMonth)
+  const months = finance.monthsBetween(dataMonths[0] ?? thisMonth, thisMonth)
   const view = reactive({
     mode: 'payments', // or 'stats'
     account: 'all',

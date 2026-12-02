@@ -64,27 +64,42 @@ test('connecting a bank: login link, callback, data, disconnect', async () => {
   assert.equal(data.data.transactions[0].amount, -25)
   assert.ok(await store.get('cache'))
 
+  assert.ok(await store.get('history'))
+
   await call('POST', '/api/disconnect', { body: '{}' })
   assert.equal(await store.get('session'), null)
   assert.equal(await store.get('cache'), null)
+  assert.equal(await store.get('history'), null)
   assert.deepEqual(client.calls.at(-1), ['delete', 's1'])
 })
 
-test('a bank that refuses a year of history is asked for three months', async () => {
+test('a bank that refuses long history is asked for shorter spans', async () => {
   const { client, call, store } = setup()
   await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [{ uid: 'u1', id: 'DK5020001544117544', name: 'Konto' }] })
   const asked = []
   const short = client.transactions
   client.transactions = async (uid, from, psu) => {
     asked.push(from)
-    if (asked.length === 1) throw new Error('Too far back')
+    if (asked.length < 3) throw new Error('Too far back')
     return short(uid, from, psu)
   }
   const res = await call('GET', '/api/data')
   assert.equal(res.status, 200)
   assert.equal(body(res).data.transactions.length, 1)
-  assert.equal(asked.length, 2)
-  assert.ok(asked[0] < asked[1]) // first the long span, then the short one
+  assert.equal(asked.length, 3)
+  assert.ok(asked[0] < asked[1] && asked[1] < asked[2]) // 24 months, then 12, then 3
+})
+
+test('payments the bank no longer gives stay, newer ones come from the bank', async () => {
+  const { client, call, store } = setup()
+  await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [{ uid: 'u1', id: 'DK5020001544117544', name: 'Konto' }] })
+  const pay = (ref, date, name) => ({ entry_reference: ref, booking_date: date, credit_debit_indicator: 'DBIT', transaction_amount: { amount: '10.00' }, creditor: { name } })
+  client.transactions = async () => [pay('old', '2001-07-14', 'KK.MITPAS.DK'), pay('new', '2099-01-02', 'Shop')]
+  await call('GET', '/api/data')
+  // Later the bank gives less: the old payment is gone and the new one was renamed.
+  client.transactions = async () => [pay('new', '2099-01-02', 'Shop renamed')]
+  const names = body(await call('GET', '/api/data?refresh=1')).data.transactions.map((t) => t.name)
+  assert.deepEqual(names, ['KK.MITPAS.DK', 'Shop renamed'])
 })
 
 test('an unknown or reused callback is refused', async () => {

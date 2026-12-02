@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountKey, accountName, cleanName, formatNumber, pickBalance, toAppData, toTransactions } from '../server/map.js'
+import { accountKey, accountName, cleanName, formatNumber, keepHistory, pickBalance, toAppData, toTransactions } from '../server/map.js'
 import { UNSORTED } from '../src/lib/finance.js'
 
 const tx = (over) => ({
@@ -145,4 +145,18 @@ test('the bank\'s own wording is kept when it says more than the name', () => {
   assert.equal(card.name, 'MURRES CAFE STOCKHOLM')
   assert.equal(card.bankText, 'Visa køb 90.00 MURRES CAFE STOCKHOLM Den 04.06')
   assert.equal(plain.bankText, undefined)
+})
+
+test('saved history fills in before the downloaded span, the bank decides after it', () => {
+  const t = (id, date, extra = {}) => ({ id: `a:${id}`, date, account: 'a', name: id, amount: -1, category: 'Needs sorting', ...extra })
+  const data = { asOf: '2026-12-02', accounts: [{ id: 'a', name: 'A' }], transactions: [t('kept', '2026-01-05'), t('now', '2026-12-01', { pending: true })], scheduled: [] }
+  const saved = {
+    a: [t('old', '2024-07-01'), t('kept', '2026-01-05', { name: 'stale' }), t('gone', '2026-03-01'), t('halfway', '2024-08-01', { pending: true })],
+    b: [t('other account', '2024-01-01')],
+  }
+  const { data: merged, history } = keepHistory(data, saved, { a: '2025-12-01' })
+  assert.deepEqual(merged.transactions.map((x) => x.name), ['old', 'kept', 'now'])
+  // Saved: the old payment and the booked fresh one (not the pending), other accounts untouched.
+  assert.deepEqual(history.a.map((x) => x.name), ['old', 'kept'])
+  assert.deepEqual(history.b, saved.b)
 })

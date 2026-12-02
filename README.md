@@ -19,7 +19,7 @@ Without the backend the app offers demo data instead.
     server/index.js             local backend: bank login, callback, data, disconnect
     server/enablebanking.js     signed calls to the Enable Banking API
     server/map.js               bank data -> the app's data shape (tested)
-    config/                     git-ignored: your .pem key, session.json, cache.json
+    config/                     git-ignored: your .pem key, session.json, cache.json, history.json
     src/App.vue                 loading / connect screen / your accounts
     src/LedgerApp.vue           the overview itself
     src/data/source.js          the one place the app gets data (backend or demo)
@@ -39,10 +39,11 @@ list; Escape closes.
 
 Months: click the month in the header (`MonthPicker.vue`) to pick one month, or click a
 month and then another for a range; the arrows beside the year move between years, even
-in the middle of picking a range, and clicking the year picks all of it. Any month of the
-last 20 years up to this one can be picked (months with no payments fetched are faint;
-future months can't be picked). Quick choices sit underneath: the last 3, 6 and 12
-months, this year and last year, the last 2, 3 and 5 years, and everything fetched. Over several months, Payments shows one running list with a marker where
+in the middle of picking a range, and clicking the year picks all of it. Any month from
+the first payment up to this one can be picked (months with no payments fetched are faint;
+earlier and future months can't be picked). Quick choices sit underneath: the last 3, 6 and 12
+months, this year and last year, the last 2, 3 and 5 years, and everything fetched; one
+reaching before the first payment is shown but can't be picked. Over several months, Payments shows one running list with a marker where
 each month starts (its number of payments and total). The column headings and the current
 month's marker stay at the top while you scroll. The arrows, and ⌘← and ⌘→ (Ctrl on Windows
 and Linux), move the month or the whole range one month back or on, except while typing in
@@ -120,8 +121,10 @@ Set up once:
 How it works: the app asks the backend for a login link, you approve access on the bank's
 own site, the bank sends you to `/callback`, and the backend stores the session in
 `config/session.json` (90 days, or less if the bank allows less). Data is fetched for the
-current month and the 12 before (3 if the bank refuses that much), cached for 6 hours in `config/cache.json`;
-"Get new payments" fetches again. The backend listens on 127.0.0.1 only.
+current month and the 24 before (12, then 3, if the bank refuses that much), cached for 6 hours in `config/cache.json`;
+"Get new payments" fetches again. Every booked payment is also saved in `config/history.json`,
+so months the bank no longer gives stay in the app (`keepHistory` in `server/map.js`); for the
+span just downloaded the bank's data wins. "Disconnect" deletes the history too. The backend listens on 127.0.0.1 only.
 
 What the mapping does (`server/map.js`):
 - Account ids are the IBAN (stable across reconnects); transaction ids are the bank's

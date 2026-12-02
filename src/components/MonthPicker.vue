@@ -9,7 +9,7 @@ import { rangeLabel } from '../lib/format.js'
 const props = defineProps({
   from: { type: String, required: true },
   to: { type: String, required: true },
-  months: { type: Array, required: true }, // every month you can pick, oldest first (none in the future)
+  months: { type: Array, required: true }, // every month you can pick, oldest first: from the first payment to now
   dataMonths: { type: Array, default: () => [] }, // months with payments fetched
 })
 const emit = defineEmits(['set-range'])
@@ -37,7 +37,9 @@ function pickYear() {
 }
 const has = (m) => props.months.includes(m)
 const hasData = (m) => props.dataMonths.includes(m)
-const why = (m) => (m > props.months.at(-1) ? 'In the future' : !has(m) ? null : hasData(m) ? null : 'No payments fetched for this month')
+const TOO_EARLY = 'Your bank has not given payments this far back'
+const why = (m) =>
+  m > props.months.at(-1) ? 'In the future' : m < props.months[0] ? TOO_EARLY : hasData(m) ? null : 'No payments fetched for this month'
 
 // What is highlighted: the chosen range, or the one being picked.
 const shown = computed(() => {
@@ -59,9 +61,17 @@ function pick(m) {
 }
 
 const latest = computed(() => props.months.at(-1))
-const lastN = (n) => props.months[Math.max(0, props.months.length - n)]
-const yearRange = (y) => [`${y}-01`, `${y}-12` > latest.value ? latest.value : `${y}-12`]
-// Quick choices: recent months, and whole years. "All" is everything fetched.
+const first = computed(() => props.months[0])
+// The month n-1 before the latest, even if it can't be picked (that choice is then off).
+function lastN(n) {
+  const [y, m] = latest.value.split('-').map(Number)
+  const d = new Date(Date.UTC(y, m - n, 1))
+  return d.toISOString().slice(0, 7)
+}
+// A whole year, from its first month you can pick.
+const yearRange = (y) => [`${y}-01` < first.value ? first.value : `${y}-01`, `${y}-12` > latest.value ? latest.value : `${y}-12`]
+// Quick choices: recent months, and whole years. "All" is everything fetched. A choice
+// reaching before the first payment stays visible but can't be picked.
 const presets = computed(() => {
   const y = lastYear.value
   const list = [
@@ -74,10 +84,12 @@ const presets = computed(() => {
     ['Last 2 years', lastN(24), latest.value],
     ['Last 3 years', lastN(36), latest.value],
     ['Last 5 years', lastN(60), latest.value],
-    ['All fetched', props.dataMonths[0] ?? latest.value, latest.value],
+    ['All fetched', first.value, latest.value],
   ]
   // Drop a choice that repeats an earlier one.
-  return list.filter(([, a, b], k) => list.findIndex(([, c, d]) => c === a && d === b) === k)
+  return list
+    .filter(([, a, b], k) => list.findIndex(([, c, d]) => c === a && d === b) === k)
+    .map(([label, a, b]) => [label, a, b, a > b || a < first.value])
 })
 const isPreset = (a, b) => a === props.from && b === props.to
 function preset(a, b) {
@@ -122,7 +134,7 @@ function keydown(e) {
       :title="'Choose a month or a range of months'" @click="toggle"
     >{{ rangeLabel(from, to) }}</button>
     <div v-if="open" ref="pop" class="mp-pop" role="dialog" aria-label="Choose months" @keydown="keydown">
-      <p class="mp-hint" aria-live="polite">{{ start ? 'Now click the last month of the range.' : 'Click a month, then another (in any year) for every month in between. Click the year for all of it. Faint months have no payments fetched.' }}</p>
+      <p class="mp-hint" aria-live="polite">{{ start ? 'Now click the last month of the range.' : 'Click a month, then another (in any year) for every month in between. Click the year for all of it. Faint months have no payments fetched; greyed-out ones are further back than your bank gave.' }}</p>
       <div class="mp-year">
         <div class="mp-yearbar">
           <button type="button" aria-label="Year before" :disabled="year <= firstYear" @click="year--"><AppIcon name="left" /></button>
@@ -143,8 +155,8 @@ function keydown(e) {
       </div>
       <div class="mp-presets">
         <button
-          v-for="[label, a, b] in presets" :key="label" type="button" :class="{ on: isPreset(a, b) }"
-          :aria-pressed="isPreset(a, b)" @click="preset(a, b)"
+          v-for="[label, a, b, off] in presets" :key="label" type="button" :class="{ on: isPreset(a, b) }"
+          :aria-pressed="isPreset(a, b)" :disabled="off" :title="off ? TOO_EARLY : null" @click="preset(a, b)"
         >{{ label }}</button>
       </div>
     </div>

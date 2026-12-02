@@ -3,7 +3,7 @@
 // returns a plain response, so it can run anywhere and be tested without a network.
 import { randomBytes } from 'node:crypto'
 import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tokenUser } from './auth.js'
-import { accountKey, accountName, toAppData } from './map.js'
+import { accountKey, accountName, keepHistory, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
 const CACHE_VERSION = 5 // raise when the shape of the data changes, so old copies are fetched again
@@ -23,7 +23,7 @@ const PAUSE_MINUTES = 15
 //   password     sign-in password; null turns sign-in off (only for the local server)
 //   users        instead of password: [{ id, password }], one per person. Each has their
 //                own bank connection and data. The first user's data keeps the old
-//                store keys ('session', 'cache'); others' are prefixed ('u2-session').
+//                store keys ('session', 'cache', 'history'); others' are prefixed ('u2-session').
 //   secret       signs the sign-in cookie (required with a password)
 //   timeZone     for "today" and the months fetched
 //   problem      a setup problem to report instead of working (e.g. a missing setting)
@@ -48,10 +48,12 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
   }
 
   // Tries each span in HISTORY_MONTHS until the bank accepts one.
+  // Returns the payments and the first day asked for.
   async function fetchHistory(uid, psu) {
     for (const [i, months] of HISTORY_MONTHS.entries()) {
+      const from = historyStart(months)
       try {
-        return await client.transactions(uid, historyStart(months), psu)
+        return { from, transactions: await client.transactions(uid, from, psu) }
       } catch (error) {
         const next = HISTORY_MONTHS[i + 1]
         if (!next) throw error
@@ -60,17 +62,24 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
     }
   }
 
-  async function fetchData(session, psu) {
+  // Fetches from the bank and adds older payments saved from earlier downloads
+  // (the 'history' store key), then saves the new history.
+  async function fetchData(user, session, psu) {
+    const since = {}
     const accounts = await Promise.all(
       session.accounts.map(async (a) => {
-        const [balances, transactions] = await Promise.all([
+        const [balances, { from, transactions }] = await Promise.all([
           client.balances(a.uid, psu),
           fetchHistory(a.uid, psu),
         ])
+        since[a.id] = from
         return { ...a, balances: balances.balances, transactions }
       }),
     )
-    return toAppData(accounts, today())
+    const saved = (await store.get(keyFor(user, 'history')))?.accounts
+    const { data, history } = keepHistory(toAppData(accounts, today()), saved, since)
+    await store.set(keyFor(user, 'history'), { accounts: history })
+    return data
   }
 
   const json = (status, body, headers = {}) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(body) })
@@ -186,7 +195,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       const cache = await store.get(keyFor(user, 'cache'))
       const fresh = cache?.version === CACHE_VERSION && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
       if (fresh && req.query.get('refresh') !== '1') return cache
-      const data = await fetchData(session, { ip: req.ip, userAgent: req.headers['user-agent'] })
+      const data = await fetchData(user, session, { ip: req.ip, userAgent: req.headers['user-agent'] })
       const result = {
         data,
         bank: session.bank,
@@ -204,6 +213,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       if (session?.sessionId) await client.deleteSession(session.sessionId).catch((e) => console.warn('Could not end session:', e.message))
       await store.del(keyFor(user, 'session'))
       await store.del(keyFor(user, 'cache'))
+      await store.del(keyFor(user, 'history'))
       return { connected: false }
     },
   }

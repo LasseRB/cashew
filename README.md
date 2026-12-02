@@ -85,8 +85,8 @@ Right-click a category to rename it (its payments, colour and saved choices foll
 colour, or delete it (moving its payments to another category first).
 
 Calculator: a drawer that pulls up from the bottom (`CalculatorDrawer.vue`, maths in
-`src/lib/calculator.js`). Open or fold it with the header button, the bar's arrow, a click
-on the bar, or ⌘J (Ctrl+J); drag the bar to change its height (remembered). One calculation
+`src/lib/calculator.js`). It stays hidden until you open it with the header button or ⌘J
+(Ctrl+J); hide it again the same way, with the bar's arrow or a click on the bar. Drag the bar to change its height (remembered). One calculation
 per line, a little like Soulver: `+ - * / ^ ( ) x`, Danish numbers (`1.234,50`, `5k`),
 `20% of`, `+ 10%`, `15% off`, `sum` (lines above, back to the last empty line), `prev`,
 `goal = 50.000` to name a number; other words, `Label:` and `// comments` are ignored.

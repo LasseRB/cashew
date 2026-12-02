@@ -479,7 +479,7 @@ button.danger:hover{background:color-mix(in oklch,var(--c-red) 88%,#000)}
 main{padding-bottom:calc(var(--calc-space,0px) + 48px)}
 #toast{bottom:calc(var(--calc-space,0px) + 16px)}
 .calc{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--calc-h,50vh);max-height:calc(100dvh - 56px);display:flex;flex-direction:column;background:var(--pop);border-top:1px solid var(--border);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px -8px #0000002e;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
-.calc.folded{transform:translateY(calc(100% - 46px - env(safe-area-inset-bottom,0px)))}
+.calc.folded{transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .26s cubic-bezier(.2,.7,.3,1),visibility 0s .26s}
 .calc.dragging{transition:none}
 @media(prefers-reduced-motion:reduce){.calc{transition:none}}
 .calc-grab{position:relative;flex:none;display:flex;align-items:center;gap:10px;height:46px;padding:0 16px;cursor:ns-resize;touch-action:none;user-select:none;border-bottom:1px solid var(--border)}

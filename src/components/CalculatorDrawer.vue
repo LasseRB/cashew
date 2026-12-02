@@ -48,10 +48,9 @@ async function fit() {
 watch(text, fit)
 
 // ---------- open, fold, resize ----------
-const FOLDED = 46
 function setSpace() {
   // Lets the page keep its last rows and the toast above the drawer.
-  document.documentElement.style.setProperty('--calc-space', `${open.value ? height.value : FOLDED}px`)
+  document.documentElement.style.setProperty('--calc-space', `${open.value ? height.value : 0}px`)
   document.body.classList.toggle('calc-open', open.value)
 }
 watch(open, async (on) => {
@@ -66,7 +65,7 @@ const toggle = () => (open.value = !open.value)
 let drag = null
 function grabDown(e) {
   if (e.target.closest('button')) return
-  drag = { y: e.clientY, h: drawer.value.offsetHeight, moved: false, wasOpen: open.value }
+  drag = { y: e.clientY, h: drawer.value.offsetHeight, moved: false }
   e.currentTarget.setPointerCapture(e.pointerId)
 }
 const dragging = ref(false)
@@ -77,10 +76,6 @@ function grabMove(e) {
   if (!drag.moved) {
     drag.moved = true
     dragging.value = true
-    if (!drag.wasOpen) {
-      drag.h = FOLDED
-      open.value = true
-    }
   }
   height.value = Math.round(Math.max(140, Math.min(innerHeight - 56, drag.h + dy)))
   setSpace()
@@ -265,15 +260,15 @@ defineExpose({ toggle, shortcut })
     v-bind="$attrs" id="calc" ref="drawer" class="calc" :class="{ folded: !open, dragging }" :style="{ '--calc-h': `${height}px` }"
     aria-label="Calculator"
   >
-    <div class="calc-grab" title="Drag to resize. Click to fold away." @pointerdown="grabDown" @pointermove="grabMove" @pointerup="grabUp" @pointercancel="grabUp">
+    <div class="calc-grab" title="Drag to resize. Click to hide." @pointerdown="grabDown" @pointermove="grabMove" @pointerup="grabUp" @pointercancel="grabUp">
       <span class="calc-handle" aria-hidden="true"></span>
       <h2>Calculator</h2>
       <span class="calc-peek" aria-live="polite"><template v-if="last">Last result <b>{{ money(last.v) }} kr</b></template></span>
       <div class="calc-tools">
-        <button v-if="open" type="button" title="Add an account or a payment (or type @)" @click="addButton">+ Account or payment</button>
-        <button v-if="open" type="button" class="calc-wide" @click="clear">Clear</button>
-        <button type="button" class="calc-icon" :aria-expanded="open" aria-controls="calc" :aria-label="open ? 'Fold the calculator away' : 'Open the calculator'" :title="`${open ? 'Fold away' : 'Open'} (${shortcut})`" @click="toggle">
-          <AppIcon :name="open ? 'chevronDown' : 'up'" />
+        <button type="button" title="Add an account or a payment (or type @)" @click="addButton">+ Account or payment</button>
+        <button type="button" class="calc-wide" @click="clear">Clear</button>
+        <button type="button" class="calc-icon" :aria-expanded="open" aria-controls="calc" :aria-label="'Hide the calculator'" :title="`Hide (${shortcut})`" @click="toggle">
+          <AppIcon name="chevronDown" />
         </button>
       </div>
     </div>

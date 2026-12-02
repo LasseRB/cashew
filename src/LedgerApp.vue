@@ -122,7 +122,7 @@ function categorise(id, category) {
 
 <template>
   <AppHeader
-    :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" @set-range="ledger.setRange"
+    :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
@@ -171,7 +171,7 @@ function categorise(id, category) {
     :payment="openPayment"
     :account="openPayment && accounts.find((a) => a.id === openPayment.account)"
     :account-name="accountName"
-    :options="openPayment && !openPayment.transferTo ? ledger.optionsFor(openPayment) : []"
+    :options="openPayment && !openPayment.transferTo ? ledger.optionsFor(openPayment) : []" :category-color="ledger.categoryColor"
     :note="openPayment ? ledger.noteFor(openPayment.id) : ''"
     :related="openPayment && ledger.samePayee(openPayment)"
     :has-prev="openIndex > 0" :has-next="openIndex >= 0 && openIndex < shownPayments.length - 1"

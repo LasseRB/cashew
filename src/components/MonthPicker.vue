@@ -1,13 +1,16 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import AppIcon from './AppIcon.vue'
 import { rangeLabel } from '../lib/format.js'
 
 // The month button in the header. Click it to pick one month, or click a month and
-// then another to see the whole range. Quick choices sit underneath.
+// then another to see the whole range (the year can change in between). Click the year
+// to pick all of it. Quick choices sit underneath.
 const props = defineProps({
   from: { type: String, required: true },
   to: { type: String, required: true },
-  months: { type: Array, required: true }, // months with data, oldest first
+  months: { type: Array, required: true }, // every month you can pick, oldest first (none in the future)
+  dataMonths: { type: Array, default: () => [] }, // months with payments fetched
 })
 const emit = defineEmits(['set-range'])
 
@@ -18,16 +21,23 @@ const start = ref(null) // first click of a range, waiting for the second
 const hover = ref(null)
 
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const years = computed(() => {
-  const first = +props.months[0].slice(0, 4)
-  const last = +props.months.at(-1).slice(0, 4)
-  const list = []
-  for (let y = last; y >= first; y--) {
-    list.push({ year: y, months: SHORT.map((name, i) => ({ id: `${y}-${String(i + 1).padStart(2, '0')}`, name })) })
-  }
-  return list
-})
+// One year at a time, with arrows to go back and forth.
+const firstYear = computed(() => +props.months[0].slice(0, 4))
+const lastYear = computed(() => +props.months.at(-1).slice(0, 4))
+const year = ref(lastYear.value)
+const yearMonths = computed(() => SHORT.map((name, i) => ({ id: `${year.value}-${String(i + 1).padStart(2, '0')}`, name })))
+const yearHasData = (y) => props.dataMonths.some((m) => m.startsWith(`${y}-`))
+// The whole year (up to this month), as a range or as the end of one being picked.
+function pickYear() {
+  const months = props.months.filter((m) => m.startsWith(`${year.value}-`))
+  if (!months.length) return
+  if (start.value) return pick(start.value <= months[0] ? months.at(-1) : months[0])
+  emit('set-range', months[0], months.at(-1))
+  close()
+}
 const has = (m) => props.months.includes(m)
+const hasData = (m) => props.dataMonths.includes(m)
+const why = (m) => (m > props.months.at(-1) ? 'In the future' : !has(m) ? null : hasData(m) ? null : 'No payments fetched for this month')
 
 // What is highlighted: the chosen range, or the one being picked.
 const shown = computed(() => {
@@ -50,15 +60,25 @@ function pick(m) {
 
 const latest = computed(() => props.months.at(-1))
 const lastN = (n) => props.months[Math.max(0, props.months.length - n)]
-const presets = computed(() =>
-  [
+const yearRange = (y) => [`${y}-01`, `${y}-12` > latest.value ? latest.value : `${y}-12`]
+// Quick choices: recent months, and whole years. "All" is everything fetched.
+const presets = computed(() => {
+  const y = lastYear.value
+  const list = [
     ['This month', latest.value, latest.value],
     ['Last 3 months', lastN(3), latest.value],
     ['Last 6 months', lastN(6), latest.value],
     ['Last 12 months', lastN(12), latest.value],
-    ['All', props.months[0], latest.value],
-  ].filter(([, a], k, all) => all.findIndex(([, b]) => b === a) === k), // drop repeats when data is short
-)
+    [`${y}`, ...yearRange(y)],
+    [`${y - 1}`, ...yearRange(y - 1)],
+    ['Last 2 years', lastN(24), latest.value],
+    ['Last 3 years', lastN(36), latest.value],
+    ['Last 5 years', lastN(60), latest.value],
+    ['All fetched', props.dataMonths[0] ?? latest.value, latest.value],
+  ]
+  // Drop a choice that repeats an earlier one.
+  return list.filter(([, a, b], k) => list.findIndex(([, c, d]) => c === a && d === b) === k)
+})
 const isPreset = (a, b) => a === props.from && b === props.to
 function preset(a, b) {
   emit('set-range', a, b)
@@ -69,6 +89,7 @@ async function toggle() {
   if (open.value) return close()
   open.value = true
   start.value = null
+  year.value = +props.to.slice(0, 4)
   await nextTick()
   pop.value?.querySelector('.mp-month.end, .mp-month:not(:disabled)')?.focus()
 }
@@ -101,14 +122,21 @@ function keydown(e) {
       :title="'Choose a month or a range of months'" @click="toggle"
     >{{ rangeLabel(from, to) }}</button>
     <div v-if="open" ref="pop" class="mp-pop" role="dialog" aria-label="Choose months" @keydown="keydown">
-      <p class="mp-hint" aria-live="polite">{{ start ? 'Now click the last month of the range.' : 'Click a month. Click another to show every month in between.' }}</p>
-      <div v-for="y in years" :key="y.year" class="mp-year">
-        <b>{{ y.year }}</b>
+      <p class="mp-hint" aria-live="polite">{{ start ? 'Now click the last month of the range.' : 'Click a month, then another (in any year) for every month in between. Click the year for all of it. Faint months have no payments fetched.' }}</p>
+      <div class="mp-year">
+        <div class="mp-yearbar">
+          <button type="button" aria-label="Year before" :disabled="year <= firstYear" @click="year--"><AppIcon name="left" /></button>
+          <button
+            type="button" class="mp-yearname" :class="{ nodata: !yearHasData(year) }"
+            :title="start ? `End the range in ${year}` : `Show all of ${year}`" @click="pickYear"
+          >{{ year }}</button>
+          <button type="button" aria-label="Year after" :disabled="year >= lastYear" @click="year++"><AppIcon name="right" /></button>
+        </div>
         <div class="mp-grid" @pointerleave="hover = null">
           <button
-            v-for="m in y.months" :key="m.id" type="button" class="mp-month"
-            :class="{ in: inRange(m.id), end: isEnd(m.id) }" :disabled="!has(m.id)"
-            :aria-pressed="inRange(m.id)" :title="has(m.id) ? null : 'No payments fetched for this month'"
+            v-for="m in yearMonths" :key="m.id" type="button" class="mp-month"
+            :class="{ in: inRange(m.id), end: isEnd(m.id), nodata: has(m.id) && !hasData(m.id) }" :disabled="!has(m.id)"
+            :aria-pressed="inRange(m.id)" :title="why(m.id)"
             @pointerenter="hover = m.id" @focus="hover = m.id" @click="pick(m.id)"
           >{{ m.name }}</button>
         </div>

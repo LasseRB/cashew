@@ -62,7 +62,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
           <PaymentRow
             v-for="t in group.items" :key="t.id" :payment="t"
             :options="t.transferTo ? [] : optionsFor(t)" :account-name="accountName(t.account)" :show-date="showDate"
-            :account-color="accountColor(t.account)" :category-color="t.transferTo ? null : categoryColor(t.category)"
+            :account-color="accountColor(t.account)" :category-color="t.transferTo ? null : categoryColor(t.category)" :color-of="categoryColor"
             @categorise="(id, category) => $emit('categorise', id, category)"
             @set-category-color="(name, c) => $emit('set-category-color', name, c)"
             :note="noteFor(t.id)" :selected="openId === t.id" @open="$emit('open', $event)"

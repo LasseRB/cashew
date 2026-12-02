@@ -86,10 +86,12 @@ test('initials skip words that are not names', () => {
   assert.equal(initials('Private Banking konto'), 'PB')
 })
 
-test('statistics add up and compare with the months before', () => {
+test('statistics for one month compare with the month before', () => {
   const months = ['2026-09', '2026-10', '2026-11']
-  const s = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES })
-  assert.deepEqual(s.months, months)
+  const s = f.statistics(data.transactions, { months, from: '2026-11', to: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES })
+  assert.deepEqual(s.period, ['2026-11'])
+  assert.deepEqual(s.before, ['2026-10'])
+  assert.deepEqual(s.months, months) // the charts show two months before for context
   assert.equal(Math.round(s.summary.moneyOut), 21338)
   assert.equal(Math.round(s.previousOut), 19013)
   assert.equal(Math.round(s.categories.reduce((sum, c) => sum + c.value, 0)), Math.round(s.summary.moneyOut))
@@ -106,10 +108,12 @@ test('statistics add up and compare with the months before', () => {
 })
 
 test('statistics for the first month have nothing to compare with', () => {
-  const s = f.statistics(data.transactions, { months: ['2026-09', '2026-10', '2026-11'], month: '2026-09', account: 'day', categories: f.DEFAULT_CATEGORIES })
+  const s = f.statistics(data.transactions, { months: ['2026-09', '2026-10', '2026-11'], from: '2026-09', to: '2026-09', account: 'all', categories: f.DEFAULT_CATEGORIES })
   assert.equal(s.months.length, 1)
+  assert.equal(s.before, null)
   assert.equal(s.previousOut, null)
-  assert.ok(s.categories.every((c) => c.change === null && c.vsAverage === null))
+  assert.ok(s.categories.every((c) => c.change === null))
+  assert.ok(s.trends.every((c) => c.vsAverage === null))
   assert.deepEqual(s.changes, [])
 })
 
@@ -119,21 +123,40 @@ test('a month still going is compared with the same days before', () => {
     { date: '2026-11-20', account: 'a', name: 'Shop', amount: -900, category: 'Shopping' },
     { date: '2026-12-01', account: 'a', name: 'Shop', amount: -150, category: 'Shopping' },
   ]
-  const s = f.statistics(list, { months: ['2026-11', '2026-12'], month: '2026-12', account: 'all', categories: ['Shopping'], soFar: 5 })
+  const s = f.statistics(list, { months: ['2026-11', '2026-12'], from: '2026-12', to: '2026-12', account: 'all', categories: ['Shopping'], soFar: 5 })
   assert.equal(s.previousOut, 100)
   assert.equal(s.categories[0].change, 50)
 })
 
-test('statistics can cover any range of months', () => {
-  const months = ['2026-09', '2026-10', '2026-11']
-  const all = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-09' })
-  assert.deepEqual(all.months, months)
-  const two = f.statistics(data.transactions, { months, month: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-10' })
-  assert.deepEqual(two.months, ['2026-10', '2026-11'])
-  assert.equal(Math.round(two.span.moneyOut), Math.round(two.perMonth.reduce((s, m) => s + m.moneyOut, 0)))
-  // A start after the month shown falls back to the default.
-  const late = f.statistics(data.transactions, { months, month: '2026-10', account: 'all', categories: f.DEFAULT_CATEGORIES, from: '2026-11' })
-  assert.deepEqual(late.months, ['2026-09', '2026-10'])
+test('statistics add up the whole range and compare with as many months before', () => {
+  const months = ['2026-08', '2026-09', '2026-10', '2026-11']
+  const s = f.statistics(data.transactions, { months, from: '2026-10', to: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES })
+  assert.deepEqual(s.period, ['2026-10', '2026-11'])
+  assert.equal(s.before, null) // August has no payments fetched, so no fair comparison
+  assert.equal(s.previousOut, null)
+  assert.deepEqual(s.months, ['2026-09', '2026-10', '2026-11'])
+  const out = (m) => f.summarise(f.select(data.transactions, m, 'all')).moneyOut
+  assert.equal(Math.round(s.summary.moneyOut), Math.round(out('2026-10') + out('2026-11')))
+  assert.equal(Math.round(s.categories.reduce((sum, c) => sum + c.value, 0)), Math.round(s.summary.moneyOut))
+  assert.equal(s.places.find((p) => p.name === 'Rent').count, 2)
+  // Two months against the two before, when those have payments.
+  const late = f.statistics(data.transactions, { months, from: '2026-11', to: '2026-11', account: 'all', categories: f.DEFAULT_CATEGORIES })
+  assert.deepEqual(late.before, ['2026-10'])
+  const list = [
+    { date: '2026-09-02', account: 'a', name: 'Shop', amount: -100, category: 'Shopping' },
+    { date: '2026-10-02', account: 'a', name: 'Shop', amount: -200, category: 'Shopping' },
+    { date: '2026-11-02', account: 'a', name: 'Shop', amount: -300, category: 'Shopping' },
+    { date: '2026-12-02', account: 'a', name: 'Shop', amount: -400, category: 'Shopping' },
+  ]
+  const two = f.statistics(list, { months: f.monthsBetween('2026-09', '2026-12'), from: '2026-11', to: '2026-12', account: 'all', categories: ['Shopping'] })
+  assert.deepEqual(two.before, ['2026-09', '2026-10'])
+  assert.equal(two.previousOut, 300)
+  assert.equal(two.categories[0].change, 400)
+})
+
+test('months between two months include both ends', () => {
+  assert.deepEqual(f.monthsBetween('2025-11', '2026-02'), ['2025-11', '2025-12', '2026-01', '2026-02'])
+  assert.deepEqual(f.monthsBetween('2026-05', '2026-05'), ['2026-05'])
 })
 
 test('a range of months includes both ends', () => {

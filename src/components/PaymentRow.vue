@@ -5,6 +5,7 @@ import { colorVar } from '../lib/colors.js'
 import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
+import CategorySelect from './CategorySelect.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
 
 const props = defineProps({
@@ -16,11 +17,12 @@ const props = defineProps({
   selected: Boolean, // its details are open
   accountColor: { type: String, default: null },
   categoryColor: { type: String, default: null },
+  colorOf: { type: Function, required: true }, // any category's colour, for the picker
 })
 const emit = defineEmits(['categorise', 'set-category-color', 'open'])
 // Clicking a payment (anywhere but its category menu) opens its details.
 function open(event) {
-  if (event.target.closest('select')) return
+  if (event.target.closest('.csel')) return
   emit('open', props.payment.id)
 }
 const openColorMenu = useColorMenu()
@@ -31,12 +33,6 @@ function chooseColor(event) {
   openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor, onPick: (c) => emit('set-category-color', name, c) })
 }
 
-function change(event) {
-  const wanted = event.target.value
-  // Show the stored value until the parent accepts the change.
-  event.target.value = props.payment.category
-  emit('categorise', props.payment.id, wanted)
-}
 const drag = (event) => event.dataTransfer.setData('text/plain', props.payment.id)
 </script>
 
@@ -50,9 +46,10 @@ const drag = (event) => event.dataTransfer.setData('text/plain', props.payment.i
       </div>
     </button>
     <span v-if="payment.transferTo" class="badge plain moved">Your own money</span>
-    <select v-else :value="payment.category" :class="{ need: payment.category === UNSORTED }" :aria-label="`Category for ${payment.name}`" @change="change">
-      <option v-for="c in options" :key="c" :value="c">{{ c }}</option>
-    </select>
+    <CategorySelect
+      v-else :value="payment.category" :options="options" :color-of="colorOf"
+      :label="`Category for ${payment.name}`" @change="emit('categorise', payment.id, $event)"
+    />
     <span class="amt" :class="{ in: !payment.transferTo && payment.amount > 0 }">{{ signed(payment.amount) }}</span>
   </div>
 </template>

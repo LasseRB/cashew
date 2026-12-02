@@ -38,8 +38,11 @@ you type, stay in this browser, and are found by the search box. J and K step th
 list; Escape closes.
 
 Months: click the month in the header (`MonthPicker.vue`) to pick one month, or click a
-month and then another for a range; quick choices (this month, last 3, 6, 12 months, all)
-sit underneath. Over several months, Payments shows one running list with a marker where
+month and then another for a range; the arrows beside the year move between years, even
+in the middle of picking a range, and clicking the year picks all of it. Any month of the
+last 20 years up to this one can be picked (months with no payments fetched are faint;
+future months can't be picked). Quick choices sit underneath: the last 3, 6 and 12
+months, this year and last year, the last 2, 3 and 5 years, and everything fetched. Over several months, Payments shows one running list with a marker where
 each month starts (its number of payments and total). The column headings and the current
 month's marker stay at the top while you scroll. The arrows, and ⌘← and ⌘→ (Ctrl on Windows
 and Linux), move the month or the whole range one month back or on, except while typing in
@@ -52,11 +55,15 @@ Colours: right-click a category, an account (in the switcher) or a payment to co
 (a payment colours its category). "+ New colour" opens a colour wheel; colours you make
 are kept for reuse, and right-clicking one in the menu deletes it. On an account page the
 circle before its name does the same. Payment cards take their category's hue.
+A payment's category is picked with `CategorySelect.vue`, a select with a coloured dot per
+category (after ReUI's c-select-17), in the list and in the details panel. From the keyboard:
+Enter, Space or the arrows open it; arrows, Home/End and letters move; Enter picks.
 
-Statistics: the Payments | Statistics switch in the header. It shows the month's totals,
-where the money went, money in and out by month, the biggest changes, top places and
-each category against its usual month. The months picked in the header set the range (for one month: that
-month and the two before); the month-by-month cards, the averages and a range total use it (`statistics()` in `src/lib/finance.js`). While a
+Statistics: the Payments | Statistics switch in the header. It covers the months picked
+in the header (`statistics()` in `src/lib/finance.js`): totals, where the money went and
+top places add up the whole range; changes compare it with the same number of months just
+before (only when all of those have payments fetched). "In and out by month" and "Each
+category, month by month" show the range, or at least three months for context. While a
 month is still going, earlier months count only the same days. Cards can be dragged by their
 grip (or moved with the arrow keys) and snap into open space on a 12-column grid
 (`src/lib/layout.js`, `DashGrid.vue`). Drag a card's right edge (or Shift + left/right

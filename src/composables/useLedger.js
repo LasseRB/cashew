@@ -14,7 +14,13 @@ export function useLedger(data, storageKey) {
     data.transactions.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category })),
   )
 
-  const months = [...new Set([...data.transactions.map(finance.monthOf), data.asOf.slice(0, 7)])].sort()
+  // Every month of the last YEARS_BACK years (or since the first payment, if earlier)
+  // up to this month, so any past month can be picked; dataMonths have payments fetched.
+  const YEARS_BACK = 20
+  const thisMonth = data.asOf.slice(0, 7)
+  const dataMonths = [...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort()
+  const earliest = `${Number(thisMonth.slice(0, 4)) - YEARS_BACK}-01`
+  const months = finance.monthsBetween(dataMonths[0] && dataMonths[0] < earliest ? dataMonths[0] : earliest, thisMonth)
   const view = reactive({
     mode: 'payments', // or 'stats'
     account: 'all',
@@ -137,7 +143,7 @@ export function useLedger(data, storageKey) {
 
   const stats = computed(() =>
     finance.statistics(transactions.value, {
-      months, month: view.month, account: view.account, categories: choices.categories, from: isRange.value ? view.from : null, soFar: soFar.value,
+      months, from: view.from, to: view.month, account: view.account, categories: choices.categories, soFar: soFar.value,
     }),
   )
 
@@ -283,7 +289,7 @@ export function useLedger(data, storageKey) {
   }
 
   return {
-    asOf: data.asOf, view, months, accounts, account, accountName,
+    asOf: data.asOf, view, months, dataMonths, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
     comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,
     pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, filterType,

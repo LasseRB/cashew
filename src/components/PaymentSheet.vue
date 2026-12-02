@@ -1,10 +1,10 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { UNSORTED } from '../lib/finance.js'
 import { dayLabel, kr, signed } from '../lib/format.js'
 import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
+import CategorySelect from './CategorySelect.vue'
 
 // A side panel with one payment's details and your note on it. Opens from the
 // payment list; J and K (or the buttons) step to the next and previous payment.
@@ -13,6 +13,7 @@ const props = defineProps({
   account: { type: Object, default: null }, // the payment's account: name and number
   accountName: { type: Function, required: true }, // short label for other accounts
   options: { type: Array, default: () => [] }, // categories this payment can have
+  categoryColor: { type: Function, required: true }, // name -> colour, for the picker
   note: { type: String, default: '' },
   related: { type: Object, default: null }, // { count, total, others } with the same name
   hasPrev: Boolean,
@@ -65,17 +66,12 @@ function close() {
   flush()
   emit('close')
 }
-function change(event) {
-  const wanted = event.target.value
-  event.target.value = props.payment.category // shown again once the change is accepted
-  emit('categorise', props.payment.id, wanted)
-}
 function onKey(e) {
   if (e.key === 'Escape') {
     e.stopPropagation()
     return close()
   }
-  const typing = e.target.closest('textarea, input, select')
+  const typing = e.target.closest('textarea, input, select, .csel')
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'j' && props.hasNext) emit('step', 1)
   if (e.key === 'k' && props.hasPrev) emit('step', -1)
@@ -130,9 +126,10 @@ function trap(e) {
                 Moved {{ payment.amount < 0 ? 'to' : 'from' }} <AccountLabel :label="accountName(payment.transferTo)" />.
                 <small class="facts-hint">Your own money, so it is not counted as spending or income.</small>
               </template>
-              <select v-else :value="payment.category" :class="{ need: payment.category === UNSORTED }" aria-label="Category" @change="change">
-                <option v-for="c in options" :key="c" :value="c">{{ c }}</option>
-              </select>
+              <CategorySelect
+                v-else :value="payment.category" :options="options" :color-of="categoryColor" size="md"
+                label="Category" @change="emit('categorise', payment.id, $event)"
+              />
             </dd>
           </div>
           <div v-if="payment.bankText">

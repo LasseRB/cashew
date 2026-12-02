@@ -10,6 +10,7 @@ defineProps({
   month: { type: String, required: true }, // the last month shown
   from: { type: String, required: true }, // the first month shown
   months: { type: Array, required: true },
+  dataMonths: { type: Array, default: () => [] },
   sidebarOpen: Boolean,
   demo: Boolean,
   mode: { type: String, default: 'payments' },
@@ -45,7 +46,7 @@ onUnmounted(() => observer?.disconnect())
     <span v-if="demo" class="badge">Demo data, not your bank</span>
     <div class="months">
       <button :aria-label="from === month ? 'Previous month' : 'Move back a month'" :title="`${from === month ? 'Previous month' : 'Move back a month'} (${mod}←)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowLeft' : 'Control+ArrowLeft'" :disabled="from === months[0]" @click="$emit('step', -1)"><AppIcon name="left" /></button>
-      <MonthPicker :from="from" :to="month" :months="months" @set-range="(a, b) => $emit('set-range', a, b)" />
+      <MonthPicker :from="from" :to="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" />
       <button :aria-label="from === month ? 'Next month' : 'Move on a month'" :title="`${from === month ? 'Next month' : 'Move on a month'} (${mod}→)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowRight' : 'Control+ArrowRight'" :disabled="month === months.at(-1)" @click="$emit('step', 1)"><AppIcon name="right" /></button>
     </div>
   </header>

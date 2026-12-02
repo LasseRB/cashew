@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { colorVar } from '../lib/colors.js'
 import { UNSORTED, niceStep } from '../lib/finance.js'
-import { initials, kr, monthLabel, monthName as longMonth, rangeLabel, signed } from '../lib/format.js'
+import { initials, kr, monthLabel, monthName as longMonth, periodName, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
 import DashGrid from './DashGrid.vue'
 
@@ -33,8 +33,10 @@ const s = computed(() => props.stats)
 const spansYears = computed(() => s.value.months[0].slice(0, 4) !== s.value.months.at(-1).slice(0, 4))
 const monthName = (m) => (spansYears.value ? monthLabel(m) : longMonth(m))
 const asShort = (m) => `${longMonth(m).slice(0, 3)}${spansYears.value ? ` '${m.slice(2, 4)}` : ''}`
-const name = computed(() => monthName(props.month))
-const previousName = computed(() => (s.value.months.length > 1 ? monthName(s.value.months.at(-2)) : null))
+// The months added up ("November", "September to November") and the ones before them.
+const name = computed(() => periodName(props.from, props.month))
+const previousName = computed(() => (s.value.before ? periodName(s.value.before[0], s.value.before.at(-1)) : null))
+const latestName = computed(() => monthName(props.month)) // the last month, in the month-by-month cards
 
 const first = computed(() => s.value.months[0])
 // With many months, label every few so the names don't crowd.
@@ -90,20 +92,20 @@ function explain(c) {
 // Trend rows: most changed first, or biggest first.
 const order = ref('changed')
 const trends = computed(() => {
-  const rows = s.value.categories.filter((c) => c.vsAverage !== null)
+  const rows = s.value.trends.filter((c) => c.vsAverage !== null)
   return order.value === 'changed'
-    ? [...rows].sort((a, b) => Math.abs(b.vsAverage) - Math.abs(a.vsAverage) || b.value - a.value)
-    : rows
+    ? [...rows].sort((a, b) => Math.abs(b.vsAverage) - Math.abs(a.vsAverage) || b.latest - a.latest)
+    : [...rows].sort((a, b) => b.latest - a.latest)
 })
 const trendRow = (c) => {
   const max = Math.max(...c.values, 1)
-  const scale = Math.max(c.value, c.average) * 1.15 || 1
+  const scale = Math.max(c.latest, c.average) * 1.15 || 1
   const pct = Math.round(c.vsAverage * 100)
   return {
     heights: c.values.map((v) => `${Math.max(3, Math.round((v / max) * 30))}px`),
     tip: c.values.map((v, k) => `${monthName(s.value.months[k])} ${kr(v)}`).join(', '),
     avgW: `${(c.average / scale) * 100}%`,
-    nowW: `${(c.value / scale) * 100}%`,
+    nowW: `${(c.latest / scale) * 100}%`,
     pct,
     label: pct === 0 ? 'As usual' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`,
     stands: Math.abs(pct) >= 25,
@@ -115,7 +117,7 @@ const trendRow = (c) => {
   <div class="stats-view">
     <div class="sv-title">
       <div>
-        <small>{{ isAll ? 'All accounts' : account.name }} · month by month: {{ rangeLabel(first, month) }}</small>
+        <small>{{ isAll ? 'All accounts' : account.name }}{{ previousName ? ` · compared with ${previousName}` : '' }}</small>
         <h1>{{ soFar ? `${name} so far` : `${name} in numbers` }}</h1>
       </div>
       <small class="sv-hint">Drag a card by <AppIcon name="grip" /> to move it.<button v-if="layout" class="link" @click="$emit('update:layout', null)">Reset layout</button></small>
@@ -150,7 +152,7 @@ const trendRow = (c) => {
               <b>{{ kr(c.value) }}</b>
               <small :class="{ rise: c.change > 500 }">{{ changeText(c) }}</small>
             </button>
-            <div v-if="!s.categories.length" class="empty">No spending this month.</div>
+            <div v-if="!s.categories.length" class="empty">No spending in {{ name }}.</div>
           </div>
           <small class="ffoot">Bars use your category colours. Click a category to see its payments.</small>
         </section>
@@ -172,10 +174,6 @@ const trendRow = (c) => {
             </div>
             <div class="sv-axis"><span v-for="(m, k) in chart.bars" :key="m.month" :class="{ now: k === chart.bars.length - 1 }">{{ showLabel(k) ? asShort(m.month) : '' }}</span></div>
           </div>
-          <p v-if="s.months.length > 1" class="sv-span">
-            In these {{ s.months.length }} months: <b>{{ kr(s.span.moneyIn) }}</b> came in, <b>{{ kr(s.span.moneyOut) }}</b> spent,
-            <b :class="{ in: s.span.inMinusOut >= 0, short: s.span.inMinusOut < 0 }">{{ signed(s.span.inMinusOut) }}</b> left over.
-          </p>
           <small class="ffoot">{{ soFar ? 'Earlier months count the same days. ' : '' }}Moves between your own accounts are left out.</small>
         </section>
       </template>
@@ -205,7 +203,7 @@ const trendRow = (c) => {
               <span class="sv-place"><strong>{{ p.name }}</strong><small>{{ p.category }} · {{ p.count === 1 ? 'once' : `${p.count} times` }}</small></span>
               <b>{{ kr(p.value) }}</b>
             </li>
-            <li v-if="!s.places.length" class="empty">No spending this month.</li>
+            <li v-if="!s.places.length" class="empty">No spending in {{ name }}.</li>
           </ol>
         </section>
       </template>
@@ -223,21 +221,21 @@ const trendRow = (c) => {
             <template v-if="trends.length">
               <div class="sv-trow sv-thead">
                 <span>Category</span><span>{{ s.months.length > 4 ? `${asShort(first)} – ${asShort(month)}` : s.months.map(asShort).join(' · ') }}</span><span>Compared with its usual month</span>
-                <span>{{ name }}</span><span>vs {{ s.months.length }}-month average</span>
+                <span>{{ latestName }}</span><span>vs {{ s.months.length }}-month average</span>
               </div>
               <div v-for="c in trends" :key="c.name" class="sv-trow" :class="{ stands: trendRow(c).stands }" :style="paint(c.name).bar && paint(c.name).bar !== 'sorting' ? { '--tint': paint(c.name).bar } : null">
                 <span class="sv-name"><i class="dot" :class="{ sorting: paint(c.name).dot === 'sorting', none: !paint(c.name).dot }" :style="paint(c.name).dot !== 'sorting' && { background: paint(c.name).dot }"></i>{{ c.name }}</span>
-                <span class="sv-mini" :title="trendRow(c).tip">
+                <span class="sv-mini" :class="{ many: c.values.length > 24 }" :title="trendRow(c).tip">
                   <i v-for="(h, k) in trendRow(c).heights" :key="k" :class="{ now: k === c.values.length - 1, sorting: paint(c.name).bar === 'sorting' }" :style="{ height: h }"></i>
                 </span>
                 <span class="sv-vs"><i class="cur" :class="{ sorting: paint(c.name).bar === 'sorting' }" :style="{ width: trendRow(c).nowW }"></i><i class="avg" :style="{ left: trendRow(c).avgW }" :title="`Usual month: ${kr(c.average)}`"></i></span>
-                <b>{{ kr(c.value) }}</b>
+                <b>{{ kr(c.latest) }}</b>
                 <span><span class="sv-pill" :class="{ hot: trendRow(c).pct >= 25 }">{{ trendRow(c).label }}</span></span>
               </div>
             </template>
             <div v-else class="empty">Comparisons start once there is more than one month of payments.</div>
           </div>
-          <small v-if="trends.length" class="ffoot">Bar: {{ name }}{{ soFar ? ' so far' : '' }}. Dark tick: the category's usual month (its average). Hover the small bars for the amounts.</small>
+          <small v-if="trends.length" class="ffoot">Bar: {{ latestName }}{{ soFar ? ' so far' : '' }}. Dark tick: the category's usual month (its average). Hover the small bars for the amounts.</small>
         </section>
       </template>
     </DashGrid>

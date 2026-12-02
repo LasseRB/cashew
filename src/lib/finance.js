@@ -142,37 +142,57 @@ export function forecast(balance, items) {
   return { goingOut, comingIn, afterOut: balance - goingOut, afterBoth: balance - goingOut + comingIn }
 }
 
-// Everything the statistics view shows, for one month and account (or 'all'),
-// compared with the months from `from` up to it (by default the two before it). While `month` is still going (soFar
-// is its day), the earlier months count only the same days, so it stays fair.
+// Every month from `from` to `to`, both included ("2026-11", "2026-12", ...).
+export function monthsBetween(from, to) {
+  const list = []
+  for (let m = from; m <= to; m = addMonth(m)) list.push(m)
+  return list
+}
+
+// Everything the statistics view shows, for the months `from` to `to` (one or many)
+// and an account (or 'all'):
+// - totals, categories and places add up the whole range;
+// - changes compare it with the same number of months just before (when all of them
+//   have payments fetched);
+// - the month-by-month charts show the range, or at least 3 months for context.
+// While the last month is still going (soFar is its day), the months it is compared
+// with count only the same days of their last month, so it stays fair.
 // Moves between your own accounts are left out throughout.
-export function statistics(transactions, { months, month, account, categories, from = null, soFar = null, top = 5 }) {
-  const i = months.indexOf(month)
-  const start = from && months.indexOf(from) >= 0 && from <= month ? months.indexOf(from) : Math.max(0, i - 2)
-  const span = months.slice(start, i + 1)
-  const lists = span.map((m) => {
-    const list = select(transactions, m, account)
-    return soFar && m !== month ? upToDay(list, soFar) : list
-  })
-  const now = lists.at(-1)
+export function statistics(transactions, { months, from, to, account, categories, soFar = null, top = 5 }) {
+  const end = months.indexOf(to)
+  const start = Math.min(end, Math.max(0, months.indexOf(from ?? to)))
+  const period = months.slice(start, end + 1)
+  // Compared only when every one of those months is after the first payment fetched.
+  const firstData = transactions.reduce((min, t) => (monthOf(t) < min ? monthOf(t) : min), '9999-99')
+  const before = start - period.length >= 0 && months[start - period.length] >= firstData ? months.slice(start - period.length, start) : null
+  const chartMonths = months.slice(Math.max(0, Math.min(start, end - 2)), end + 1)
+
+  const monthList = (m) => select(transactions, m, account)
+  // Earlier months cut to the same days while the last month is still going.
+  const cut = (m) => (soFar && m !== to ? upToDay(monthList(m), soFar) : monthList(m))
+  const now = period.flatMap(monthList)
+  const previous = before ? [...before.slice(0, -1).flatMap(monthList), ...cut(before.at(-1))] : null
+  const perMonth = chartMonths.map(cut)
+
   const spending = (list) => list.filter((t) => !t.transferTo && t.amount < 0)
   const spentOn = (list, name) => -total(spending(list).filter((t) => t.category === name))
 
   const rows = [...categories, UNSORTED]
     .map((name) => {
-      const values = lists.map((list) => spentOn(list, name))
-      const value = values.at(-1)
-      const previous = values.length > 1 ? values.at(-2) : null
+      const value = spentOn(now, name)
+      const was = previous ? spentOn(previous, name) : null
+      const values = perMonth.map((list) => spentOn(list, name))
+      const latest = values.at(-1)
       const average = values.reduce((a, b) => a + b, 0) / values.length
       const biggest = spending(now).filter((t) => t.category === name).sort((a, b) => a.amount - b.amount)[0]
       return {
-        name, value, values, average, previous,
-        change: previous === null ? null : value - previous,
-        vsAverage: values.length > 1 && average ? value / average - 1 : null,
+        name, value, previous: was, values, latest, average,
+        change: was === null ? null : value - was,
+        vsAverage: values.length > 1 && average ? latest / average - 1 : null,
         biggest: biggest ? { name: biggest.name, value: -biggest.amount } : null,
       }
     })
-    .filter((row) => row.values.some((v) => v > 0))
+    .filter((row) => row.value > 0 || row.previous > 0 || row.values.some((v) => v > 0))
 
   const places = new Map()
   for (const t of spending(now)) {
@@ -184,17 +204,18 @@ export function statistics(transactions, { months, month, account, categories, f
 
   const summary = summarise(now)
   return {
-    months: span,
+    period, // the months added up
+    before, // the same number of months just before, or null
+    months: chartMonths, // the months in the month-by-month charts
     summary,
-    previousOut: lists.length > 1 ? summarise(lists.at(-2)).moneyOut : null,
+    previousOut: previous ? summarise(previous).moneyOut : null,
     kept: summary.moneyIn > 0 ? summary.inMinusOut / summary.moneyIn : null,
-    perMonth: span.map((m, k) => {
-      const { moneyIn, moneyOut } = summarise(lists[k])
+    perMonth: chartMonths.map((m, k) => {
+      const { moneyIn, moneyOut } = summarise(perMonth[k])
       return { month: m, moneyIn, moneyOut }
     }),
-    // All the months together (earlier ones cut to the same days while a month is going).
-    span: summarise(lists.flat()),
-    categories: [...rows].sort((a, b) => b.value - a.value),
+    categories: rows.filter((r) => r.value > 0 || r.previous > 0).sort((a, b) => b.value - a.value),
+    trends: rows.filter((r) => r.values.some((v) => v > 0)),
     changes: rows.filter((r) => r.change > 0 && r.name !== UNSORTED).sort((a, b) => b.change - a.change).slice(0, 3),
     places: [...places.values()].sort((a, b) => b.value - a.value).slice(0, top),
   }

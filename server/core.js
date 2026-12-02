@@ -6,12 +6,11 @@ import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tok
 import { accountKey, accountName, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
-const CACHE_VERSION = 4 // raise when the shape of the data changes, so old copies are fetched again
+const CACHE_VERSION = 5 // raise when the shape of the data changes, so old copies are fetched again
 const CONSENT_DAYS = 90
-// Months of history to fetch before the current one. Some banks only give the last
-// 90 days; then the app asks again for the short span (FALLBACK_MONTHS).
-const HISTORY_MONTHS = 12
-const FALLBACK_MONTHS = 3
+// Months of history to fetch before the current one, longest first. Some banks give
+// less (often only the last 90 days); then the app asks again for the next span.
+const HISTORY_MONTHS = [24, 12, 3]
 const PENDING_MINUTES = 30 // how long a bank login may take
 const MAX_FAILURES = 10 // wrong passwords before sign-in pauses
 const PAUSE_MINUTES = 15
@@ -48,15 +47,25 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
     return new Date(session.validUntil) <= new Date() ? { ...session, expired: true } : session
   }
 
+  // Tries each span in HISTORY_MONTHS until the bank accepts one.
+  async function fetchHistory(uid, psu) {
+    for (const [i, months] of HISTORY_MONTHS.entries()) {
+      try {
+        return await client.transactions(uid, historyStart(months), psu)
+      } catch (error) {
+        const next = HISTORY_MONTHS[i + 1]
+        if (!next) throw error
+        console.warn(`${months} months of history refused (${error.message}); fetching ${next} months instead.`)
+      }
+    }
+  }
+
   async function fetchData(session, psu) {
     const accounts = await Promise.all(
       session.accounts.map(async (a) => {
         const [balances, transactions] = await Promise.all([
           client.balances(a.uid, psu),
-          client.transactions(a.uid, historyStart(HISTORY_MONTHS), psu).catch((error) => {
-            console.warn(`Long history refused (${error.message}); fetching ${FALLBACK_MONTHS} months instead.`)
-            return client.transactions(a.uid, historyStart(FALLBACK_MONTHS), psu)
-          }),
+          fetchHistory(a.uid, psu),
         ])
         return { ...a, balances: balances.balances, transactions }
       }),

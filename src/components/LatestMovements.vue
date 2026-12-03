@@ -28,16 +28,11 @@ const localDay = (date) => isoDay(new Date(Date.UTC(date.getFullYear(), date.get
 const today = localDay(new Date())
 const visitDay = props.lastVisit ? localDay(new Date(props.lastVisit)) : null
 
-const sinceFor = (p) => (p === 'visit' ? visitDay : daysBefore(props.asOf, p === '7' ? 6 : 29))
-const result = (p) => latestMovements(props.transactions, { since: sinceFor(p), account: props.account.id })
-// Since your last visit when there was one and something happened since; otherwise a week.
-const period = ref(visitDay && result('visit').count ? 'visit' : '7')
-const periods = computed(() => [
-  ...(visitDay ? [['visit', 'Since your last visit']] : []),
-  ['7', 'Last 7 days'],
-  ['30', 'Last 30 days'],
-])
-const latest = computed(() => result(period.value))
+// Since your last login; on your first, the last 7 days.
+const sinceFor = (p) => (p === 'visit' && visitDay ? visitDay : daysBefore(props.asOf, p === '30' ? 29 : 6))
+const period = ref('visit')
+const periods = [['visit', 'Since last login'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]
+const latest = computed(() => latestMovements(props.transactions, { since: sinceFor(period.value), account: props.account.id }))
 watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.items.filter((i) => i.kind === 'payment').map((i) => i.payment.id))), { immediate: true })
 
 const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
@@ -49,7 +44,8 @@ function dayName(iso) {
 }
 const sinceText = computed(() => {
   const day = fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(latest.value.since))
-  if (period.value === 'visit') return `You were last here ${visitDay === today ? 'earlier today' : `on ${day}`}. This is what has happened since.`
+  if (period.value === 'visit' && !visitDay) return `This is your first login here, so this shows the last 7 days, from ${day}.`
+  if (period.value === 'visit') return `You last logged in ${visitDay === today ? 'earlier today' : `on ${day}`}. This is what has happened since.`
   return `From ${day} to the newest payment your bank has given us.`
 })
 const isAll = computed(() => props.account.id === 'all')
@@ -91,7 +87,7 @@ const partText = (line, part) =>
     </dl>
 
     <div v-if="!latest.days.length" class="panel latest-empty">
-      <strong>Nothing new {{ period === 'visit' ? 'since your last visit' : 'in this period' }}</strong>
+      <strong>Nothing new {{ period === 'visit' ? 'since your last login' : 'in this period' }}</strong>
       <p>Your bank hasn't booked any payments{{ isAll ? '' : ` on ${account.name}` }} since then.</p>
       <button v-if="period !== '30'" @click="period = period === 'visit' ? '7' : '30'">Show the {{ period === 'visit' ? 'last 7 days' : 'last 30 days' }}</button>
     </div>

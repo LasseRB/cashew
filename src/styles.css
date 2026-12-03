@@ -578,10 +578,12 @@ body.calc-open [data-calc-pay]:hover,body.calc-open [data-calc-acct]:hover{backg
 }
 
 /* Latest movements (the front page): totals, then a timeline of days */
+.latest{max-width:680px;margin:16px auto 32px}
 .latest-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
 .latest-head h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;margin:0 0 4px}
 .latest-head p{margin:0;color:var(--muted-fg);font-size:13px}
 .latest-sums dd.in{color:var(--ok-fg)}
+.latest-sums .todo{flex-basis:100%;border-left:0;border-top:1px solid var(--border);border-radius:0 0 7px 7px}
 .latest-empty{text-align:center;padding:28px 16px}
 .latest-empty p{margin:4px 0 14px;color:var(--muted-fg);font-size:13px}
 .timeline{list-style:none;margin:20px 0 0;padding:0 0 0 22px;position:relative}

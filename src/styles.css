@@ -635,7 +635,7 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .userlabel span{font-size:14px;font-weight:500}
 .userlabel small{font-size:12px;color:var(--muted-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usersep{height:1px;background:var(--border);margin:4px -4px}
-.useritem{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:5px;background:none;box-shadow:none;font-weight:400;font-size:14px;text-align:left}
+.useritem{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:5px;background:none;box-shadow:none;font-weight:400;font-size:14px;text-align:left}
 .useritem:hover,.useritem:focus-visible{background:var(--muted);outline:none}
 .useritem svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .useritem.danger{color:var(--c-red);background:none;border:0}

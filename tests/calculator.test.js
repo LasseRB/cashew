@@ -106,3 +106,12 @@ test('references are deleted whole, stepped over and never entered', () => {
   assert.equal(snapOutOfRef(t, a2 - 1), a2)
   assert.equal(snapOutOfRef(t, 1), 1)
 })
+
+test('workings: names become their numbers, beside the result', () => {
+  const find = (n) => ({ a: { value: 739 }, b: { value: -3783 } })[n] ?? null
+  const how = (text) => evaluate(text, find).results.map((r) => r?.how ?? null)
+  assert.deepEqual(how('@[a] + @[b]'), ['739 + (−3.783)'])
+  assert.deepEqual(how('goal = 10.000\ngoal / 6\n20% of goal\n-goal + 5k\n(goal - @[b]) * 2'), [null, '10.000 ÷ 6', '20% of 10.000', '−10.000 + 5k', '(10.000 − (−3.783)) × 2'])
+  // Nothing to swap, or it would only repeat the result.
+  assert.deepEqual(how('12 + 3\n@[a]\nsum'), [null, null, null])
+})

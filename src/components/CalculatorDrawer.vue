@@ -1,11 +1,13 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { appendToLine, evaluate, highlight, money, refKey, sampleSheet, searchRefs, snapOutOfRef } from '../lib/calculator.js'
+import { readCard } from '../lib/calcCard.js'
 import AppIcon from './AppIcon.vue'
 
 // A calculator that pulls up from the bottom, a little like Soulver: one calculation
 // per line, the result on the right. Type @ to add an account or payment (or click a
-// balance or amount on the page while it is open). The sheet is saved in this browser.
+// balance or amount on the page while it is open). Shift-click a card with a number, or
+// drag it here, to add it too. The sheet is saved in this browser.
 const props = defineProps({
   refs: { type: Object, required: true }, // from createRefs()
   storageKey: { type: String, required: true },
@@ -28,13 +30,35 @@ const save = (key, value) => {
 }
 const UI_KEY = 'lebank-calc-ui'
 const text = ref(load(props.storageKey) ?? sampleSheet(props.refs))
+
+// Numbers added from cards that are not a payment or an account ("Groceries, November
+// 2026"): kept with the sheet, so its lines still add up next time.
+const VALUES_KEY = `${props.storageKey}-values`
+const values = ref((() => {
+  try {
+    return JSON.parse(load(VALUES_KEY)) ?? {}
+  } catch {
+    return {}
+  }
+})())
+watch(values, (v) => save(VALUES_KEY, JSON.stringify(v)), { deep: true })
+const valueRef = (label, v) => ({ kind: v.kind, label, value: v.value, sub: 'From a card on the page' })
+const refs = computed(() => {
+  const extra = Object.entries(values.value).map(([label, v]) => valueRef(label, v))
+  const byKey = new Map(extra.map((r) => [r.label.toLowerCase(), r]))
+  return {
+    ...props.refs,
+    list: [...props.refs.list, ...extra],
+    find: (name) => props.refs.find(name) ?? byKey.get(name.trim().toLowerCase()) ?? null,
+  }
+})
 const height = ref(Number(load(UI_KEY)) || Math.round(innerHeight * 0.5))
 watch(text, (v) => save(props.storageKey, v))
 
 const input = ref(null)
 const drawer = ref(null)
-const result = computed(() => evaluate(text.value, props.refs.find))
-const mirror = computed(() => highlight(text.value, result.value.vars, props.refs.find))
+const result = computed(() => evaluate(text.value, refs.value.find))
+const mirror = computed(() => highlight(text.value, result.value.vars, refs.value.find))
 const last = computed(() => [...result.value.results].reverse().find((r) => r && r.v !== undefined))
 
 // The text box grows with its lines; the sheet around it scrolls.
@@ -123,9 +147,9 @@ const query = ref('')
 const active = ref(0)
 const pickerPos = ref({})
 let atStart = null // where the @ is, while picking by typing
-const options = computed(() => searchRefs(props.refs, query.value))
+const options = computed(() => searchRefs(refs.value, query.value))
 watch(options, () => (active.value = Math.min(active.value, Math.max(0, options.value.length - 1))))
-const groupOf = (r) => (r.kind === 'acct' ? 'Accounts' : 'Payments')
+const groupOf = (r) => (r.kind === 'acct' ? 'Accounts' : r.sub === 'From a card on the page' ? 'From the page' : 'Payments')
 const dotOf = (r) => `var(--calc-${r.kind})`
 
 function caretPoint() {
@@ -242,18 +266,79 @@ function clear() {
 // ---------- the page behind: click balances and amounts ----------
 let lastCaret = null
 const rememberCaret = () => (lastCaret = input.value?.selectionStart ?? null)
-function onPageClick(e) {
-  if (!open.value) return
-  const el = e.target.closest?.('[data-calc-pay], [data-calc-acct]')
-  if (!el || drawer.value.contains(el)) return
-  const label = el.dataset.calcPay ? props.refs.labelForPayment(el.dataset.calcPay) : props.refs.labelForAccount(el.dataset.calcAcct)
+// The name a card goes into the sum under (null if it can't be added).
+function labelFor(el) {
+  const card = readCard(el) ?? (el.dataset.calcPay ? { pay: el.dataset.calcPay } : el.dataset.calcAcct ? { acct: el.dataset.calcAcct } : null)
+  if (!card) return null
+  if (card.pay) return props.refs.labelForPayment(card.pay) ?? null
+  if (card.acct) return props.refs.labelForAccount(card.acct) ?? null
+  // A payment or account already called this keeps the name; this number gets " #2".
+  let label = card.label
+  for (let n = 2; props.refs.find(label); n++) label = `${card.label} #${n}`
+  values.value[label] = { value: card.value, kind: card.kind }
+  return label
+}
+async function add(el) {
+  const label = labelFor(el)
   if (!label) return
-  e.preventDefault()
-  e.stopPropagation() // don't also open the payment's details
-  const next = appendToLine(text.value, document.activeElement === input.value ? input.value.selectionStart : lastCaret, label)
+  const wasOpen = open.value
+  if (!wasOpen) {
+    open.value = true
+    await nextTick()
+  }
+  const caret = wasOpen && document.activeElement === input.value ? input.value.selectionStart : lastCaret
+  const next = appendToLine(text.value, caret, label)
   text.value = next.text
   placeCaret(next.caret)
   emit('toast', `Added ${label}`)
+}
+// Shift-click a card (anywhere), or click a balance or amount while the calculator is open.
+const cardAt = (e) => (e.shiftKey ? e.target.closest?.('[data-calc-card]:not([data-calc-noshift])') : null)
+function onPageClick(e) {
+  const el = cardAt(e) || (open.value && !e.shiftKey ? e.target.closest?.('[data-calc-pay], [data-calc-acct]') : null)
+  if (!el || drawer.value.contains(el)) return
+  e.preventDefault()
+  e.stopPropagation() // don't also open the payment's details
+  add(el)
+}
+// Shift would otherwise select text from the last click to this one.
+function onMouseDown(e) {
+  if (cardAt(e)) e.preventDefault()
+}
+
+// Drag a card onto the calculator. While you drag, a folded calculator peeks up.
+let dragged = null
+const dropping = ref(false)
+const dragActive = ref(false)
+function onDragStart(e) {
+  const el = e.target.closest?.('[data-calc-card]')
+  if (!el || drawer.value.contains(el)) return
+  dragged = el
+  e.dataTransfer.setData('application/x-cashew-calc', '1')
+  dragActive.value = true
+  document.body.classList.add('calc-drag')
+}
+function onDragEnd() {
+  dragged = null
+  dragActive.value = false
+  dropping.value = false
+  document.body.classList.remove('calc-drag')
+}
+function onDragOver(e) {
+  if (!dragged) return
+  e.preventDefault()
+  e.dataTransfer.dropEffect = 'copy'
+  dropping.value = true
+}
+function onDragLeave(e) {
+  if (!drawer.value.contains(e.relatedTarget)) dropping.value = false
+}
+function onDrop(e) {
+  if (!dragged) return
+  e.preventDefault() // not into the text as plain text
+  const el = dragged
+  onDragEnd()
+  add(el)
 }
 function onPointer(e) {
   if (pickerOpen.value && !picker.value?.contains(e.target) && e.target !== input.value) closePicker(false)
@@ -269,6 +354,9 @@ function onKey(e) {
 }
 onMounted(() => {
   document.addEventListener('click', onPageClick, true)
+  document.addEventListener('mousedown', onMouseDown, true)
+  document.addEventListener('dragstart', onDragStart)
+  document.addEventListener('dragend', onDragEnd)
   document.addEventListener('pointerdown', onPointer, true)
   document.addEventListener('keydown', onKey)
   setSpace()
@@ -276,6 +364,10 @@ onMounted(() => {
 })
 onUnmounted(() => {
   document.removeEventListener('click', onPageClick, true)
+  document.removeEventListener('mousedown', onMouseDown, true)
+  document.removeEventListener('dragstart', onDragStart)
+  document.removeEventListener('dragend', onDragEnd)
+  document.body.classList.remove('calc-drag')
   document.removeEventListener('pointerdown', onPointer, true)
   document.removeEventListener('keydown', onKey)
   document.documentElement.style.removeProperty('--calc-space')
@@ -286,13 +378,13 @@ defineExpose({ toggle, shortcut })
 
 <template>
   <section
-    v-bind="$attrs" id="calc" ref="drawer" class="calc" :class="{ folded: !open, dragging }" :style="{ '--calc-h': `${height}px` }"
-    aria-label="Calculator"
+    v-bind="$attrs" id="calc" ref="drawer" class="calc" :class="{ folded: !open, dragging, dropping }" :style="{ '--calc-h': `${height}px` }"
+    aria-label="Calculator" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop"
   >
     <div class="calc-grab" title="Drag to resize. Click to hide." @pointerdown="grabDown" @pointermove="grabMove" @pointerup="grabUp" @pointercancel="grabUp">
       <span class="calc-handle" aria-hidden="true"></span>
       <h2>Calculator</h2>
-      <span class="calc-peek" aria-live="polite"><template v-if="last">Last result <b>{{ money(last.v) }} kr</b></template></span>
+      <span class="calc-peek" aria-live="polite"><template v-if="dragActive">Drop here to add it</template><template v-else-if="last">Last result <b>{{ money(last.v) }} kr</b></template></span>
       <div class="calc-tools">
         <button type="button" title="Add an account or a payment (or type @)" @click="addButton">+ Account or payment</button>
         <button type="button" class="calc-wide" @click="clear">Clear</button>
@@ -315,6 +407,7 @@ defineExpose({ toggle, shortcut })
         <div class="calc-results" aria-label="Results">
           <div v-for="(r, i) in result.results" :key="i" class="calc-res">
             <template v-if="r">
+              <span v-if="r.how && !r.error" class="calc-how" :title="`${r.how} =`">{{ r.how }} =</span>
               <span v-if="r.error" class="err" :title="r.error">{{ shortError(r.error) }}</span>
               <span v-else-if="r.pct !== undefined" class="pct">{{ money(r.pct) }}%</span>
               <button v-else type="button" :class="{ neg: r.v < 0, sum: r.sum }" :title="`Copy ${money(r.v)}`" @click="copy(r.v)">{{ money(r.v) }}</button>
@@ -326,9 +419,10 @@ defineExpose({ toggle, shortcut })
         <span><code>@</code> account or payment</span>
         <span><code>sum</code> lines above, to the last empty line</span>
         <span><code>prev</code> line above</span>
+        <span>Grey: the line with its numbers filled in</span>
         <span><code>rent = 9200</code> name a number</span>
         <span><code>20% of</code> · <code>+ 10%</code> · <code>15% off</code></span>
-        <span>Text and <code>Label:</code> are ignored · click a result to copy it · click a balance or amount on the page to add it</span>
+        <span>Text and <code>Label:</code> are ignored · click a result to copy it · shift-click or drag a card with a number to add it</span>
       </div>
     </div>
   </section>

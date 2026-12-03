@@ -1,4 +1,5 @@
 <script setup>
+import { calcPayment, calcValue } from '../lib/calcCard.js'
 import { computed, reactive, ref } from 'vue'
 import { colorVar } from '../lib/colors.js'
 import { signed } from '../lib/format.js'
@@ -46,7 +47,7 @@ function why(g) {
       <AppIcon name="chevronDown" />
     </button>
     <div v-if="open" id="suggbody" class="panel grid-panel">
-      <div v-for="g in shown" :key="g.key" class="sugg-row">
+      <div v-for="g in shown" :key="g.key" class="sugg-row" v-bind="g.ids.length === 1 ? calcPayment(g.ids[0]) : calcValue(`${g.name} × ${g.ids.length}`, g.total, g.total > 0 ? 'in' : 'out')">
         <CategorySelect
           class="sugg-cat" :value="chosen(g)" :options="optionsFor(g)" :color-of="categoryColor"
           :label="`Category for ${g.name}`" @change="picked[g.key] = $event"

@@ -2,7 +2,8 @@
 // The front page: what has happened since your last visit, day by day on a timeline.
 // Moves between your own accounts on a day are gathered into one line.
 import { computed, ref, watch } from 'vue'
-import { dayName as nameOfDay, kr, localToday, signed } from '../lib/format.js'
+import { dayLabel, dayName as nameOfDay, kr, localToday, signed } from '../lib/format.js'
+import { calcPayment, calcValue } from '../lib/calcCard.js'
 import { daysBefore, isNewSince, latestMovements } from '../lib/movements.js'
 import { colorVar } from '../lib/colors.js'
 import { TRANSFERS, UNSORTED } from '../lib/finance.js'
@@ -65,6 +66,11 @@ function movedText(line) {
   if (line.side === 'out') return isAll.value ? `You moved ${kr(line.amount)} out of ${name}` : `You moved ${kr(line.amount)} to your other accounts`
   return `${kr(line.amount)} came in from ${name}`
 }
+// Names for these numbers in the calculator: "Came in since last login, 3 December".
+const calcName = (what) => {
+  const when = { visit: 'since last login', 7: 'last 7 days', 30: 'last 30 days' }[period.value]
+  return `${what} ${when}, ${dayLabel(today)}${isAll.value ? '' : `, ${props.account.name}`}`
+}
 const partText = (line, part) =>
   line.side === 'out' ? `${kr(part.amount)} to ${props.accountName(part.other)}` : null
 </script>
@@ -82,9 +88,9 @@ const partText = (line, part) =>
     </div>
 
     <dl class="stats latest-sums">
-      <div title="From outside your accounts"><dt>Came in</dt><dd class="in">{{ signed(latest.moneyIn) }}</dd></div>
-      <div title="Spending and bills"><dt>Went out</dt><dd>{{ signed(-latest.moneyOut) }}</dd></div>
-      <div title="Moving money between your own accounts is not income or spending"><dt>Between your accounts</dt><dd>{{ kr(latest.moved) }}</dd></div>
+      <div title="From outside your accounts" v-bind="calcValue(calcName('Came in'), latest.moneyIn, 'in')"><dt>Came in</dt><dd class="in">{{ signed(latest.moneyIn) }}</dd></div>
+      <div title="Spending and bills" v-bind="calcValue(calcName('Went out'), -latest.moneyOut, 'out')"><dt>Went out</dt><dd>{{ signed(-latest.moneyOut) }}</dd></div>
+      <div title="Moving money between your own accounts is not income or spending" v-bind="calcValue(calcName('Between your accounts'), latest.moved)"><dt>Between your accounts</dt><dd>{{ kr(latest.moved) }}</dd></div>
       <div v-if="unsorted" class="todo" title="Pick a category and payments with the same name follow">
         <dt>Need a category</dt>
         <dd><button class="link" @click="$emit('show-unsorted')">{{ plural(unsorted, 'payment', 'payments') }} · Show</button></dd>
@@ -112,7 +118,7 @@ const partText = (line, part) =>
           <template v-for="item in day.items" :key="item.kind === 'payment' ? item.payment.id : `${item.side}-${item.account}`">
             <button
               v-if="item.kind === 'payment'" type="button" class="lrow" :class="{ selected: openId === item.payment.id }"
-              :data-payment="item.payment.id" :aria-label="`Details for ${item.payment.name}`" @click="emit('open', item.payment.id)"
+              :data-payment="item.payment.id" v-bind="calcPayment(item.payment.id)" :aria-label="`Details for ${item.payment.name}`" @click="emit('open', item.payment.id)"
             >
               <AppAvatar :name="item.payment.name" :color="categoryColor(item.payment.category)" brand />
               <span class="lwhat">
@@ -125,7 +131,7 @@ const partText = (line, part) =>
               </span>
               <span class="amt" :class="{ in: item.payment.amount > 0 }">{{ signed(item.payment.amount) }}</span>
             </button>
-            <div v-else class="lrow moved" :title="TRANSFERS">
+            <div v-else class="lrow moved" :title="TRANSFERS" v-bind="calcValue(`${movedText(item)}, ${dayLabel(day.date)}`, item.amount)">
               <span class="ava moved" aria-hidden="true"><AppIcon name="moved" /></span>
               <span class="lwhat">
                 <strong>{{ movedText(item) }}</strong>

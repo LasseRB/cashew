@@ -5,6 +5,7 @@ import { UNSORTED, niceStep } from '../lib/finance.js'
 import { initials, kr, monthLabel, monthName as longMonth, periodName, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
 import DashGrid from './DashGrid.vue'
+import { calcPeriod, calcValue } from '../lib/calcCard.js'
 
 const props = defineProps({
   stats: { type: Object, required: true }, // from finance.statistics()
@@ -38,6 +39,8 @@ const name = computed(() => periodName(props.from, props.month))
 const previousName = computed(() => (s.value.before ? periodName(s.value.before[0], s.value.before.at(-1)) : null))
 const latestName = computed(() => monthName(props.month)) // the last month, in the month-by-month cards
 
+// Names for these numbers in the calculator: "You spent, November 2026".
+const calcName = (what, from = props.from, to = props.month) => `${what}, ${calcPeriod(from, to, props.account)}`
 const first = computed(() => s.value.months[0])
 // Label as many months as fit (about 44px each), counting back from the latest so it
 // always has its name and the gaps stay even.
@@ -143,9 +146,9 @@ const trendRow = (c) => {
         <section class="frame" aria-labelledby="sv-totals">
           <div class="fhead"><h2 id="sv-totals">Totals</h2></div>
           <div class="sv-tiles">
-            <div class="panel"><span>You spent</span><b>{{ kr(s.summary.moneyOut) }}</b><small>{{ spentLine }}</small></div>
-            <div class="panel"><span>Came in</span><b>{{ kr(s.summary.moneyIn) }}</b><small>Salary and other money from outside</small></div>
-            <div class="panel">
+            <div class="panel" v-bind="calcValue(calcName('You spent'), s.summary.moneyOut, 'out')"><span>You spent</span><b>{{ kr(s.summary.moneyOut) }}</b><small>{{ spentLine }}</small></div>
+            <div class="panel" v-bind="calcValue(calcName('Came in'), s.summary.moneyIn, 'in')"><span>Came in</span><b>{{ kr(s.summary.moneyIn) }}</b><small>Salary and other money from outside</small></div>
+            <div class="panel" v-bind="calcValue(calcName('Left over'), s.summary.inMinusOut)">
               <span>Left over</span><b :class="{ in: s.summary.inMinusOut >= 0, short: s.summary.inMinusOut < 0 }">{{ signed(s.summary.inMinusOut) }}</b>
               <small>{{ keptLine }}</small>
             </div>
@@ -158,7 +161,7 @@ const trendRow = (c) => {
           <div class="fhead"><h2 id="sv-where">Where it went</h2><small v-if="previousName">Change from {{ previousName }}</small></div>
           <div class="panel sv-list">
             <button
-              v-for="c in s.categories" :key="c.name" class="sv-cat" :class="{ quiet: !c.value }"
+              v-for="c in s.categories" :key="c.name" class="sv-cat" :class="{ quiet: !c.value }" v-bind="calcValue(calcName(c.name), c.value, 'out')"
               :title="`${c.name}: ${kr(c.value)}, ${share(c.value)}% of your spending. Click to see the payments.`"
               @click="$emit('show-category', c.name)"
             >
@@ -183,8 +186,8 @@ const trendRow = (c) => {
             <div ref="plot" class="sv-plot">
               <div v-for="l in chart.lines" :key="l.value" class="sv-grid" :style="{ bottom: l.at }"><small><span class="full">{{ kr(l.value).replace(' kr', '') }}</span><span class="short">{{ shortAmount(l.value) }}</span></small></div>
               <div v-for="(m, k) in chart.bars" :key="m.month" class="sv-month">
-                <i class="in-bar" :style="{ height: m.inH }" :title="`${monthName(m.month)}: ${kr(m.moneyIn)} came in`"></i>
-                <i class="out-bar" :class="{ now: k === chart.bars.length - 1 }" :style="{ height: m.outH }" :title="`${monthName(m.month)}: ${kr(m.moneyOut)} spent`"></i>
+                <i class="in-bar" v-bind="calcValue(calcName('Came in', m.month, m.month), m.moneyIn, 'in')" :style="{ height: m.inH }" :title="`${monthName(m.month)}: ${kr(m.moneyIn)} came in`"></i>
+                <i class="out-bar" v-bind="calcValue(calcName('Spent', m.month, m.month), m.moneyOut, 'out')" :class="{ now: k === chart.bars.length - 1 }" :style="{ height: m.outH }" :title="`${monthName(m.month)}: ${kr(m.moneyOut)} spent`"></i>
               </div>
             </div>
             <div class="sv-axis"><span v-for="(m, k) in chart.bars" :key="m.month" :class="{ now: k === chart.bars.length - 1 }">{{ showLabel(k) ? asShort(m.month) : '' }}</span></div>
@@ -197,7 +200,7 @@ const trendRow = (c) => {
         <section class="frame" aria-labelledby="sv-changes">
           <div class="fhead"><h2 id="sv-changes">Biggest changes</h2></div>
           <div class="panel sv-changes">
-            <div v-for="c in s.changes" :key="c.name">
+            <div v-for="c in s.changes" :key="c.name" v-bind="calcValue(calcName(`${c.name} change from ${previousName}`), c.change)">
               <div class="sv-change-head">
                 <strong><i class="dot" :class="{ none: !paint(c.name).dot }" :style="{ background: paint(c.name).dot }"></i>{{ c.name }}</strong>
                 <b>{{ signed(c.change) }}</b>
@@ -213,7 +216,7 @@ const trendRow = (c) => {
         <section class="frame" aria-labelledby="sv-places">
           <div class="fhead"><h2 id="sv-places">Where you paid the most</h2></div>
           <ol class="panel sv-places">
-            <li v-for="p in s.places" :key="p.name">
+            <li v-for="p in s.places" :key="p.name" v-bind="calcValue(calcName(p.name), p.value, 'out')">
               <span class="ava" :class="{ tint: paint(p.category).dot && p.category !== UNSORTED }" :style="paint(p.category).dot && p.category !== UNSORTED ? { '--tint': paint(p.category).dot } : null">{{ initials(p.name) }}</span>
               <span class="sv-place"><strong>{{ p.name }}</strong><small>{{ p.category }} · {{ p.count === 1 ? 'once' : `${p.count} times` }}</small></span>
               <b>{{ kr(p.value) }}</b>
@@ -238,7 +241,7 @@ const trendRow = (c) => {
                 <span>Category</span><span>{{ s.months.length > 4 ? `${asShort(first)} – ${asShort(month)}` : s.months.map(asShort).join(' · ') }}</span><span>Compared with its usual month</span>
                 <span>{{ latestName }}</span><span>vs {{ s.months.length }}-month average</span>
               </div>
-              <div v-for="c in trends" :key="c.name" class="sv-trow" :class="{ stands: trendRow(c).stands }" :style="paint(c.name).bar && paint(c.name).bar !== 'sorting' ? { '--tint': paint(c.name).bar } : null">
+              <div v-for="c in trends" :key="c.name" v-bind="calcValue(calcName(c.name, month, month), c.latest, 'out')" class="sv-trow" :class="{ stands: trendRow(c).stands }" :style="paint(c.name).bar && paint(c.name).bar !== 'sorting' ? { '--tint': paint(c.name).bar } : null">
                 <span class="sv-name"><i class="dot" :class="{ sorting: paint(c.name).dot === 'sorting', none: !paint(c.name).dot }" :style="paint(c.name).dot !== 'sorting' && { background: paint(c.name).dot }"></i>{{ c.name }}</span>
                 <span class="sv-mini" :class="{ many: c.values.length > 24 }" :title="trendRow(c).tip">
                   <i v-for="(h, k) in trendRow(c).heights" :key="k" :class="{ now: k === c.values.length - 1, sorting: paint(c.name).bar === 'sorting' }" :style="{ height: h }"></i>

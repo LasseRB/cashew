@@ -20,6 +20,7 @@ import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
 import { nextVisits } from './lib/movements.js'
+import { calcPeriod } from './lib/calcCard.js'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -78,13 +79,13 @@ const sidebarOpen = ref(false)
 const narrow = window.matchMedia('(max-width: 860px)')
 const closeSidebar = () => (sidebarOpen.value = false)
 // ⌘← / ⌘→ (Ctrl on Windows and Linux) step to the previous or next month,
-// except while you type in a field or a panel or menu is open.
+// except on the Latest page (it has no months) or while you type in a field or a panel or menu is open.
 const onKey = (e) => {
   if (e.key === 'Escape') return closeSidebar()
   const arrow = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
   if (!arrow || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
-  if (sheetOpen.value || colorMenu.state.open) return
+  if (view.mode === 'latest' || sheetOpen.value || colorMenu.state.open) return
   e.preventDefault() // also stops ⌘← going back a page in the browser
   ledger.stepMonth(arrow)
 }
@@ -186,11 +187,11 @@ function dismissSuggestion(g) {
   />
   <div class="shell">
     <CategorySidebar
-      :inert="sheetOpen"
+      :inert="sheetOpen || view.mode === 'latest'" :away="view.mode === 'latest'"
       :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categories"
       :direction="view.direction" :selected="view.categories"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
-      :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory" :show-for="ledger.showFor" @set-show="ledger.setShowFor"
+      :period="calcPeriod(view.from, view.month, account)" :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory" :show-for="ledger.showFor" @set-show="ledger.setShowFor"
       @remove="ledger.removeCategory"
       @select="selectCategory" @reorder="ledger.setCategoryOrder" @toggle-direction="ledger.toggleDirection"
       @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
@@ -223,7 +224,7 @@ function dismissSuggestion(g) {
         @apply="applySuggestions" @dismiss="dismissSuggestion" @open="openId = $event"
       />
       <PaymentList
-        :view="view" :groups="groups" :options-for="ledger.optionsFor" :account-name="accountName"
+        :view="view" :account="account" :groups="groups" :options-for="ledger.optionsFor" :account-name="accountName"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor"
         :note-for="ledger.noteFor" :open-id="openId" @open="openId = $event"
         @categorise="categorise" @filter-type="ledger.filterType" @set-categories="ledger.setCategoryFilter" :filter-options="categoryRows.map((r) => r.name)"

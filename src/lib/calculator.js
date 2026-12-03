@@ -140,7 +140,7 @@ function tokenize(src, ctx) {
       const ref = ctx.find(m[1])
       if (ref === 'several') throw new Error(`Several payments are called “${m[1].trim()}”: add the date`)
       if (!ref) throw new Error(`No account or payment called “${m[1].trim()}”`)
-      out.push({ t: 'num', v: ref.value })
+      out.push({ t: 'num', v: ref.value, sub: true })
       i += m[0].length
       continue
     }
@@ -148,10 +148,11 @@ function tokenize(src, ctx) {
       const s = m[0].replace(/[.,]+$/, '')
       const v = parseNumber(s)
       if (Number.isNaN(v)) throw new Error(`“${s}” is not a number I can read`)
-      out.push({ t: 'num', v })
+      out.push({ t: 'num', v, s })
       i += s.length
       if (/^k\b/i.test(src.slice(i))) {
         out.at(-1).v *= 1000 // 5k = 5000
+        out.at(-1).s += 'k'
         i += 1
       }
       continue
@@ -167,12 +168,12 @@ function tokenize(src, ctx) {
       if (w === 'x' && isValue()) out.push({ t: 'op', v: '*' })
       else if (w === 'of' || w === 'off') out.push({ t: w })
       else if (w === 'sum' || w === 'total') {
-        out.push({ t: 'num', v: ctx.sum() })
+        out.push({ t: 'num', v: ctx.sum(), sub: true })
         ctx.usedSum = true
       } else if (w === 'prev' || w === 'ans') {
         if (ctx.prev === null) throw new Error('There is no line above with a result')
-        out.push({ t: 'num', v: ctx.prev })
-      } else if (ctx.vars.has(w)) out.push({ t: 'num', v: ctx.vars.get(w) })
+        out.push({ t: 'num', v: ctx.prev, sub: true })
+      } else if (ctx.vars.has(w)) out.push({ t: 'num', v: ctx.vars.get(w), sub: true })
       // any other word is text, like in Soulver
       continue
     }
@@ -249,8 +250,31 @@ function parse(tokens) {
   return e
 }
 
+// The line with every name (accounts, payments, sum, prev, your own) swapped for its
+// number, like "739 + (−3.783)". Null when there is nothing to swap, or when it would
+// only repeat the result.
+export function workings(tokens) {
+  if (!tokens.some((t) => t.sub)) return null
+  if (tokens.length === 1) return null
+  let out = ''
+  tokens.forEach((t, k) => {
+    const prev = tokens[k - 1]
+    let s
+    if (t.t === 'num') {
+      s = t.sub ? money(t.v) : t.s
+      // A negative number after something else goes in brackets: 739 + (−3.783).
+      if (t.sub && t.v < 0 && prev && !(prev.t === 'op' && prev.v === '(')) s = `(${s})`
+    } else if (t.t === 'op') s = { '*': '×', '/': '÷', '-': '−' }[t.v] ?? t.v
+    else s = t.t // of, off
+    const tight = !prev || (prev.t === 'op' && prev.v === '(') || (t.t === 'op' && (t.v === ')' || t.v === '%'))
+      || (prev.t === 'op' && prev.v === '-' && (k === 1 || (tokens[k - 2].t === 'op' && tokens[k - 2].v !== ')' && tokens[k - 2].v !== '%')))
+    out += (tight ? '' : ' ') + s
+  })
+  return out
+}
+
 // One result per line: null for text and empty lines, { v, sum } for a number,
-// { pct } for a bare percentage, { error } when the line can't be worked out.
+// { pct } for a bare percentage, (both with `how`: the line in numbers, see workings), { error } when the line can't be worked out.
 // `find` looks up @[names] (see createRefs).
 export function evaluate(text, find = () => null) {
   const vars = new Map()
@@ -278,12 +302,13 @@ export function evaluate(text, find = () => null) {
         continue
       }
       const r = parse(tokens)
+      const how = workings(tokens)
       if (r.pct) {
-        results.push({ pct: r.v })
+        results.push({ pct: r.v, how })
         continue
       }
       if (!Number.isFinite(r.v)) throw new Error('That number is too big')
-      results.push({ v: r.v, sum: ctx.usedSum })
+      results.push({ v: r.v, sum: ctx.usedSum, how })
       if (!ctx.usedSum) block.push(r.v)
       prev = r.v
       if (name) vars.set(name, r.v)

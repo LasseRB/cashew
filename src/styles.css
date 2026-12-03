@@ -51,6 +51,10 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;gap:8px
 .shell{display:flex;align-items:flex-start}
 aside{position:sticky;top:var(--top,53px);height:calc(100vh - var(--top,53px));height:calc(100dvh - var(--top,53px));width:290px;flex:none;display:flex;flex-direction:column;background:var(--frame);border-right:1px solid var(--border)}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 14px 8px}
+/* On the Latest page the sidebar slides out to the left and the page takes its room. */
+@media(min-width:861px){aside{transition:margin-left .28s cubic-bezier(.22,1,.36,1),transform .28s cubic-bezier(.22,1,.36,1),visibility .28s}
+aside.away{margin-left:-291px;transform:translateX(-24px);visibility:hidden}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
 aside .tools{padding:0 14px 10px}aside .tools button{flex:1;height:28px;font-size:13px}
 .sfoot{padding:0 14px 12px;color:var(--muted-fg);font-size:12px}
 main{flex:1;min-width:0;padding:24px 24px 96px;container-type:inline-size}
@@ -497,13 +501,17 @@ button.danger:hover{background:color-mix(in oklch,var(--c-red) 88%,#000)}
 .csel-list li[data-active="true"]{background:var(--muted)}
 .csel-list .csel-check{position:absolute;right:8px;width:15px;height:15px}
 /* Calculator drawer: pulls up from the bottom edge; folded, only its bar shows. */
-:root{--calc-acct:oklch(.62 .17 255);--calc-in:oklch(.62 .15 160);--calc-out:oklch(.6 .02 260);--calc-bad:oklch(.58 .2 27);--calc-lh:30px}
-@media(prefers-color-scheme:dark){:root{--calc-acct:oklch(.72 .14 255);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}}
+:root{--calc-acct:oklch(.62 .17 255);--calc-num:oklch(.65 .13 75);--calc-in:oklch(.62 .15 160);--calc-out:oklch(.6 .02 260);--calc-bad:oklch(.58 .2 27);--calc-lh:30px}
+@media(prefers-color-scheme:dark){:root{--calc-acct:oklch(.72 .14 255);--calc-num:oklch(.76 .12 75);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}}
 main{padding-bottom:calc(var(--calc-space,0px) + 48px)}
 #toast{bottom:calc(var(--calc-space,0px) + 16px)}
 .calc{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--calc-h,50vh);max-height:calc(100dvh - 56px);display:flex;flex-direction:column;background:var(--pop);border-top:1px solid var(--border);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px -8px #0000002e;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
 .calc.folded{transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .26s cubic-bezier(.2,.7,.3,1),visibility 0s .26s}
 .calc.dragging{transition:none}
+/* Dragging a card: a folded calculator peeks up so you can drop it there. */
+body.calc-drag .calc.folded{visibility:visible;transform:translateY(calc(100% - 46px));transition:transform .2s cubic-bezier(.2,.7,.3,1)}
+.calc.dropping{border-top-color:var(--ring);box-shadow:0 0 0 2px var(--ring),0 -8px 30px -8px #0000002e}
+.calc.dropping .calc-grab{background:color-mix(in oklab,var(--calc-acct) 10%,var(--pop))}
 @media(prefers-reduced-motion:reduce){.calc{transition:none}}
 .calc-grab{position:relative;flex:none;display:flex;align-items:center;gap:10px;height:46px;padding:0 16px;cursor:ns-resize;touch-action:none;user-select:none;border-bottom:1px solid var(--border)}
 .calc-handle{position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:99px;background:var(--border)}
@@ -530,9 +538,11 @@ main{padding-bottom:calc(var(--calc-space,0px) + 48px)}
 .calc-mirror .ref.acct{--tint:color-mix(in oklab,var(--calc-acct) 16%,var(--pop))}
 .calc-mirror .ref.in{--tint:color-mix(in oklab,var(--calc-in) 18%,var(--pop))}
 .calc-mirror .ref.out{--tint:color-mix(in oklab,var(--calc-out) 18%,var(--pop))}
+.calc-mirror .ref.num{--tint:color-mix(in oklab,var(--calc-num) 18%,var(--pop))}
 .calc-mirror .ref.bad{--tint:color-mix(in oklab,var(--calc-bad) 16%,var(--pop))}
 .calc-results{min-width:0;min-height:100%;padding:8px 0 40px;background:var(--frame)}
 .calc-res{height:var(--calc-lh);display:flex;align-items:center;justify-content:flex-end;padding:0 16px 0 12px;font:500 14px var(--mono);white-space:nowrap}
+.calc-how{min-width:0;max-width:min(340px,32vw);overflow:hidden;text-overflow:ellipsis;margin-right:8px;color:var(--muted-fg);font:400 12px var(--mono)}
 .calc-res button{height:24px;padding:0 6px;margin-right:-6px;border:0;border-radius:5px;box-shadow:none;background:none;font:inherit}
 .calc-res button:hover{background:var(--muted)}
 .calc-res .neg{color:var(--calc-bad)}

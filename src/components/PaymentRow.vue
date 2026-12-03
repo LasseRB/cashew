@@ -8,6 +8,7 @@ import AppIcon from './AppIcon.vue'
 import CategorySelect from './CategorySelect.vue'
 import PayMethod from './PayMethod.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
+import { calcPayment } from '../lib/calcCard.js'
 
 const props = defineProps({
   payment: { type: Object, required: true },
@@ -34,11 +35,12 @@ function chooseColor(event) {
   openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor, onPick: (c) => emit('set-category-color', name, c) })
 }
 
-const drag = (event) => event.dataTransfer.setData('text/plain', props.payment.id)
+// Drag onto a category to sort it (not moves between your own accounts), or onto the calculator.
+const drag = (event) => !props.payment.transferTo && event.dataTransfer.setData('text/plain', props.payment.id)
 </script>
 
 <template>
-  <div class="tx" :class="{ tint: categoryColor, selected }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" :draggable="!payment.transferTo" @dragstart="drag" @contextmenu="chooseColor" @click="open">
+  <div class="tx" :class="{ tint: categoryColor, selected }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="chooseColor" @click="open">
     <button type="button" class="who" :data-payment="payment.id" :title="note || payment.name" :aria-label="`Details for ${payment.name}`" @click.stop="emit('open', payment.id)">
       <AppAvatar :name="payment.name" brand />
       <div>

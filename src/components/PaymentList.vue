@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { colorVar } from '../lib/colors.js'
 import { dayLabel, dayName, kr, localToday, monthLabel, signed } from '../lib/format.js'
 import { summarise } from '../lib/finance.js'
+import { calcPeriod, calcValue } from '../lib/calcCard.js'
 import AppIcon from './AppIcon.vue'
 import CategoryFilter from './CategoryFilter.vue'
 import PaymentRow from './PaymentRow.vue'
@@ -17,6 +18,7 @@ const props = defineProps({
   noteFor: { type: Function, required: true },
   openId: { type: String, default: null }, // the payment whose details are open
   filterOptions: { type: Array, default: () => [] }, // categories the filter offers
+  account: { type: Object, default: null }, // the account shown, for names in the calculator
 })
 defineEmits(['categorise', 'filter-type', 'set-categories', 'set-group', 'set-sort', 'search', 'set-category-color', 'open'])
 
@@ -29,6 +31,7 @@ const showDate = computed(() => props.view.group === 'cat' || ['big', 'small'].i
 const timeline = computed(() => props.view.group === 'date' && ['new', 'old'].includes(props.view.sort))
 const today = localToday()
 const daySums = (items) => summarise(items)
+const period = computed(() => calcPeriod(props.view.from, props.view.month, props.account))
 const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.view.sort === up ? 'sortUp' : 'switcher')
 </script>
 
@@ -58,7 +61,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
       </div>
       <div id="txs" :class="{ timeline }">
         <template v-for="group in groups" :key="group.key">
-          <div v-if="group.monthStart" class="monthmark">
+          <div v-if="group.monthStart" class="monthmark" v-bind="calcValue(`Payments shown, ${monthLabel(group.monthStart.month)}`, group.monthStart.sum)">
             <strong>{{ monthLabel(group.monthStart.month) }}</strong>
             <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }} · <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
           </div>
@@ -84,7 +87,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
             </div>
           </div>
           <template v-else>
-          <div class="group"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
+          <div class="group" v-bind="view.group === 'cat' ? calcValue(`${group.key}, ${period}`, group.sum) : {}"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
           <PaymentRow
             v-for="t in group.items" :key="t.id" :payment="t"
             :options="t.transferTo ? [] : optionsFor(t)" :account-name="accountName(t.account)" :show-date="showDate"

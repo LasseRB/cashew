@@ -4,6 +4,7 @@ import { lastDay } from '../lib/finance.js'
 import { colorName, colorVar } from '../lib/colors.js'
 import { useColorMenu } from '../composables/useColorMenu.js'
 import { kr, monthName, periodName, signed } from '../lib/format.js'
+import { calcAccount, calcPeriod, calcValue } from '../lib/calcCard.js'
 
 const props = defineProps({
   summary: { type: Object, required: true },
@@ -55,11 +56,12 @@ const comparison = computed(() => {
   return ` So far you have spent ${kr(diff)} ${moreOrLess} than ${when}.`
 })
 const net = computed(() => props.summary.inMinusOut)
+const calcName = (what) => `${what}, ${calcPeriod(props.from ?? props.month, props.month, props.account)}`
 const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.account.balance)}` : kr(props.account.balance)))
 </script>
 
 <template>
-  <div class="balance">
+  <div class="balance" v-bind="calcAccount(account.id)">
     <div class="blabel">
       <button v-if="!isAll" type="button" class="swatchbtn" :aria-label="`Colour for ${account.name}: ${colorName(color)}`" title="Rename or choose a colour (or right-click the account)" @click="chooseColor" @contextmenu="chooseColor">
         <i class="dot" :class="{ none: !color }" :style="{ background: colorVar(color) }"></i>
@@ -73,9 +75,9 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
     <p>{{ headline }}{{ comparison }}</p>
   </div>
   <dl v-if="showStats" class="stats" :aria-label="`${monthName(month)} in numbers`">
-    <div title="From outside your accounts"><dt>Money in</dt><dd class="in">{{ kr(summary.moneyIn) }}</dd></div>
-    <div title="Spending and bills"><dt>Money out</dt><dd>{{ kr(summary.moneyOut) }}</dd></div>
-    <div :title="net > 0 ? 'More came in than went out' : net < 0 ? 'More went out than came in' : 'These are even'">
+    <div title="From outside your accounts" v-bind="calcValue(calcName('Money in'), summary.moneyIn, 'in')"><dt>Money in</dt><dd class="in">{{ kr(summary.moneyIn) }}</dd></div>
+    <div title="Spending and bills" v-bind="calcValue(calcName('Money out'), summary.moneyOut, 'out')"><dt>Money out</dt><dd>{{ kr(summary.moneyOut) }}</dd></div>
+    <div v-bind="calcValue(calcName('In minus out'), net)" :title="net > 0 ? 'More came in than went out' : net < 0 ? 'More went out than came in' : 'These are even'">
       <dt>In minus out</dt><dd :class="{ in: net >= 0 }">{{ signed(net) }}</dd>
     </div>
     <div :title="isAll ? 'Moving money between your own accounts is not income or spending' : 'Not income or spending'">

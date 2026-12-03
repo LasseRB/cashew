@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { UNSORTED } from '../lib/finance.js'
 import { kr } from '../lib/format.js'
 import { colorVar } from '../lib/colors.js'
+import { calcValue } from '../lib/calcCard.js'
 import AppIcon from './AppIcon.vue'
 import DashGrid from './DashGrid.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
@@ -14,11 +15,13 @@ const props = defineProps({
   selected: { type: Array, default: () => [] }, // the categories the payment list is filtered to
   totalAmount: { type: Number, required: true },
   open: Boolean,
+  away: Boolean, // slid out of view (the Latest page doesn't use categories)
   addCategory: { type: Function, required: true },
   categoryColor: { type: Function, required: true },
   categoryUse: { type: Function, required: true }, // how many payments have a category
   renameCategory: { type: Function, required: true }, // (name, newName) -> error message or null
   showFor: { type: Function, required: true }, // name -> 'out' | 'in' | 'both'
+  period: { type: String, default: '' }, // the months and account shown, for names in the calculator
 })
 const emit = defineEmits(['set-show', 'remove', 'select', 'reorder', 'toggle-direction', 'drop-payment', 'close', 'set-color'])
 
@@ -56,14 +59,23 @@ function submit() {
     error.value = ''
   } else error.value = 'That category already exists.'
 }
+// Only payments can be dropped on a category (not a category dragged to the calculator).
+const isPayment = (event) => event.dataTransfer.types.includes('text/plain')
+function over(event, category) {
+  if (!isPayment(event)) return
+  event.preventDefault()
+  dropTarget.value = category
+}
 function drop(event, category) {
   dropTarget.value = null
+  if (!isPayment(event)) return
+  event.preventDefault()
   emit('drop-payment', event.dataTransfer.getData('text/plain'), category)
 }
 </script>
 
 <template>
-  <aside id="side" :class="{ open }" aria-labelledby="cattitle">
+  <aside id="side" :class="{ open, away }" aria-labelledby="cattitle">
     <div class="shead">
       <h2 id="cattitle">{{ direction === 'out' ? 'Where it went' : 'Where it came from' }}</h2>
       <button class="mobile sideclose" aria-label="Close categories" @click="$emit('close')"><AppIcon name="close" /></button>
@@ -77,10 +89,11 @@ function drop(event, category) {
       <div
         v-for="row in [byName[id]].filter(Boolean)" :key="row.name" class="cat"
         :class="{ income: direction === 'in', quiet: !row.value, sel: selected.includes(row.name), drop: dropTarget === row.name }"
-        @dragover.prevent="dropTarget = row.name"
+        @dragover="over($event, row.name)"
         @dragleave="dropTarget = null"
-        @drop.prevent="drop($event, row.name)"
+        @drop="drop($event, row.name)"
         @contextmenu="chooseColor($event, row.name)"
+        v-bind="calcValue(`${row.name}, ${period}`, row.value, direction, { shift: false })"
       >
         <button
           class="pick" :aria-pressed="selected.includes(row.name)" title="Click to show only this category; shift-click to add it to the filter"

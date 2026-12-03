@@ -38,7 +38,7 @@ onUnmounted(() => observer?.disconnect())
 
 <template>
   <header ref="header">
-    <button id="sidetoggle" class="mobile" aria-controls="side" :aria-expanded="sidebarOpen" aria-label="Show categories" @click="$emit('open-sidebar')">
+    <button v-if="mode !== 'latest'" id="sidetoggle" class="mobile" aria-controls="side" :aria-expanded="sidebarOpen" aria-label="Show categories" @click="$emit('open-sidebar')">
       <AppIcon name="sidebar" />
     </button>
     <strong>cashew</strong><span class="slash">/</span>

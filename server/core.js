@@ -21,9 +21,10 @@ const PAUSE_MINUTES = 15
 //   appUrl       where the app is, e.g. https://cashew-bank.netlify.app
 //   redirectUrl  where the bank sends you back; must be registered at Enable Banking
 //   password     sign-in password; null turns sign-in off (only for the local server)
-//   users        instead of password: [{ id, password }], one per person. Each has their
+//   users        instead of password: [{ id, password, email }], one per person. Each has their
 //                own bank connection and data. The first user's data keeps the old
 //                store keys ('session', 'cache', 'history'); others' are prefixed ('u2-session').
+//                `email` is optional: the app shows it, and its Gravatar picture, in the user menu.
 //   secret       signs the sign-in cookie (required with a password)
 //   timeZone     for "today" and the months fetched
 //   problem      a setup problem to report instead of working (e.g. a missing setting)
@@ -31,6 +32,8 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
   const secure = appUrl.startsWith('https://')
   const people = (users ?? (password ? [{ id: '1', password }] : [])).filter((u) => u.password)
   const authOn = people.length > 0
+  // Only ever sent to that person themself (or on the local server, with sign-in off).
+  const emailOf = (id) => (users ?? []).find((u) => u.id === id)?.email || null
   // Each user's own keys in the store.
   const keyFor = (user, name) => (user === '1' ? name : `u${user}-${name}`)
 
@@ -109,6 +112,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
         configured: true,
         auth,
         user,
+        email: emailOf(user),
         connected: Boolean(s && !s.expired),
         expired: Boolean(s?.expired),
         bank: s?.bank ?? null,

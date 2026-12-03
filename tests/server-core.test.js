@@ -139,13 +139,17 @@ test('with a password, nothing but status and sign-in works until you sign in', 
 })
 
 test('two people sign in with their own passwords and see only their own bank', async () => {
-  const users = [{ id: '1', password: 'first person password' }, { id: '2', password: 'second99' }]
+  const users = [{ id: '1', password: 'first person password', email: 'one@example.com' }, { id: '2', password: 'second99' }]
   const { call, client, store } = setup({ users, secret: 's'.repeat(40) })
   const signIn = async (password) => `cashew_session=${cookieOf(await call('POST', '/api/login', { body: JSON.stringify({ password }) }))}`
   const one = await signIn('first person password')
   const two = await signIn('second99')
   assert.equal(body(await call('GET', '/api/status', { cookie: one })).user, '1')
   assert.equal(body(await call('GET', '/api/status', { cookie: two })).user, '2')
+  // Each sees only their own email (the second has none set).
+  assert.equal(body(await call('GET', '/api/status', { cookie: one })).email, 'one@example.com')
+  assert.equal(body(await call('GET', '/api/status', { cookie: two })).email, null)
+  assert.equal(body(await call('GET', '/api/status')).email, undefined)
 
   // The second person connects their bank.
   await call('POST', '/api/connect', { cookie: two, body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })

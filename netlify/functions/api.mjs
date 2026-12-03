@@ -7,6 +7,8 @@
 //   APP_PASSWORD    the password for signing in to cashew (at least 12 characters)
 //   APP_PASSWORD_2  optional: a second person's password (at least 8 characters). They
 //                   connect their own bank and see only their own accounts.
+//   APP_EMAIL       optional: your email, shown in the user menu with its Gravatar picture
+//   APP_EMAIL_2     optional: the second person's email
 //   SESSION_SECRET  a long random string that signs the sign-in cookie
 import { getStore } from '@netlify/blobs'
 import { createApp } from '../../server/core.js'
@@ -44,8 +46,8 @@ function app(origin) {
     appUrl,
     redirectUrl: `${appUrl}/api/callback`, // register this at Enable Banking
     users: [
-      { id: '1', password: env('APP_PASSWORD') || 'unset' },
-      { id: '2', password: env('APP_PASSWORD_2') },
+      { id: '1', password: env('APP_PASSWORD') || 'unset', email: env('APP_EMAIL') },
+      { id: '2', password: env('APP_PASSWORD_2'), email: env('APP_EMAIL_2') },
     ],
     secret: env('SESSION_SECRET') || 'unset',
     problem,

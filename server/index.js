@@ -32,8 +32,8 @@ const handle = createApp({
   appUrl: 'http://localhost:5173',
   redirectUrl: `http://localhost:${PORT}/callback`, // registered at Enable Banking
   users: [
-    { id: '1', password: process.env.APP_PASSWORD || null },
-    { id: '2', password: process.env.APP_PASSWORD_2 || null },
+    { id: '1', password: process.env.APP_PASSWORD || null, email: process.env.APP_EMAIL || null },
+    { id: '2', password: process.env.APP_PASSWORD_2 || null, email: process.env.APP_EMAIL_2 || null },
   ],
   secret: process.env.SESSION_SECRET || null,
   problem: process.env.APP_PASSWORD && !process.env.SESSION_SECRET ? 'Set SESSION_SECRET too when you use APP_PASSWORD.' : null,

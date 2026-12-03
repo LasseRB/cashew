@@ -47,6 +47,16 @@ category, the bank's own text, other payments with the same name, and a note. No
 you type, stay in this browser, and are found by the search box. J and K step through the
 list; Escape closes.
 
+By day, in date order, Payments uses the same timeline as Latest: a dot and heading per day
+("Today", "Yesterday", "Wednesday 2 December") with its money in and out, and that day's
+payments in a card. By category, or sorted by size, it is a plain list.
+
+User menu: your picture in the top right corner (`UserMenu.vue`, after ReUI's
+c-dropdown-menu-15). It is your Gravatar picture when `APP_EMAIL` is set (the browser asks
+gravatar.com by the SHA-256 of the email), else its first letter, else an outline. The menu
+shows who is signed in and has Sign out (Leave the demo with demo data). Locally `APP_EMAIL`
+works too; with sign-in off there is nothing to sign out of.
+
 Months: click the month in the header (`MonthPicker.vue`) to pick one month, or click a
 month and then another for a range; the arrows beside the year move between years, even
 in the middle of picking a range, and clicking the year picks all of it. Any month from
@@ -196,6 +206,8 @@ Set these in Netlify → Site configuration → Environment variables (never in 
 | `EB_PRIVATE_KEY` | the whole `.pem` file (or `EB_PRIVATE_KEY_BASE64`: the file in base64) |
 | `APP_PASSWORD` | the password to sign in to cashew, at least 12 characters |
 | `APP_PASSWORD_2` | optional: a second person's password, at least 8 characters. They connect their own bank; each person sees only their own accounts, and their categories, notes and colours are kept apart |
+| `APP_EMAIL` | optional: your email. The user menu (top right) shows it with its [Gravatar](https://gravatar.com) picture; it is only sent to you once signed in |
+| `APP_EMAIL_2` | optional: the second person's email |
 | `SESSION_SECRET` | a random string of at least 32 characters (`openssl rand -hex 32`) |
 
 Without all four the function refuses to work and says what is missing. Then, at Enable

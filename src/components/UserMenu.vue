@@ -1,0 +1,114 @@
+<script setup>
+// Your picture in the top right corner (from Gravatar, by your email) with a menu:
+// who is signed in, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import AppIcon from './AppIcon.vue'
+
+const props = defineProps({
+  email: { type: String, default: null }, // set on the server (APP_EMAIL), else none
+  auth: { type: String, default: null }, // 'ok' signed in, 'off' sign-in is off (local)
+  demo: Boolean,
+})
+const emit = defineEmits(['sign-out', 'leave-demo'])
+
+// Gravatar looks a picture up by the SHA-256 of the email, trimmed and in lower case.
+// d=404: no picture set gives an error, and the letter (or the outline) shows instead.
+const picture = ref(null)
+const broken = ref(false)
+watch(
+  () => props.email,
+  async (email) => {
+    picture.value = null
+    broken.value = false
+    if (!email || !crypto.subtle) return
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()))
+    const hash = [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    picture.value = `https://gravatar.com/avatar/${hash}?s=96&d=404`
+  },
+  { immediate: true },
+)
+const letter = computed(() => props.email?.trim()[0]?.toUpperCase() ?? null)
+
+const title = computed(() => (props.demo ? 'Demo data' : props.auth === 'off' ? 'On this computer' : 'Signed in'))
+const subtitle = computed(() => {
+  if (props.demo) return 'Made up, not your bank'
+  if (props.email) return props.email
+  return props.auth === 'off' ? 'Sign-in is off here' : 'No email set'
+})
+
+const open = ref(false)
+const pos = ref({ top: 48, right: 16 })
+const trigger = ref(null)
+const popup = ref(null)
+const items = () => [...(popup.value?.querySelectorAll('[role="menuitem"]') ?? [])]
+
+async function setOpen(value) {
+  open.value = value
+  if (!value) return
+  const box = trigger.value.getBoundingClientRect()
+  pos.value = { top: box.bottom + 12, right: Math.max(8, window.innerWidth - box.right) }
+  await nextTick()
+  items()[0]?.focus()
+}
+function close(focusTrigger = true) {
+  open.value = false
+  if (focusTrigger) trigger.value?.focus()
+}
+function onMenuKey(e) {
+  const list = items()
+  const i = list.indexOf(document.activeElement)
+  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key]
+  if (to === undefined || !list.length) return
+  e.preventDefault()
+  list[(to + list.length) % list.length].focus()
+}
+function choose(event) {
+  close()
+  emit(event)
+}
+const onKey = (e) => e.key === 'Escape' && open.value && close()
+const onPointer = (e) => {
+  if (open.value && !popup.value?.contains(e.target) && !trigger.value.contains(e.target)) close(false)
+}
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  document.addEventListener('pointerdown', onPointer)
+})
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKey)
+  document.removeEventListener('pointerdown', onPointer)
+})
+</script>
+
+<template>
+  <div class="usermenu">
+    <button
+      ref="trigger" type="button" class="usertrigger" aria-haspopup="menu" :aria-expanded="open"
+      :aria-label="`Account menu (${subtitle})`" :title="subtitle" @click="setOpen(!open)"
+    >
+      <span class="useravatar">
+        <img v-if="picture && !broken" :src="picture" alt="" referrerpolicy="no-referrer" @error="broken = true" />
+        <span v-else-if="letter">{{ letter }}</span>
+        <AppIcon v-else name="user" />
+      </span>
+    </button>
+    <div
+      v-if="open" ref="popup" class="userpop" role="menu" aria-label="Account"
+      :style="{ top: `${pos.top}px`, right: `${pos.right}px` }" @keydown="onMenuKey"
+    >
+      <div class="userlabel">
+        <span>{{ title }}</span>
+        <small>{{ subtitle }}</small>
+      </div>
+      <template v-if="auth === 'ok' || demo">
+        <div class="usersep" role="separator"></div>
+        <button v-if="demo" type="button" role="menuitem" class="useritem" @click="choose('leave-demo')">
+          <AppIcon name="logout" />Leave the demo
+        </button>
+        <button v-else type="button" role="menuitem" class="useritem danger" @click="choose('sign-out')">
+          <AppIcon name="logout" />Sign out
+        </button>
+      </template>
+    </div>
+  </div>
+</template>

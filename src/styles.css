@@ -591,10 +591,20 @@ body.calc-open [data-calc-pay]:hover,body.calc-open [data-calc-acct]:hover{backg
 .tl-day{position:relative;margin-bottom:18px}
 .tl-dot{position:absolute;left:-22px;top:5px;width:11px;height:11px;border-radius:99px;background:var(--bg);border:2px solid var(--ring)}
 .tl-dot.in{background:var(--ok);border-color:var(--ok)}
-.tl-day:first-child .tl-dot:not(.in){background:var(--fg);border-color:var(--fg)}
-.tl-day h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:600;margin:0 0 8px}
-.tl-day h2 small{font-weight:400;font-size:12px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+.timeline>.tl-day:first-child .tl-dot:not(.in),#txs.timeline>.tl-day:first-of-type .tl-dot:not(.in){background:var(--fg);border-color:var(--fg)}
+.tl-day :is(h2,h3){display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:600;margin:0 0 8px}
+.tl-day :is(h2,h3) small{font-weight:400;font-size:12px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
 .panel.tl-items{padding:0;overflow:hidden}
+/* The same timeline in Payments, when grouped by day in date order */
+#txs.timeline{position:relative;padding:16px 12px 2px 34px}
+#txs.timeline::before{content:"";position:absolute;left:17px;top:24px;bottom:24px;width:1px;background:var(--border)}
+#txs.timeline .tl-day .tl-dot{left:-22px}
+#txs.timeline .tl-items{border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:var(--xs);overflow:hidden}
+#txs.timeline .tl-items>.tx:last-child{border-bottom:0}
+#txs.timeline .monthmark{margin:0 -12px 16px -34px}
+#txs.timeline .monthmark:not(:first-child){margin-top:4px}
+#txs.timeline>.tl-day:last-child{margin-bottom:14px}
+#txs.timeline .empty{margin-left:-22px}
 .lrow{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;padding:8px 14px;border:0;border-radius:0;border-top:1px solid var(--border);background:none;box-shadow:none;text-align:left;font-weight:400}
 .lrow:first-child{border-top:0}
 button.lrow:hover,.lrow.selected{background:var(--muted)}
@@ -611,3 +621,24 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .ava.moved{background:var(--muted);color:var(--muted-fg)}
 .ava.moved svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @container (max-width:560px){.lrow{padding:8px 10px;gap:10px}.lwhat strong{white-space:normal}}
+
+/* User menu, top right (after ReUI's c-dropdown-menu-15) */
+.usermenu{margin-left:auto;display:flex}
+.months~.usermenu{margin-left:0}
+.usertrigger{width:32px;height:32px;padding:0;border:0;box-shadow:none;background:none;border-radius:99px;display:grid;place-items:center}
+.usertrigger:hover .useravatar,.usertrigger[aria-expanded="true"] .useravatar{box-shadow:0 0 0 3px var(--muted)}
+.useravatar{width:26px;height:26px;border-radius:99px;overflow:hidden;display:grid;place-items:center;background:var(--muted);border:1px solid var(--border);color:var(--muted-fg);font-size:12px;font-weight:600;transition:box-shadow .15s}
+.useravatar img{width:100%;height:100%;object-fit:cover;display:block}
+.useravatar svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.userpop{position:fixed;z-index:6;width:224px;max-width:calc(100vw - 16px);background:var(--pop);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f}
+.userlabel{display:flex;flex-direction:column;padding:6px 8px;min-width:0}
+.userlabel span{font-size:14px;font-weight:500}
+.userlabel small{font-size:12px;color:var(--muted-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usersep{height:1px;background:var(--border);margin:4px -4px}
+.useritem{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:5px;background:none;box-shadow:none;font-weight:400;font-size:14px;text-align:left}
+.useritem:hover,.useritem:focus-visible{background:var(--muted);outline:none}
+.useritem svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.useritem.danger{color:var(--c-red)}
+.useritem.danger svg{opacity:1}
+.useritem.danger:hover,.useritem.danger:focus-visible{background:color-mix(in oklab,var(--c-red) 10%,transparent)}
+@media(max-width:860px){header{padding-right:56px}.usermenu{position:absolute;top:10px;right:14px}}

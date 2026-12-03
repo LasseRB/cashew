@@ -58,7 +58,7 @@ onMounted(load)
     v-else
     :key="`${state.source}-${state.user}-${state.fetchedAt}`"
     :data="state.data" :source="state.source" :bank="state.bank"
-    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user"
+    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user" :email="state.email"
     @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect" @sign-out="signOut"
   />
 </template>

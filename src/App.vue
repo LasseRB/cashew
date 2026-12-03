@@ -1,15 +1,24 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watchEffect } from 'vue'
-import AccountSettings from './components/AccountSettings.vue'
 import ConnectBank from './components/ConnectBank.vue'
 import SignIn from './components/SignIn.vue'
 import LedgerApp from './LedgerApp.vue'
+import SettingsSheet from './components/SettingsSheet.vue'
 import { auth } from './auth/index.js'
 import * as source from './data/source.js'
 
 // Decides what to show: loading, sign-in, the "connect your bank" screen, or your accounts.
 const state = ref({ status: 'loading' })
 const settingsOpen = ref(false)
+const settingsTab = ref('account') // which tab the settings open on
+function openSettings(tab) {
+  settingsTab.value = tab
+  settingsOpen.value = true
+}
+function refresh() {
+  settingsOpen.value = false
+  load({ refresh: true })
+}
 
 let stopWatching = null
 let watching = null
@@ -52,6 +61,7 @@ async function signOut() {
 async function disconnect() {
   const name = state.value.bank?.name ?? 'your bank'
   if (!confirm(`Disconnect from ${name}? cashew stops reading your accounts until you connect again.`)) return
+  settingsOpen.value = false
   try {
     await source.disconnect()
   } catch (error) {
@@ -85,7 +95,11 @@ onUnmounted(() => stopWatching?.())
     :key="`${state.source}-${state.user}-${state.fetchedAt}`"
     :data="state.data" :source="state.source" :bank="state.bank"
     :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user" :profile="state.profile"
-    @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect" @sign-out="signOut" @settings="settingsOpen = true"
+    @connect="showBank" @sign-out="signOut" @settings="openSettings"
   />
-  <AccountSettings :open="settingsOpen && state.auth === 'ok'" :profile="state.profile" @close="settingsOpen = false" @updated="setProfile" />
+  <SettingsSheet
+    :open="settingsOpen && state.status === 'ready' && state.source !== 'demo'" :tab="settingsTab" :account="state.auth === 'ok'"
+    :profile="state.profile" :bank="state.bank" :fetched-at="state.fetchedAt" :currencies="state.currencies"
+    @close="settingsOpen = false" @updated="setProfile" @refresh="refresh" @disconnect="disconnect"
+  />
 </template>

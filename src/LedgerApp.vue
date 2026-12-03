@@ -3,7 +3,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
-import BankStatus from './components/BankStatus.vue'
 import CalculatorDrawer from './components/CalculatorDrawer.vue'
 import MonthNav from './components/MonthNav.vue'
 import CategorySidebar from './components/CategorySidebar.vue'
@@ -34,7 +33,13 @@ const props = defineProps({
   user: { type: String, default: '1' }, // who is signed in; each has their own choices
   profile: { type: Object, default: null }, // { email, name, pictureUrl } from the sign-in service
 })
-defineEmits(['refresh', 'connect', 'disconnect', 'sign-out', 'settings'])
+defineEmits(['connect', 'sign-out', 'settings'])
+
+const updated = computed(() =>
+  props.fetchedAt
+    ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(props.fetchedAt))
+    : '',
+)
 
 // Storage keys keep the old name (lebank) so saved choices survive the rename. Each
 // signed-in person has their own (the first keeps the original key).
@@ -185,7 +190,7 @@ function dismissSuggestion(g) {
   <AppHeader
     :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
-    :auth="auth" :profile="profile" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')" @settings="$emit('settings')"
+    :auth="auth" :profile="profile" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')" @settings="$emit('settings', $event)"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">
@@ -238,10 +243,12 @@ function dismissSuggestion(g) {
       </motion.div>
       </AnimatePresence>
       </MotionConfig>
-      <BankStatus
-        :source="source" :bank="bank" :fetched-at="fetchedAt" :currencies="currencies" :auth="auth"
-        @refresh="$emit('refresh')" @connect="$emit('connect')" @disconnect="$emit('disconnect')" @sign-out="$emit('sign-out')"
-      />
+      <footer class="appfoot">
+        <span v-if="source === 'demo'">Made-up demo data, not your bank. <button type="button" class="link" @click="$emit('connect')">Connect your bank</button></span>
+        <span v-else-if="updated">From {{ bank?.name ?? 'your bank' }}, updated {{ updated }}</span>
+        <a href="/privacy.html">Privacy policy</a>
+        <a href="/terms.html">Terms of service</a>
+      </footer>
     </main>
   </div>
   <div v-if="sidebarOpen" id="scrim" @click="closeSidebar"></div>

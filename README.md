@@ -65,10 +65,11 @@ User menu: your picture in the top right corner (`UserMenu.vue`, after ReUI's
 c-dropdown-menu-15). It is the picture from your sign-in account if it has one, else your
 Gravatar picture (the browser asks gravatar.com by the SHA-256 of your email), else the first
 letter of your name or email, else an outline. The menu shows your name and email, and has
-Your account and Sign out (Leave the demo with demo data). Locally sign-in is off, so there is
-nothing to sign out of.
+Your account, Bank connection and Sign out (Leave the demo with demo data). Locally sign-in is off,
+so the menu only has Bank connection.
 
-Your account (`AccountSettings.vue`, a side panel): change your first and last name (kept apart,
+Settings (`SettingsSheet.vue`, a side panel with two tabs). Bank connection: which bank, when it
+last updated, Get new payments and Disconnect. Your account: change your first and last name (kept apart,
 as we can't tell which part of a name is which; Latest greets you by your first name), email (it changes once
 you open the link sent to the new address) and password. These are kept by the sign-in
 service, not by cashew.

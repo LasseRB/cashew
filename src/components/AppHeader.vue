@@ -61,7 +61,7 @@ onUnmounted(() => observer?.disconnect())
     </nav>
     <div class="hside hright">
       <MonthNav v-if="mode !== 'latest'" class="headmonths" :from="from" :month="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" @step="$emit('step', $event)" />
-      <UserMenu :profile="profile" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" @settings="$emit('settings')" />
+      <UserMenu :profile="profile" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" @settings="$emit('settings', $event)" />
     </div>
   </header>
 </template>

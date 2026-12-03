@@ -1,15 +1,33 @@
 <script setup>
-// Your account: name, email and password, kept by the sign-in service (src/auth/).
-// A side panel like the payment details; opens from the user menu.
-import { nextTick, ref, watch } from 'vue'
+// Settings: a side panel like the payment details; opens from the user menu on one of two tabs.
+// "Your account": name, email and password, kept by the sign-in service (src/auth/).
+// "Bank connection": where the payments come from, getting new ones, and disconnecting.
+import { computed, nextTick, ref, watch } from 'vue'
 import { auth } from '../auth/index.js'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   open: Boolean,
+  tab: { type: String, default: 'account' }, // 'account' or 'bank'
+  account: Boolean, // signed in, so there is an account to change
   profile: { type: Object, default: null }, // { email, name, pictureUrl }
+  bank: { type: Object, default: null },
+  fetchedAt: { type: String, default: null },
+  currencies: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['close', 'updated'])
+const emit = defineEmits(['close', 'updated', 'refresh', 'disconnect'])
+
+const shown = ref('account')
+const tabs = computed(() => [
+  ...(props.account ? [{ id: 'account', label: 'Your account' }] : []),
+  { id: 'bank', label: 'Bank connection' },
+])
+const updated = computed(() =>
+  props.fetchedAt
+    ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(props.fetchedAt))
+    : 'not yet',
+)
+const otherCurrency = computed(() => props.currencies.filter((c) => c !== 'DKK'))
 
 const MIN_PASSWORD = 8
 const panel = ref(null)
@@ -26,6 +44,7 @@ watch(
   () => props.open,
   async (open) => {
     if (!open) return
+    shown.value = props.account ? props.tab : 'bank'
     // Names saved before first and last were kept apart start in "First name" to fix up.
     const p = props.profile
     firstName.value = p?.firstName ?? (p?.lastName ? '' : p?.name ?? '')
@@ -100,12 +119,45 @@ function onKey(e) {
     <div v-if="open" ref="panel" class="sheet settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" @keydown="onKey">
       <header class="sheet-head">
         <div class="sheet-titles">
-          <h2 id="settings-title">Your account</h2>
-          <p>Kept by the sign-in service, not your bank.</p>
+          <h2 id="settings-title">Settings</h2>
+          <p v-if="shown === 'account'">Kept by the sign-in service, not your bank.</p>
+          <p v-else>Where cashew gets your payments from.</p>
         </div>
-        <button ref="closeButton" type="button" class="sheet-close" aria-label="Close your account" @click="emit('close')"><AppIcon name="close" /></button>
+        <button ref="closeButton" type="button" class="sheet-close" aria-label="Close settings" @click="emit('close')"><AppIcon name="close" /></button>
       </header>
-      <div class="sheet-body">
+      <div v-if="tabs.length > 1" class="settings-tabs">
+        <div class="tabs" role="tablist" aria-label="Settings">
+          <button
+            v-for="t in tabs" :id="`settings-tab-${t.id}`" :key="t.id" type="button" role="tab"
+            :class="{ on: shown === t.id }" :aria-selected="shown === t.id" aria-controls="settings-panel" @click="shown = t.id"
+          >{{ t.label }}</button>
+        </div>
+      </div>
+      <div id="settings-panel" class="sheet-body" :role="tabs.length > 1 ? 'tabpanel' : null" :aria-labelledby="tabs.length > 1 ? `settings-tab-${shown}` : null">
+        <template v-if="shown === 'bank'">
+          <section class="settings-form" aria-labelledby="bank-name">
+            <span id="bank-name" class="settings-label">{{ bank?.name ?? 'Your bank' }}</span>
+            <p class="settings-hint">Last updated {{ updated }}. cashew can only read your payments; it cannot move money.</p>
+            <p v-if="otherCurrency.length" class="settings-hint">
+              Your bank reports {{ otherCurrency.join(' and ') }}, but amounts are shown as kr.
+            </p>
+          </section>
+          <section class="settings-form">
+            <span class="settings-label">Get new payments</span>
+            <p class="settings-hint">Asks your bank for anything new since the last update.</p>
+            <div class="settings-row end">
+              <button type="button" @click="emit('refresh')">Get new payments</button>
+            </div>
+          </section>
+          <section class="settings-form">
+            <span class="settings-label">Disconnect</span>
+            <p class="settings-hint">cashew stops reading your accounts until you connect again. Your categories and notes stay.</p>
+            <div class="settings-row end">
+              <button type="button" class="danger" @click="emit('disconnect')">Disconnect</button>
+            </div>
+          </section>
+        </template>
+        <template v-else>
         <form class="settings-form" @submit.prevent="saveName">
           <span class="settings-label">Name</span>
           <p class="settings-hint">We greet you by your first name. Your whole name shows in the menu in the top right corner.</p>
@@ -147,6 +199,7 @@ function onKey(e) {
           </div>
           <p v-if="message.form === 'password'" :class="message.error ? 'signin-error' : 'settings-ok'" :role="message.error ? 'alert' : 'status'">{{ message.text }}</p>
         </form>
+        </template>
       </div>
     </div>
   </Transition>

@@ -60,7 +60,12 @@ aside.away{margin-left:-291px;transform:translateX(-24px);visibility:hidden}}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
 aside .tools{padding:0 14px 10px}aside .tools button{flex:1;height:28px;font-size:13px}
 .sfoot{padding:0 14px 12px;color:var(--muted-fg);font-size:12px}
-main{flex:1;min-width:0;padding:24px 24px 96px;container-type:inline-size}
+main{flex:1;min-width:0;padding:24px 24px 96px;container-type:inline-size;display:flex;flex-direction:column;min-height:calc(100vh - var(--top,53px));min-height:calc(100dvh - var(--top,53px))}
+main>.page{width:100%}
+/* The small print: plain text at the bottom of the page, however short the page is */
+.appfoot{margin-top:auto;padding-top:32px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--muted-fg);font-size:12px;text-align:center}
+.appfoot a,.appfoot .link{color:inherit;font-size:inherit;font-weight:inherit;text-underline-offset:3px}
+.appfoot .link{margin-left:4px;color:var(--fg)}
 .mobile,header .mobile{display:none}
 h1{font-size:22px;letter-spacing:-.02em;margin:0 0 2px;line-height:1.3;font-weight:600}
 h2{font-size:14px;margin:0;font-weight:600}
@@ -190,8 +195,6 @@ button.primary:hover{background:color-mix(in oklch,var(--primary) 88%,var(--bg))
 button.link{height:auto;padding:0;border:0;box-shadow:none;background:none;text-decoration:underline;text-underline-offset:3px}
 button.link:hover{background:none}
 .connect .demo{margin-top:24px;color:var(--muted-fg)}
-.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;color:var(--muted-fg)}
-.status p{margin:0;flex:1;min-width:220px}
 @container (max-width:540px){.uptoggle{flex-wrap:wrap;row-gap:2px}.uptoggle h2{flex:1}.upline{order:3;flex-basis:100%}}
 
 /* Needs-a-category cell in the numbers row */
@@ -348,7 +351,6 @@ i.sorting{background:repeating-linear-gradient(135deg,var(--warn) 0 4px,color-mi
 .signin-error{margin:0;color:var(--warn-fg);font-size:13px}
 .legal{display:block;color:var(--muted-fg);font-size:12px}
 .legal a{color:inherit;text-underline-offset:3px}
-.status .legal{flex-basis:100%}
 
 /* Numbers use JetBrains Mono (served with the app), except inside titles: headings
    such as the big balance and card titles keep Inter. Add new number spots here. */
@@ -503,12 +505,13 @@ button.danger:hover{background:color-mix(in oklch,var(--c-red) 88%,#000)}
 .csel-list li{position:relative;display:flex;align-items:center;gap:8px;min-height:32px;padding:6px 32px 6px 8px;border-radius:5px;font-size:13px;cursor:default;user-select:none}
 .csel-list li[data-active="true"]{background:var(--muted)}
 .csel-list .csel-check{position:absolute;right:8px;width:15px;height:15px}
-/* Calculator drawer: pulls up from the bottom edge; folded, only its bar shows. */
+/* Calculator drawer: pulls up from the bottom edge across the whole width (room for long sums);
+   folded, only its bar shows. */
 :root{--calc-acct:oklch(.62 .17 255);--calc-num:oklch(.65 .13 75);--calc-in:oklch(.62 .15 160);--calc-out:oklch(.6 .02 260);--calc-bad:oklch(.58 .2 27);--calc-lh:30px}
 @media(prefers-color-scheme:dark){:root{--calc-acct:oklch(.72 .14 255);--calc-num:oklch(.76 .12 75);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}}
 main{padding-bottom:calc(var(--calc-space,0px) + 48px)}
 #toast{bottom:calc(var(--calc-space,0px) + 16px)}
-.calc{position:fixed;right:16px;bottom:16px;z-index:5;width:min(620px,calc(100vw - 32px));height:var(--calc-h,50vh);max-height:calc(100dvh - 88px);display:flex;flex-direction:column;overflow:hidden;background:var(--pop);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 30px -8px #0000003d;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
+.calc{position:fixed;left:16px;right:16px;bottom:16px;z-index:5;height:var(--calc-h,50vh);max-height:calc(100dvh - 88px);display:flex;flex-direction:column;overflow:hidden;background:var(--pop);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 30px -8px #0000003d;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
 .calc.folded{transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .26s cubic-bezier(.2,.7,.3,1),visibility 0s .26s}
 .calc.dragging{transition:none}
 /* Dragging a card: a folded calculator peeks up so you can drop it there. */
@@ -573,7 +576,7 @@ body.calc-open [data-calc-pay]:hover,body.calc-open [data-calc-acct]:hover{backg
 .calctoggle kbd{line-height:18px}
 body.calc-open .calctoggle,body.calc-drag .calctoggle{visibility:hidden}
 @media(max-width:860px){.calctoggle span,.calctoggle kbd{display:none}.calctoggle{width:44px;height:44px;padding:0}}
-@media(max-width:560px){.calc{right:0;bottom:0;width:100%;border-width:1px 0 0;border-radius:14px 14px 0 0}}
+@media(max-width:560px){.calc{left:8px;right:8px;bottom:8px}}
 @media(max-width:560px){.calc-sheet{grid-template-columns:minmax(0,1fr) minmax(92px,max-content)}.calc-editor textarea,.calc-mirror,.calc-res{font-size:13px}.calc-peek{display:none}.calc-wide{display:none}.calc-grab{padding:0 12px}}
 
 /* Sorting suggestions (SortSuggestions.vue) */
@@ -663,7 +666,8 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .page.roomy{max-width:1240px;margin-inline:auto}
 @container (min-width:900px){.page.roomy{padding-inline:24px}}
 
-/* Sign-in extras and Your account (AccountSettings.vue) */
+/* Sign-in extras and Settings (SettingsSheet.vue) */
+.settings-tabs{padding:12px 18px 0}
 .signin-form label small{font-weight:400;color:var(--muted-fg)}
 .signin-hint,.signin-who{margin:-2px 0 0;color:var(--muted-fg);font-size:12px}
 .signin-who{margin:0;font-size:13px}

@@ -2,7 +2,6 @@
 // Netlify Function (netlify/functions/api.mjs). It takes a plain request and
 // returns a plain response, so it can run anywhere and be tested without a network.
 import { randomBytes } from 'node:crypto'
-import { clearCookie, makeToken, passwordMatches, readCookie, sessionCookie, tokenUser } from './auth.js'
 import { accountKey, accountName, keepHistory, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
@@ -12,30 +11,50 @@ const CONSENT_DAYS = 90
 // less (often only the last 90 days); then the app asks again for the next span.
 const HISTORY_MONTHS = [24, 12, 3]
 const PENDING_MINUTES = 30 // how long a bank login may take
-const MAX_FAILURES = 10 // wrong passwords before sign-in pauses
-const PAUSE_MINUTES = 15
 
 // options:
 //   client       Enable Banking client (server/enablebanking.js), or null when no key is set
 //   store        { get, set, del } (server/stores.js)
 //   appUrl       where the app is, e.g. https://cashew-bank.netlify.app
 //   redirectUrl  where the bank sends you back; must be registered at Enable Banking
-//   password     sign-in password; null turns sign-in off (only for the local server)
-//   users        instead of password: [{ id, password, email }], one per person. Each has their
-//                own bank connection and data. The first user's data keeps the old
-//                store keys ('session', 'cache', 'history'); others' are prefixed ('u2-session').
-//                `email` is optional: the app shows it, and its Gravatar picture, in the user menu.
-//   secret       signs the sign-in cookie (required with a password)
+//   auth         who is signed in: an auth adapter (server/auth/index.js), e.g.
+//                netlifyIdentity() on Netlify or noSignIn() on the local server
+//   legacyAccounts  optional { email: '1' | '2' }: links the people from before sign-in
+//                moved to `auth` to the data they already have, on their first sign-in
 //   timeZone     for "today" and the months fetched
 //   problem      a setup problem to report instead of working (e.g. a missing setting)
-export function createApp({ client, store, appUrl, redirectUrl, password = null, users = null, secret = null, timeZone = 'Europe/Copenhagen', problem = null }) {
-  const secure = appUrl.startsWith('https://')
-  const people = (users ?? (password ? [{ id: '1', password }] : [])).filter((u) => u.password)
-  const authOn = people.length > 0
-  // Only ever sent to that person themself (or on the local server, with sign-in off).
-  const emailOf = (id) => (users ?? []).find((u) => u.id === id)?.email || null
-  // Each user's own keys in the store.
-  const keyFor = (user, name) => (user === '1' ? name : `u${user}-${name}`)
+//
+// Each person's bank connection and data live under an account id. The first account,
+// '1', keeps the old store keys ('session', 'cache', 'history'); others are prefixed
+// ('u2-session'). The app keeps its saved choices per account id too.
+export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null }) {
+  if (!auth) throw new Error('createApp needs an auth adapter (server/auth/).')
+  const keyFor = (account, name) => (account === '1' ? name : `u${account}-${name}`)
+  const legacy = Object.fromEntries(
+    Object.entries(legacyAccounts).filter(([email, id]) => email && id).map(([email, id]) => [email.trim().toLowerCase(), String(id)]),
+  )
+
+  // The account a signed-in person's data is kept under. Without sign-in that is '1'.
+  // Someone whose email matches a legacy account takes it over once (and keeps it,
+  // even if their email changes later); everyone else gets their own sign-in id.
+  async function accountOf(person) {
+    if (!auth.signIn) return '1'
+    const link = await store.get(`account-${person.id}`)
+    if (link?.account) return link.account
+    const old = person.email && legacy[person.email.toLowerCase()]
+    if (old && !(await store.get(`account-owner-${old}`))) {
+      await store.set(`account-owner-${old}`, { person: person.id, linked: new Date().toISOString() })
+      await store.set(`account-${person.id}`, { account: old })
+      return old
+    }
+    return person.id
+  }
+  // The signed-in person and their account, or null.
+  async function identify(req) {
+    const person = await auth.userOf(req)
+    return person ? { ...person, account: await accountOf(person) } : null
+  }
+  const profileOf = (who) => (who ? { email: who.email, name: who.name, pictureUrl: who.pictureUrl } : null)
 
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date()) // YYYY-MM-DD
   function historyStart(months) {
@@ -96,48 +115,32 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       throw fail(400, 'That request was not valid.')
     }
   }
-  // Who is asking: the user in their sign-in cookie (always the first when sign-in is off).
-  const userOf = (req) => (authOn ? tokenUser(readCookie(req.headers.cookie), secret) : '1')
-  const signedIn = (req) => userOf(req) !== null
+  // Every route below runs with req.who: the signed-in person and their account (see handle).
+  const userOf = (req) => req.who?.account ?? null
 
   const routes = {
+    // auth: 'ok' signed in, 'required' not signed in, 'off' no sign-in here (local).
+    // provider: which sign-in service the app should use (src/auth/).
     'GET /api/status': async (req) => {
-      if (problem) return { configured: false, connected: false, problem }
-      const auth = authOn ? (signedIn(req) ? 'ok' : 'required') : 'off'
-      if (auth === 'required') return { configured: Boolean(client), connected: false, auth }
-      if (!client) return { configured: false, connected: false, auth }
+      const base = { provider: auth.name }
+      if (problem) return { ...base, configured: false, connected: false, problem }
+      const state = !auth.signIn ? 'off' : req.who ? 'ok' : 'required'
+      if (state === 'required') return { ...base, configured: Boolean(client), connected: false, auth: state }
+      if (!client) return { ...base, configured: false, connected: false, auth: state, profile: profileOf(req.who) }
       const user = userOf(req)
       const s = await currentSession(user)
       return {
+        ...base,
         configured: true,
-        auth,
+        auth: state,
         user,
-        email: emailOf(user),
+        profile: profileOf(req.who), // only ever sent to that person themself
         connected: Boolean(s && !s.expired),
         expired: Boolean(s?.expired),
         bank: s?.bank ?? null,
         validUntil: s?.validUntil ?? null,
       }
     },
-
-    'POST /api/login': async (req) => {
-      if (!authOn) return json(200, { ok: true })
-      const failures = (await store.get('login-failures')) ?? { count: 0, until: 0 }
-      if (failures.until > Date.now()) {
-        throw fail(429, `Too many wrong passwords. Try again in ${Math.ceil((failures.until - Date.now()) / 60000)} minutes.`)
-      }
-      const { password: given } = parse(req.body)
-      const person = people.find((p) => passwordMatches(given, p.password))
-      if (!person) {
-        const count = failures.count + 1
-        await store.set('login-failures', { count: count >= MAX_FAILURES ? 0 : count, until: count >= MAX_FAILURES ? Date.now() + PAUSE_MINUTES * 60000 : 0 })
-        throw fail(401, 'That password is not right.')
-      }
-      await store.del('login-failures')
-      return json(200, { ok: true }, { 'Set-Cookie': sessionCookie(makeToken(secret, Date.now(), person.id), secure) })
-    },
-
-    'POST /api/logout': async () => json(200, { ok: true }, { 'Set-Cookie': clearCookie(secure) }),
 
     'GET /api/banks': async (req) => {
       const country = (req.query.get('country') || 'DK').toUpperCase().slice(0, 2)
@@ -223,7 +226,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
   }
   routes['GET /callback'] = routes['GET /api/callback'] // the address registered for local use
 
-  const open = new Set(['GET /api/status', 'POST /api/login', 'POST /api/logout'])
+  const open = new Set(['GET /api/status'])
 
   // req: { method, path, query: URLSearchParams, headers: { lower-case name: value }, body: string, ip }
   return async function handle(req) {
@@ -238,7 +241,15 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       }
     }
     if (problem && name !== 'GET /api/status') return json(503, { error: problem })
-    if (!open.has(name) && !signedIn(req)) {
+    if (!problem) {
+      try {
+        req = { ...req, who: await identify(req) }
+      } catch (error) {
+        console.error('Could not check who is signed in:', error.message)
+        return json(502, { error: 'Could not check your sign-in. Try again in a moment.' })
+      }
+    }
+    if (!open.has(name) && !req.who) {
       if (name.endsWith('/callback')) return redirect(backToApp({ connect_error: 'Please sign in, then connect your bank again.' }))
       return json(401, { error: 'Please sign in.', login: true })
     }
@@ -247,7 +258,7 @@ export function createApp({ client, store, appUrl, redirectUrl, password = null,
       const result = await route(req)
       return result && typeof result.status === 'number' && 'body' in result ? result : json(200, result)
     } catch (error) {
-      const status = error.status && error.status < 500 && error.status !== 401 ? error.status : error.status === 401 && name === 'POST /api/login' ? 401 : 502
+      const status = error.status && error.status < 500 && error.status !== 401 ? error.status : 502
       if (status >= 500) console.error(`${name}:`, error.message, error.detail ?? '')
       return json(status, { error: error.message })
     }

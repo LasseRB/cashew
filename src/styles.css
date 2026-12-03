@@ -638,7 +638,7 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .useritem{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:5px;background:none;box-shadow:none;font-weight:400;font-size:14px;text-align:left}
 .useritem:hover,.useritem:focus-visible{background:var(--muted);outline:none}
 .useritem svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
-.useritem.danger{color:var(--c-red)}
+.useritem.danger{color:var(--c-red);background:none;border:0}
 .useritem.danger svg{opacity:1}
 .useritem.danger:hover,.useritem.danger:focus-visible{background:color-mix(in oklab,var(--c-red) 10%,transparent)}
 @media(max-width:860px){header{padding-right:56px}.usermenu{position:absolute;top:10px;right:14px}}
@@ -646,3 +646,20 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 /* Pages: Payments and Statistics get some room at the sides (Latest is a narrow column) */
 .page.roomy{max-width:1240px;margin-inline:auto}
 @container (min-width:900px){.page.roomy{padding-inline:24px}}
+
+/* Sign-in extras and Your account (AccountSettings.vue) */
+.signin-form label small{font-weight:400;color:var(--muted-fg)}
+.signin-hint,.signin-who{margin:-2px 0 0;color:var(--muted-fg);font-size:12px}
+.signin-who{margin:0;font-size:13px}
+.signin-links{display:flex;justify-content:flex-start;margin-top:4px;font-size:13px}
+.signin-links .link{color:var(--muted-fg)}
+.signin-sent{max-width:380px;margin:0 0 12px;padding:12px 14px;font-size:13px}
+.settings .sheet-body{gap:24px}
+.settings-form{display:grid;gap:6px}
+.settings-form label{font-weight:600}
+.settings-hint{margin:-4px 0 2px;color:var(--muted-fg);font-size:13px}
+.settings-hint a{color:inherit;text-underline-offset:3px}
+.settings-row{display:flex;gap:8px}
+.settings-row input{flex:1;min-width:0;height:36px}
+.settings-row button{height:36px;flex:none}
+.settings-ok{margin:0;color:var(--muted-fg);font-size:13px}

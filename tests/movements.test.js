@@ -49,7 +49,7 @@ test('daysBefore crosses months', () => {
 
 test('a new visit compares with the payments seen at the last one', () => {
   const first = nextVisits(null, new Date('2026-12-01T08:00:00Z'), ['a', 'b'])
-  assert.deepEqual(first, { previous: null, latest: '2026-12-01T08:00:00.000Z', seen: ['a', 'b'], before: null })
+  assert.deepEqual(first, { previous: null, started: '2026-12-01T08:00:00.000Z', seen: ['a', 'b'], before: null })
   assert.equal(isNewSince(first, null), null) // first visit: nothing to compare with
 
   const later = nextVisits(first, new Date('2026-12-03T09:00:00Z'), ['a', 'b', 'c'])
@@ -62,14 +62,14 @@ test('a new visit compares with the payments seen at the last one', () => {
 })
 
 test('a reload within the hour is the same visit', () => {
-  const visit = nextVisits({ previous: '2026-12-01T08:00:00Z', latest: '2026-12-03T09:00:00Z', seen: ['a', 'b'], before: ['a'] }, new Date('2026-12-03T09:20:00Z'), ['a', 'b', 'c'])
+  const visit = nextVisits({ previous: '2026-12-01T08:00:00Z', started: '2026-12-03T09:00:00Z', seen: ['a', 'b'], before: ['a'] }, new Date('2026-12-03T09:20:00Z'), ['a', 'b', 'c'])
   assert.equal(visit.previous, '2026-12-01T08:00:00Z')
   assert.deepEqual(visit.before, ['a']) // b is still new this visit
   assert.deepEqual(visit.seen, ['a', 'b', 'c'])
 })
 
 test('logged in earlier today and nothing new: nothing shows', () => {
-  const visit = nextVisits({ previous: null, latest: '2026-12-03T08:00:00Z', seen: ['salary', 'rent'], before: null }, new Date('2026-12-03T14:00:00Z'), ['salary', 'rent'])
+  const visit = nextVisits({ previous: null, started: '2026-12-03T08:00:00Z', seen: ['salary', 'rent'], before: null }, new Date('2026-12-03T14:00:00Z'), ['salary', 'rent'])
   const r = latestMovements([t('salary', '2026-12-03', 'day', 100), t('rent', '2026-12-03', 'bill', -50)], { only: isNewSince(visit, '2026-12-03') })
   assert.equal(r.count, 0)
   assert.deepEqual(r.days, [])
@@ -90,4 +90,21 @@ test('timeline day names', async () => {
   assert.equal(dayName('2026-12-02', '2026-12-03'), 'Yesterday')
   assert.equal(dayName('2026-11-25', '2026-12-03'), 'Wednesday 25 November')
   assert.equal(localToday(new Date(2026, 0, 5, 23, 30)), '2026-01-05')
+})
+
+test('opening the app often still makes new visits: the hour counts from the start', () => {
+  let v = nextVisits(null, new Date('2026-12-03T08:00:00Z'), ['a'])
+  v = nextVisits(v, new Date('2026-12-03T08:40:00Z'), ['a']) // same visit
+  assert.equal(v.started, '2026-12-03T08:00:00.000Z')
+  v = nextVisits(v, new Date('2026-12-03T09:20:00Z'), ['a']) // 40 minutes later, but 80 after the start
+  assert.equal(v.previous, '2026-12-03T08:00:00.000Z')
+  assert.deepEqual(v.before, ['a'])
+  assert.equal(latestMovements([t('a', '2026-12-03', 'day', -5)], { only: isNewSince(v, '2026-12-03') }).count, 0)
+})
+
+test('visits saved by older versions (sliding `latest`) carry on', () => {
+  const v = nextVisits({ previous: null, latest: '2026-12-03T08:00:00Z' }, new Date('2026-12-03T12:00:00Z'), ['a'])
+  assert.equal(v.previous, '2026-12-03T08:00:00Z')
+  assert.equal(v.before, null) // no ids then: falls back to days after that one
+  assert.equal(isNewSince(v, '2026-12-03')({ id: 'a', date: '2026-12-03' }), false)
 })

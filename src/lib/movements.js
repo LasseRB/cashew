@@ -86,25 +86,26 @@ export function latestMovements(transactions, { since = null, only = null, accou
   }
 }
 
-// Your visits, kept as { previous, latest, seen, before }:
-//   previous, latest  when your last visit and this one began (ISO times)
+// Your visits, kept as { previous, started, seen, before }:
+//   previous, started when your last visit and this one began (ISO times)
 //   seen              ids of the payments shown to you so far, this visit included
 //   before            ids you had seen by the end of your last visit: anything not in it
 //                     is new since then (null: not known yet, see isNewSince)
-// A visit within an hour of the latest one is the same visit, so a reload or fetching
-// again keeps "new since last time" as it was (and adds what came in to `seen`).
+// Opening the app again within an hour of when this visit began is the same visit, so a
+// reload or fetching again keeps "new since last time" as it was (and adds what came in
+// to `seen`). The hour counts from the start, so using the app often still makes new visits.
 export function nextVisits(saved, now, ids = [], gapMs = 60 * 60 * 1000) {
-  const latest = saved?.latest
+  const started = saved?.started ?? saved?.latest ?? null // `latest`: kept by older versions
   const seen = Array.isArray(saved?.seen) ? saved.seen : null
-  if (latest && now - new Date(latest) < gapMs) {
+  if (started && now - new Date(started) < gapMs) {
     return {
       previous: saved.previous ?? null,
-      latest: now.toISOString(),
+      started,
       seen: [...new Set([...(seen ?? []), ...ids])],
       before: Array.isArray(saved.before) ? saved.before : null,
     }
   }
-  return { previous: latest ?? null, latest: now.toISOString(), seen: [...ids], before: seen }
+  return { previous: started, started: now.toISOString(), seen: [...ids], before: seen }
 }
 
 // Which payments are new since your last visit. Uses the payments you had seen; visits

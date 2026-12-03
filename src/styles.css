@@ -673,3 +673,10 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .settings-row input{flex:1;min-width:0;height:36px}
 .settings-row button{height:36px;flex:none}
 .settings-ok{margin:0;color:var(--muted-fg);font-size:13px}
+.name-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.name-pair>span{display:grid;gap:4px;min-width:0}
+.name-pair label{font-weight:500;font-size:13px}
+.name-pair input{width:100%}
+.settings-label{font-weight:600}
+.settings-row.end{justify-content:flex-end}
+@media(max-width:420px){.name-pair{grid-template-columns:1fr}}

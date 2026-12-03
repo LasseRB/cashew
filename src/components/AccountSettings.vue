@@ -14,7 +14,8 @@ const emit = defineEmits(['close', 'updated'])
 const MIN_PASSWORD = 8
 const panel = ref(null)
 const closeButton = ref(null)
-const name = ref('')
+const firstName = ref('')
+const lastName = ref('')
 const email = ref('')
 const password = ref('')
 const pendingEmail = ref(null)
@@ -25,7 +26,10 @@ watch(
   () => props.open,
   async (open) => {
     if (!open) return
-    name.value = props.profile?.name ?? ''
+    // Names saved before first and last were kept apart start in "First name" to fix up.
+    const p = props.profile
+    firstName.value = p?.firstName ?? (p?.lastName ? '' : p?.name ?? '')
+    lastName.value = p?.lastName ?? ''
     email.value = props.profile?.email ?? ''
     password.value = ''
     message.value = { form: '', text: '', error: false }
@@ -51,7 +55,9 @@ async function save(form, changes, done) {
   }
   busy.value = ''
 }
-const saveName = () => save('name', { name: name.value }, () => 'Saved.')
+const nameUnchanged = () =>
+  firstName.value.trim() === (props.profile?.firstName ?? '') && lastName.value.trim() === (props.profile?.lastName ?? '')
+const saveName = () => save('name', { firstName: firstName.value, lastName: lastName.value }, () => 'Saved.')
 function saveEmail() {
   const next = email.value.trim()
   if (!next || next.toLowerCase() === (props.profile?.email ?? '').toLowerCase()) return
@@ -101,11 +107,20 @@ function onKey(e) {
       </header>
       <div class="sheet-body">
         <form class="settings-form" @submit.prevent="saveName">
-          <label for="set-name">Name</label>
-          <p class="settings-hint">Shown in the menu in the top right corner.</p>
-          <div class="settings-row">
-            <input id="set-name" v-model="name" type="text" autocomplete="name" />
-            <button :disabled="busy === 'name' || name === (profile?.name ?? '')">{{ busy === 'name' ? 'Saving…' : 'Save' }}</button>
+          <span class="settings-label">Name</span>
+          <p class="settings-hint">We greet you by your first name. Your whole name shows in the menu in the top right corner.</p>
+          <div class="name-pair">
+            <span>
+              <label for="set-first">First name</label>
+              <input id="set-first" v-model="firstName" type="text" autocomplete="given-name" />
+            </span>
+            <span>
+              <label for="set-last">Last name</label>
+              <input id="set-last" v-model="lastName" type="text" autocomplete="family-name" />
+            </span>
+          </div>
+          <div class="settings-row end">
+            <button :disabled="busy === 'name' || nameUnchanged()">{{ busy === 'name' ? 'Saving…' : 'Save' }}</button>
           </div>
           <p v-if="message.form === 'name'" :class="message.error ? 'signin-error' : 'settings-ok'" :role="message.error ? 'alert' : 'status'">{{ message.text }}</p>
         </form>

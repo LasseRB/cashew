@@ -23,6 +23,8 @@ export function netlifyIdentity() {
         id: user.id,
         email: user.email,
         name: user.name ?? user.userMetadata?.full_name,
+        firstName: user.userMetadata?.first_name,
+        lastName: user.userMetadata?.last_name,
         pictureUrl: user.pictureUrl,
       })
     },

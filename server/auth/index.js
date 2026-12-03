@@ -17,10 +17,14 @@
 // (the local server). Write a new one next to them to move to another service; the
 // browser side needs the same in src/auth/.
 
-export const person = ({ id, email = null, name = null, pictureUrl = null }) => ({
+// name is the whole name; firstName and lastName are there when you gave them apart
+// (account settings), as we can't tell which part of a name is which.
+export const person = ({ id, email = null, name = null, firstName = null, lastName = null, pictureUrl = null }) => ({
   id: String(id),
   email: email || null,
   name: name || null,
+  firstName: firstName || null,
+  lastName: lastName || null,
   pictureUrl: pictureUrl || null,
 })
 

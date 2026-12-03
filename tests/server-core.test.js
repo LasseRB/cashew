@@ -135,7 +135,7 @@ test('with sign-in on, nothing but status works until you sign in', async () => 
 
   const signedIn = body(await call('GET', '/api/status', { as: 'ann' }))
   assert.equal(signedIn.auth, 'ok')
-  assert.deepEqual(signedIn.profile, { email: 'ann@example.com', name: 'Ann', pictureUrl: null })
+  assert.deepEqual(signedIn.profile, { email: 'ann@example.com', name: 'Ann', firstName: null, lastName: null, pictureUrl: null })
   assert.equal(signedIn.user, 'id-ann') // a new person's data is kept under their sign-in id
   assert.equal((await call('GET', '/api/banks', { as: 'ann' })).status, 200)
 })

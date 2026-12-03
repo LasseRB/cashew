@@ -54,7 +54,8 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
     const person = await auth.userOf(req)
     return person ? { ...person, account: await accountOf(person) } : null
   }
-  const profileOf = (who) => (who ? { email: who.email, name: who.name, pictureUrl: who.pictureUrl } : null)
+  const profileOf = (who) =>
+    who ? { email: who.email, name: who.name, firstName: who.firstName ?? null, lastName: who.lastName ?? null, pictureUrl: who.pictureUrl } : null
 
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date()) // YYYY-MM-DD
   function historyStart(months) {

@@ -11,28 +11,31 @@
 //                                             password reset, new email) in the address
 //                                             bar, once per page load
 //     signIn(email, password): Promise<User>
-//     signUp(email, password, { name }): Promise<{ user, confirm }>
+//     signUp(email, password, { firstName, lastName }): Promise<{ user, confirm }>
 //                                             confirm: true when an email must be confirmed first
 //     signOut(): Promise<void>
 //     requestPasswordReset(email): Promise<void>
 //     acceptInvite(token, password): Promise<User>
 //     currentUser(): Promise<User | null>
-//     updateUser({ name?, email?, password? }): Promise<User>
+//     updateUser({ firstName?, lastName?, email?, password? }): Promise<User>
 //                                             a new email waits until it is confirmed
 //     onChange((event, user) => {}): () => void
 //                                             event: 'signed-in' | 'signed-out' | 'updated'
 //   }
 //
-//   User: { id, email, name, pictureUrl, pendingEmail }
+//   User: { id, email, name, firstName, lastName, pictureUrl, pendingEmail }
+//         name is the whole name; firstName and lastName when given apart
 //   Link: { kind: 'signed-in' | 'confirmed' | 'invite' | 'recovery' | 'email-changed', token?, user? }
 //         or { kind: 'error', message }
 //
 // Errors are thrown as Error with a message plain enough to show as it is.
 
-export const user = ({ id, email = null, name = null, pictureUrl = null, pendingEmail = null }) => ({
+export const user = ({ id, email = null, name = null, firstName = null, lastName = null, pictureUrl = null, pendingEmail = null }) => ({
   id: String(id),
   email: email || null,
   name: name || null,
+  firstName: firstName || null,
+  lastName: lastName || null,
   pictureUrl: pictureUrl || null,
   pendingEmail: pendingEmail || null,
 })

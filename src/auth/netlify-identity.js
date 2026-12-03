@@ -17,7 +17,18 @@ import {
 import { user } from './index.js'
 
 const toUser = (u) =>
-  u ? user({ id: u.id, email: u.email, name: u.name, pictureUrl: u.pictureUrl, pendingEmail: u.pendingEmail }) : null
+  u
+    ? user({
+        id: u.id, email: u.email, name: u.name, pictureUrl: u.pictureUrl, pendingEmail: u.pendingEmail,
+        firstName: u.userMetadata?.first_name, lastName: u.userMetadata?.last_name,
+      })
+    : null
+// First and last name as Identity keeps them; full_name ("Anne Marie Holm") for the rest.
+const nameData = (firstName = '', lastName = '') => {
+  const first = firstName.trim()
+  const last = lastName.trim()
+  return { first_name: first, last_name: last, full_name: [first, last].filter(Boolean).join(' ') }
+}
 
 // Identity's own messages are short but technical; say the usual ones plainly.
 function plain(error, action) {
@@ -77,8 +88,9 @@ export function netlifyIdentity() {
 
     signIn: wrap('sign-in', async (email, password) => toUser(await login(email.trim(), password))),
 
-    signUp: wrap('sign-up', async (email, password, { name } = {}) => {
-      const created = await signup(email.trim(), password, name ? { full_name: name.trim() } : undefined)
+    signUp: wrap('sign-up', async (email, password, { firstName, lastName } = {}) => {
+      const named = (firstName ?? '').trim() || (lastName ?? '').trim()
+      const created = await signup(email.trim(), password, named ? nameData(firstName, lastName) : undefined)
       return { user: toUser(created), confirm: !created.confirmedAt }
     }),
 
@@ -90,9 +102,9 @@ export function netlifyIdentity() {
 
     currentUser: async () => toUser(await getUser()),
 
-    updateUser: wrap('update', async ({ name, email, password } = {}) => {
+    updateUser: wrap('update', async ({ firstName, lastName, email, password } = {}) => {
       const changes = {}
-      if (name !== undefined) changes.data = { full_name: name.trim() }
+      if (firstName !== undefined || lastName !== undefined) changes.data = nameData(firstName, lastName)
       if (email) changes.email = email.trim()
       if (password) changes.password = password
       await getUser() // make sure the browser session is ready

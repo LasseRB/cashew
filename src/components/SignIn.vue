@@ -19,7 +19,8 @@ const MIN_PASSWORD = 8
 const view = ref(props.mode) // also 'sign-up', 'forgot'
 const email = ref(props.email ?? '')
 const password = ref('')
-const name = ref('')
+const firstName = ref('')
+const lastName = ref('')
 const error = ref(props.problem ?? '')
 const sent = ref('') // a message after an email was sent
 const busy = ref(false)
@@ -66,7 +67,7 @@ async function submit() {
       return done()
     }
     if (view.value === 'sign-up') {
-      const { confirm } = await a.signUp(email.value, password.value, { name: name.value })
+      const { confirm } = await a.signUp(email.value, password.value, { firstName: firstName.value, lastName: lastName.value })
       if (!confirm) return done()
       go('sign-in')
       sent.value = `We sent an email to ${email.value}. Open the link in it, then sign in here.`
@@ -100,8 +101,16 @@ function done() {
     <p v-if="sent" class="panel signin-sent" role="status">{{ sent }}</p>
     <form class="panel signin-form" novalidate @submit.prevent="submit">
       <template v-if="view === 'sign-up'">
-        <label for="si-name">Your name <small>(optional)</small></label>
-        <input id="si-name" v-model="name" type="text" autocomplete="name" />
+        <div class="name-pair">
+          <span>
+            <label for="si-first">First name <small>(optional)</small></label>
+            <input id="si-first" v-model="firstName" type="text" autocomplete="given-name" />
+          </span>
+          <span>
+            <label for="si-last">Last name <small>(optional)</small></label>
+            <input id="si-last" v-model="lastName" type="text" autocomplete="family-name" />
+          </span>
+        </div>
       </template>
       <template v-if="needsEmail">
         <label for="si-email">Email</label>

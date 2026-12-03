@@ -202,7 +202,7 @@ function dismissSuggestion(g) {
       <motion.div :key="view.mode" class="page" :class="{ roomy: view.mode !== 'latest' }" v-bind="page">
       <LatestMovements
         v-if="view.mode === 'latest'"
-        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits"
+        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits" :name="profile?.firstName || profile?.name"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
         @open="openId = $event" @show-unsorted="showUnsorted" @shown="latestIds = $event"
       />

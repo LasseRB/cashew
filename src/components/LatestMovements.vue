@@ -20,6 +20,7 @@ const props = defineProps({
   categoryColor: { type: Function, required: true },
   asOf: { type: String, required: true }, // the newest day the data reaches
   visits: { type: Object, default: null }, // your visits (see nextVisits in lib/movements.js)
+  name: { type: String, default: null }, // your first name (or whole name) from your sign-in profile
   openId: { type: String, default: null },
 })
 const emit = defineEmits(['open', 'show-unsorted', 'shown'])
@@ -31,13 +32,16 @@ const visitDay = props.visits?.previous ? localToday(new Date(props.visits.previ
 const isNew = isNewSince(props.visits, visitDay)
 
 // Since your last login: the payments that are new to you, whatever day the bank gave
-// them (banks often book a payment days later). On your first login, the last 7 days.
+// them (banks often book a payment days later). On your first login there is nothing to
+// compare with yet, so it is empty and says so.
 const period = ref('visit')
 const periods = [['visit', 'Since last login'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]
 const sinceFor = (p) => daysBefore(props.asOf, p === '30' ? 29 : 6)
 const latest = computed(() =>
   period.value === 'visit' && isNew
     ? latestMovements(props.transactions, { only: isNew, account: props.account.id })
+    : period.value === 'visit'
+    ? latestMovements(props.transactions, { only: () => false, account: props.account.id })
     : latestMovements(props.transactions, { since: sinceFor(period.value), account: props.account.id }),
 )
 watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.items.filter((i) => i.kind === 'payment').map((i) => i.payment.id))), { immediate: true })
@@ -45,9 +49,17 @@ watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.ite
 const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
 const fmt = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
 const dayName = (iso) => nameOfDay(iso, today)
+// "Welcome back, Anne Marie" (or "Welcome, …" on your first login; no name: just the welcome).
+// Your first name from account settings; with only a whole name, that, as we can't tell
+// which part is the first name.
+const greeting = computed(() => {
+  const name = props.name?.trim()
+  const welcome = props.visits?.previous ? 'Welcome back' : 'Welcome'
+  return name ? `${welcome}, ${name}` : welcome
+})
 const sinceText = computed(() => {
   const long = (iso) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso))
-  if (period.value === 'visit' && !isNew) return `This is your first login here, so this shows the last 7 days, from ${long(latest.value.since)}.`
+  if (period.value === 'visit' && !isNew) return 'Payments that are new to you since your last login show here.'
   if (period.value === 'visit') {
     const when = visitDay === today ? 'earlier today' : `on ${long(visitDay)}`
     return `You last logged in ${when}. These are the payments your bank has booked since.`
@@ -79,7 +91,7 @@ const partText = (line, part) =>
   <section class="latest" aria-labelledby="latest-title">
     <div class="latest-head">
       <div>
-        <h1 id="latest-title">What's happened</h1>
+        <h1 id="latest-title">{{ greeting }}</h1>
         <p>{{ sinceText }}</p>
       </div>
       <nav class="tabs" aria-label="Period">
@@ -98,8 +110,14 @@ const partText = (line, part) =>
     </dl>
 
     <div v-if="!latest.days.length" class="panel latest-empty">
-      <strong>Nothing new {{ period === 'visit' ? 'since your last login' : 'in this period' }}</strong>
-      <p>Your bank hasn't booked any payments{{ isAll ? '' : ` on ${account.name}` }} since then.</p>
+      <template v-if="period === 'visit' && !isNew">
+        <strong>Your first login in this browser</strong>
+        <p>There's nothing to compare with yet. From your next login, payments that are new to you show here.</p>
+      </template>
+      <template v-else>
+        <strong>Nothing new {{ period === 'visit' ? 'since your last login' : 'in this period' }}</strong>
+        <p>Your bank hasn't booked any payments{{ isAll ? '' : ` on ${account.name}` }} since then.</p>
+      </template>
       <button v-if="period !== '30'" @click="period = period === 'visit' ? '7' : '30'">Show the {{ period === 'visit' ? 'last 7 days' : 'last 30 days' }}</button>
     </div>
 

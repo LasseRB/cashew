@@ -66,7 +66,8 @@ letter of your name or email, else an outline. The menu shows your name and emai
 Your account and Sign out (Leave the demo with demo data). Locally sign-in is off, so there is
 nothing to sign out of.
 
-Your account (`AccountSettings.vue`, a side panel): change your name, email (it changes once
+Your account (`AccountSettings.vue`, a side panel): change your first and last name (kept apart,
+as we can't tell which part of a name is which; Latest greets you by your first name), email (it changes once
 you open the link sent to the new address) and password. These are kept by the sign-in
 service, not by cashew.
 
@@ -251,7 +252,7 @@ To try sign-in on your own computer, run the site with the Netlify CLI linked to
 Sign-in is built from adapters, so Netlify Identity can be replaced without touching the
 routes or the screens:
 - `server/auth/index.js` describes the backend adapter: `{ name, signIn, userOf(req) }`, where
-  `userOf` gives `{ id, email, name, pictureUrl }` or null. `netlify-identity.js` is one;
+  `userOf` gives `{ id, email, name, firstName, lastName, pictureUrl }` or null. `netlify-identity.js` is one;
   `noSignIn()` (the local server) is another.
 - `src/auth/index.js` describes the browser adapter (sign in, make an account, reset the
   password, accept an invite, change name, email or password, follow email links) and lists

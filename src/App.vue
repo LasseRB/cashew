@@ -29,7 +29,7 @@ async function load(options) {
 function setProfile(user) {
   if (!state.value.profile) return
   // A new email only counts once it is confirmed, so keep showing the old one until then.
-  state.value = { ...state.value, profile: { ...state.value.profile, name: user.name, pictureUrl: user.pictureUrl, email: user.email ?? state.value.profile.email } }
+  state.value = { ...state.value, profile: { ...state.value.profile, name: user.name, firstName: user.firstName, lastName: user.lastName, pictureUrl: user.pictureUrl, email: user.email ?? state.value.profile.email } }
 }
 function showDemo() {
   source.chooseDemo()

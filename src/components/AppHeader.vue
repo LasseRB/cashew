@@ -18,9 +18,9 @@ defineProps({
   accountColor: { type: Function, required: true },
   calcOpen: Boolean,
   auth: { type: String, default: null },
-  email: { type: String, default: null },
+  profile: { type: Object, default: null },
 })
-defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'toggle-calc', 'sign-out', 'leave-demo'])
+defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'toggle-calc', 'sign-out', 'leave-demo', 'settings'])
 
 // The sidebar sits under the header, so publish the header's real height.
 const header = ref(null)
@@ -57,6 +57,6 @@ onUnmounted(() => observer?.disconnect())
       <MonthPicker :from="from" :to="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" />
       <button :aria-label="from === month ? 'Next month' : 'Move on a month'" :title="`${from === month ? 'Next month' : 'Move on a month'} (${mod}→)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowRight' : 'Control+ArrowRight'" :disabled="month === months.at(-1)" @click="$emit('step', 1)"><AppIcon name="right" /></button>
     </div>
-    <UserMenu :email="email" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" />
+    <UserMenu :profile="profile" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" @settings="$emit('settings')" />
   </header>
 </template>

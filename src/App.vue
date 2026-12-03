@@ -1,16 +1,35 @@
 <script setup>
-import { onMounted, ref, watchEffect } from 'vue'
+import { onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import AccountSettings from './components/AccountSettings.vue'
 import ConnectBank from './components/ConnectBank.vue'
 import SignIn from './components/SignIn.vue'
 import LedgerApp from './LedgerApp.vue'
+import { auth } from './auth/index.js'
 import * as source from './data/source.js'
 
-// Decides what to show: loading, the "connect your bank" screen, or your accounts.
+// Decides what to show: loading, sign-in, the "connect your bank" screen, or your accounts.
 const state = ref({ status: 'loading' })
+const settingsOpen = ref(false)
 
+let stopWatching = null
+let watching = null
 async function load(options) {
   state.value = { status: 'loading' }
   state.value = await source.loadData(options)
+  // Signing out in another tab (or the session ending) brings this one back to sign-in.
+  if (watching !== auth()) {
+    stopWatching?.()
+    watching = auth()
+    stopWatching = watching.onChange((event, user) => {
+      if (event === 'signed-out' && ['ready', 'connect'].includes(state.value.status) && state.value.source !== 'demo') load()
+      if (event === 'updated' && user) setProfile(user)
+    })
+  }
+}
+function setProfile(user) {
+  if (!state.value.profile) return
+  // A new email only counts once it is confirmed, so keep showing the old one until then.
+  state.value = { ...state.value, profile: { ...state.value.profile, name: user.name, pictureUrl: user.pictureUrl, email: user.email ?? state.value.profile.email } }
 }
 function showDemo() {
   source.chooseDemo()
@@ -21,8 +40,10 @@ function showBank() {
   load()
 }
 async function signOut() {
+  settingsOpen.value = false
+  state.value = { status: 'loading' }
   try {
-    await source.signOut()
+    await auth().signOut()
   } catch {
     // Signed out on this page either way.
   }
@@ -43,11 +64,16 @@ watchEffect(() => {
   document.title = state.value.source === 'demo' ? 'cashew (demo data)' : 'cashew'
 })
 onMounted(load)
+onUnmounted(() => stopWatching?.())
 </script>
 
 <template>
   <p v-if="state.status === 'loading'" class="loading" role="status">Getting your accounts…</p>
-  <SignIn v-else-if="state.status === 'login'" @signed-in="load()" @demo="showDemo" />
+  <SignIn
+    v-else-if="state.status === 'login'"
+    :mode="state.mode" :token="state.token" :email="state.email" :problem="state.problem"
+    @signed-in="load()" @demo="showDemo"
+  />
   <ConnectBank
     v-else-if="state.status === 'connect'"
     :problem="state.problem" :offline="state.offline" :configured="state.configured"
@@ -58,7 +84,8 @@ onMounted(load)
     v-else
     :key="`${state.source}-${state.user}-${state.fetchedAt}`"
     :data="state.data" :source="state.source" :bank="state.bank"
-    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user" :email="state.email"
-    @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect" @sign-out="signOut"
+    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user" :profile="state.profile"
+    @refresh="load({ refresh: true })" @connect="showBank" @disconnect="disconnect" @sign-out="signOut" @settings="settingsOpen = true"
   />
+  <AccountSettings :open="settingsOpen && state.auth === 'ok'" :profile="state.profile" @close="settingsOpen = false" @updated="setProfile" />
 </template>

@@ -29,9 +29,9 @@ const props = defineProps({
   currencies: { type: Array, default: () => [] },
   auth: { type: String, default: null }, // 'ok' when signed in to the deployed app
   user: { type: String, default: '1' }, // who is signed in; each has their own choices
-  email: { type: String, default: null }, // theirs, when set on the server (APP_EMAIL)
+  profile: { type: Object, default: null }, // { email, name, pictureUrl } from the sign-in service
 })
-defineEmits(['refresh', 'connect', 'disconnect', 'sign-out'])
+defineEmits(['refresh', 'connect', 'disconnect', 'sign-out', 'settings'])
 
 // Storage keys keep the old name (lebank) so saved choices survive the rename. Each
 // signed-in person has their own (the first keeps the original key).
@@ -181,7 +181,7 @@ function dismissSuggestion(g) {
     :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
     :calc-open="calcOpen" @toggle-calc="calcOpen = !calcOpen"
-    :auth="auth" :email="email" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')"
+    :auth="auth" :profile="profile" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')" @settings="$emit('settings')"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">

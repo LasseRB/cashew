@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHmac } from 'node:crypto'
-import { makeToken, readCookie, tokenUser, tokenValid } from '../server/auth.js'
+import { noSignIn, person } from '../server/auth/index.js'
 import { createApp } from '../server/core.js'
 import { memoryStore } from '../server/stores.js'
 
@@ -27,21 +26,26 @@ function fakeClient() {
   }
 }
 
+// A stand-in sign-in service: the person is named by a test-only header.
+// Any adapter with this shape works (server/auth/index.js).
+function fakeAuth(people) {
+  return { name: 'fake', signIn: true, userOf: async (req) => people[req.headers['x-test-person']] ?? null }
+}
+
 function setup(extra = {}) {
   const store = memoryStore()
   const client = fakeClient()
-  const handle = createApp({ client, store, appUrl: APP, redirectUrl: `${APP}/api/callback`, ...extra })
-  const call = (method, path, { body = '', cookie, origin = APP, type = 'application/json' } = {}) => {
+  const handle = createApp({ client, store, appUrl: APP, redirectUrl: `${APP}/api/callback`, auth: noSignIn(), ...extra })
+  const call = (method, path, { body = '', as, origin = APP, type = 'application/json' } = {}) => {
     const url = new URL(path, APP)
     return handle({
       method, path: url.pathname, query: url.searchParams, body, ip: '1.2.3.4',
-      headers: { origin, 'content-type': type, ...(cookie ? { cookie } : {}) },
+      headers: { origin, 'content-type': type, ...(as ? { 'x-test-person': as } : {}) },
     })
   }
   return { store, client, call }
 }
 const body = (res) => JSON.parse(res.body)
-const cookieOf = (res) => readCookie(res.headers['Set-Cookie'])
 
 test('connecting a bank: login link, callback, data, disconnect', async () => {
   const { store, client, call } = setup()
@@ -116,89 +120,92 @@ test('changes are only accepted from the app, as JSON', async () => {
   assert.equal((await call('POST', '/api/disconnect', { body: 'x', type: 'text/plain' })).status, 403)
 })
 
-test('with a password, nothing but status and sign-in works until you sign in', async () => {
-  const { call } = setup({ password: 'correct horse battery', secret: 's'.repeat(40) })
-  assert.equal(body(await call('GET', '/api/status')).auth, 'required')
+test('with sign-in on, nothing but status works until you sign in', async () => {
+  const ann = person({ id: 'id-ann', email: 'ann@example.com', name: 'Ann' })
+  const { call } = setup({ auth: fakeAuth({ ann }) })
+  const out = body(await call('GET', '/api/status'))
+  assert.equal(out.auth, 'required')
+  assert.equal(out.provider, 'fake')
+  assert.equal(out.profile, undefined)
   assert.equal((await call('GET', '/api/data')).status, 401)
   assert.equal((await call('GET', '/api/banks')).status, 401)
   const cb = await call('GET', '/api/callback?state=0123456789abcdef0123456789abcdef&code=x')
   assert.match(cb.headers.Location, /sign%20in|sign\+in/i)
+  assert.equal((await call('GET', '/api/banks', { as: 'nobody' })).status, 401)
 
-  assert.equal((await call('POST', '/api/login', { body: JSON.stringify({ password: 'wrong' }) })).status, 401)
-  const ok = await call('POST', '/api/login', { body: JSON.stringify({ password: 'correct horse battery' }) })
-  assert.equal(ok.status, 200)
-  assert.match(ok.headers['Set-Cookie'], /HttpOnly; SameSite=Lax; Max-Age=\d+; Secure/)
-  const cookie = `cashew_session=${cookieOf(ok)}`
-  assert.equal(body(await call('GET', '/api/status', { cookie })).auth, 'ok')
-  assert.equal((await call('GET', '/api/banks', { cookie })).status, 200)
-
-  const forged = `cashew_session=${makeToken('other secret')}`
-  assert.equal((await call('GET', '/api/banks', { cookie: forged })).status, 401)
-  const out = await call('POST', '/api/logout', { body: '{}', cookie })
-  assert.match(out.headers['Set-Cookie'], /Max-Age=0/)
+  const signedIn = body(await call('GET', '/api/status', { as: 'ann' }))
+  assert.equal(signedIn.auth, 'ok')
+  assert.deepEqual(signedIn.profile, { email: 'ann@example.com', name: 'Ann', pictureUrl: null })
+  assert.equal(signedIn.user, 'id-ann') // a new person's data is kept under their sign-in id
+  assert.equal((await call('GET', '/api/banks', { as: 'ann' })).status, 200)
 })
 
-test('two people sign in with their own passwords and see only their own bank', async () => {
-  const users = [{ id: '1', password: 'first person password', email: 'one@example.com' }, { id: '2', password: 'second99' }]
-  const { call, client, store } = setup({ users, secret: 's'.repeat(40) })
-  const signIn = async (password) => `cashew_session=${cookieOf(await call('POST', '/api/login', { body: JSON.stringify({ password }) }))}`
-  const one = await signIn('first person password')
-  const two = await signIn('second99')
-  assert.equal(body(await call('GET', '/api/status', { cookie: one })).user, '1')
-  assert.equal(body(await call('GET', '/api/status', { cookie: two })).user, '2')
-  // Each sees only their own email (the second has none set).
-  assert.equal(body(await call('GET', '/api/status', { cookie: one })).email, 'one@example.com')
-  assert.equal(body(await call('GET', '/api/status', { cookie: two })).email, null)
-  assert.equal(body(await call('GET', '/api/status')).email, undefined)
+test('without sign-in (the local server) everyone is the first account', async () => {
+  const { call } = setup()
+  const out = body(await call('GET', '/api/status'))
+  assert.equal(out.auth, 'off')
+  assert.equal(out.provider, 'none')
+  assert.equal(out.user, '1')
+})
+
+test('two people see only their own bank', async () => {
+  const one = person({ id: 'id-one', email: 'one@example.com' })
+  const two = person({ id: 'id-two', email: 'two@example.com' })
+  const { call, client, store } = setup({ auth: fakeAuth({ one, two }) })
 
   // The second person connects their bank.
-  await call('POST', '/api/connect', { cookie: two, body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })
+  await call('POST', '/api/connect', { as: 'two', body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })
   const { state } = client.calls.at(-1)[1]
   // Someone else can't finish their login.
-  assert.match((await call('GET', `/api/callback?state=${state}&code=c1`, { cookie: one })).headers.Location, /as%20yourself|as\+yourself/)
-  await call('POST', '/api/connect', { cookie: two, body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })
+  assert.match((await call('GET', `/api/callback?state=${state}&code=c1`, { as: 'one' })).headers.Location, /as%20yourself|as\+yourself/)
+  await call('POST', '/api/connect', { as: 'two', body: JSON.stringify({ name: 'Mock ASPSP', country: 'DK' }) })
   const again = client.calls.at(-1)[1].state
-  assert.match((await call('GET', `/api/callback?state=${again}&code=c2`, { cookie: two })).headers.Location, /connected=1/)
-  assert.ok(await store.get('u2-session'))
-  assert.equal(await store.get('session'), null) // the first person's connection is untouched
+  assert.match((await call('GET', `/api/callback?state=${again}&code=c2`, { as: 'two' })).headers.Location, /connected=1/)
+  assert.ok(await store.get('uid-two-session'))
+  assert.equal(await store.get('uid-one-session'), null)
 
-  assert.equal(body(await call('GET', '/api/status', { cookie: two })).connected, true)
-  assert.equal(body(await call('GET', '/api/status', { cookie: one })).connected, false)
-  assert.equal((await call('GET', '/api/data', { cookie: one })).status, 409)
-  assert.equal((await call('GET', '/api/data', { cookie: two })).status, 200)
-  assert.ok(await store.get('u2-cache'))
+  assert.equal(body(await call('GET', '/api/status', { as: 'two' })).connected, true)
+  assert.equal(body(await call('GET', '/api/status', { as: 'one' })).connected, false)
+  assert.equal((await call('GET', '/api/data', { as: 'one' })).status, 409)
+  assert.equal((await call('GET', '/api/data', { as: 'two' })).status, 200)
+  assert.ok(await store.get('uid-two-cache'))
 
-  await call('POST', '/api/disconnect', { cookie: two, body: '{}' })
-  assert.equal(await store.get('u2-session'), null)
+  await call('POST', '/api/disconnect', { as: 'two', body: '{}' })
+  assert.equal(await store.get('uid-two-session'), null)
 })
 
-test('sign-in cookies from before several users belong to the first', () => {
-  const secret = 's'.repeat(40)
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + 60_000 })).toString('base64url')
-  const old = `${payload}.${createHmac('sha256', secret).update(payload).digest('base64url')}`
-  assert.equal(tokenUser(old, secret), '1')
-  assert.equal(tokenUser(makeToken(secret, Date.now(), '2'), secret), '2')
+test('people from the password days keep their data when they first sign in', async () => {
+  const owner = person({ id: 'id-owner', email: 'Owner@Example.com' })
+  const partner = person({ id: 'id-partner', email: 'partner@example.com' })
+  const impostor = person({ id: 'id-impostor', email: 'owner@example.com' })
+  const people = { owner, partner, impostor }
+  const { call, store } = setup({
+    auth: fakeAuth(people),
+    legacyAccounts: { 'owner@example.com': '1', 'partner@example.com': '2', '': '3' },
+  })
+  await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [] })
+
+  const first = body(await call('GET', '/api/status', { as: 'owner' }))
+  assert.equal(first.user, '1') // matched by email, any case
+  assert.equal(first.connected, true) // the bank connection from before
+  assert.equal(body(await call('GET', '/api/status', { as: 'partner' })).user, '2')
+
+  // The link stays, even after the email changes.
+  people.owner = { ...owner, email: 'new@example.com' }
+  assert.equal(body(await call('GET', '/api/status', { as: 'owner' })).user, '1')
+  // An account is only ever taken over once.
+  assert.equal(body(await call('GET', '/api/status', { as: 'impostor' })).user, 'id-impostor')
 })
 
-test('sign-in pauses after ten wrong passwords', async () => {
-  const { call } = setup({ password: 'correct horse battery', secret: 's'.repeat(40) })
-  const attempt = (password) => call('POST', '/api/login', { body: JSON.stringify({ password }) })
-  for (let i = 0; i < 10; i++) assert.equal((await attempt('nope')).status, 401)
-  const paused = await attempt('correct horse battery')
-  assert.equal(paused.status, 429)
-  assert.match(body(paused).error, /Try again in 15 minutes/)
+test('a sign-in service that fails gives an error, not access', async () => {
+  const broken = { name: 'broken', signIn: true, userOf: async () => { throw new Error('down') } }
+  const { call } = setup({ auth: broken })
+  assert.equal((await call('GET', '/api/banks')).status, 502)
 })
 
 test('a setup problem is reported and nothing else runs', async () => {
-  const { call } = setup({ problem: 'Missing in Netlify: EB_APP_ID.', password: 'x'.repeat(12), secret: 's'.repeat(40) })
+  const { call } = setup({ problem: 'Missing in Netlify: EB_APP_ID.' })
   assert.equal(body(await call('GET', '/api/status')).problem, 'Missing in Netlify: EB_APP_ID.')
-  assert.equal((await call('POST', '/api/login', { body: JSON.stringify({ password: 'x'.repeat(12) }) })).status, 503)
+  assert.equal((await call('GET', '/api/banks')).status, 503)
 })
 
-test('sign-in tokens expire and cannot be altered', () => {
-  const token = makeToken('secret', 0)
-  assert.equal(tokenValid(token, 'secret', 1000), true)
-  assert.equal(tokenValid(token, 'secret', 31 * 86400_000), false)
-  assert.equal(tokenValid(token.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')), 'secret', 1000), false)
-  assert.equal(tokenValid('nonsense', 'secret'), false)
-})

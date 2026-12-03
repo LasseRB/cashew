@@ -17,6 +17,8 @@ Without the backend the app offers demo data instead.
 
 ## What is where
     server/index.js             local backend: bank login, callback, data, disconnect
+    server/auth/                who is signed in, on the backend: one adapter per sign-in service
+    src/auth/                   signing in, in the browser: the matching adapters
     server/enablebanking.js     signed calls to the Enable Banking API
     server/map.js               bank data -> the app's data shape (tested)
     config/                     git-ignored: your .pem key, session.json, cache.json, history.json
@@ -57,10 +59,15 @@ your system asks for less motion. Payments and Statistics have some room at the 
 1240px wide); Latest is a narrower column.
 
 User menu: your picture in the top right corner (`UserMenu.vue`, after ReUI's
-c-dropdown-menu-15). It is your Gravatar picture when `APP_EMAIL` is set (the browser asks
-gravatar.com by the SHA-256 of the email), else its first letter, else an outline. The menu
-shows who is signed in and has Sign out (Leave the demo with demo data). Locally `APP_EMAIL`
-works too; with sign-in off there is nothing to sign out of.
+c-dropdown-menu-15). It is the picture from your sign-in account if it has one, else your
+Gravatar picture (the browser asks gravatar.com by the SHA-256 of your email), else the first
+letter of your name or email, else an outline. The menu shows your name and email, and has
+Your account and Sign out (Leave the demo with demo data). Locally sign-in is off, so there is
+nothing to sign out of.
+
+Your account (`AccountSettings.vue`, a side panel): change your name, email (it changes once
+you open the link sent to the new address) and password. These are kept by the sign-in
+service, not by cashew.
 
 Months: click the month in the header (`MonthPicker.vue`) to pick one month, or click a
 month and then another for a range; the arrows beside the year move between years, even
@@ -201,7 +208,9 @@ production access at Enable Banking.
 The site at https://cashew-bank.netlify.app is built from GitHub (`netlify.toml`). The backend
 runs there as a Netlify Function at `/api/*` (`netlify/functions/api.mjs`, same routes as the
 local server via `server/core.js`). The bank connection and a 6-hour copy of the data are kept
-in Netlify Blobs. Because it is on the internet, it needs a password; the local server does not.
+in Netlify Blobs. Because it is on the internet, people sign in with
+[Netlify Identity](https://docs.netlify.com/security/secure-access-to-sites/identity/); the
+local server has no sign-in.
 
 Set these in Netlify → Site configuration → Environment variables (never in the repo):
 
@@ -209,17 +218,47 @@ Set these in Netlify → Site configuration → Environment variables (never in 
 |---|---|
 | `EB_APP_ID` | the Enable Banking application id |
 | `EB_PRIVATE_KEY` | the whole `.pem` file (or `EB_PRIVATE_KEY_BASE64`: the file in base64) |
-| `APP_PASSWORD` | the password to sign in to cashew, at least 12 characters |
-| `APP_PASSWORD_2` | optional: a second person's password, at least 8 characters. They connect their own bank; each person sees only their own accounts, and their categories, notes and colours are kept apart |
-| `APP_EMAIL` | optional: your email. The user menu (top right) shows it with its [Gravatar](https://gravatar.com) picture; it is only sent to you once signed in |
-| `APP_EMAIL_2` | optional: the second person's email |
-| `SESSION_SECRET` | a random string of at least 32 characters (`openssl rand -hex 32`) |
 
-Without all four the function refuses to work and says what is missing. Then, at Enable
+Without them the function refuses to work and says what is missing. Then, at Enable
 Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, and use
 `https://cashew-bank.netlify.app/privacy.html` and `/terms.html` as the privacy and terms URLs.
-Sign-in: one password, a signed HttpOnly cookie for 30 days, a 15-minute pause after 10 wrong
-passwords. POSTs only from the site itself, as JSON.
+POSTs are only accepted from the site itself, as JSON.
+
+### Sign-in (Netlify Identity)
+Set up once, in Netlify → Project configuration → Identity:
+1. Enable Identity.
+2. Registration: **Invite only**. Anyone who can make an account can connect a bank through
+   your Enable Banking application. (If you open it, the sign-in screen offers "Make an
+   account" by itself.)
+3. Identity → Invite users: invite yourself and anyone else. The email links to the site,
+   where they choose a password. The emails (invite, confirm, password reset, email change)
+   can be reworded under Identity → Emails.
+
+Each person has their own bank connection and data; their categories, notes and colours are
+kept apart in the browser too. A new person's data is kept under their Identity id.
+
+Moving over from the old passwords: keep `APP_EMAIL` (and `APP_EMAIL_2`) set until each
+person has signed in once with Identity using that email. Their first sign-in links them to
+the data they already had (stored in Blobs as `account-<identity id>`; an old account is only
+ever taken over once). Then delete `APP_EMAIL`, `APP_EMAIL_2`, `APP_PASSWORD`,
+`APP_PASSWORD_2` and `SESSION_SECRET` from Netlify; nothing reads the last three any more.
+
+To try sign-in on your own computer, run the site with the Netlify CLI linked to the site
+(`netlify dev`), which serves `/.netlify/identity`. `npm run server` has sign-in off.
+
+### Swapping the sign-in service
+Sign-in is built from adapters, so Netlify Identity can be replaced without touching the
+routes or the screens:
+- `server/auth/index.js` describes the backend adapter: `{ name, signIn, userOf(req) }`, where
+  `userOf` gives `{ id, email, name, pictureUrl }` or null. `netlify-identity.js` is one;
+  `noSignIn()` (the local server) is another.
+- `src/auth/index.js` describes the browser adapter (sign in, make an account, reset the
+  password, accept an invite, change name, email or password, follow email links) and lists
+  the adapters by name. `/api/status` says which `provider` to load.
+- To move: write both halves under a new name, use it in `netlify/functions/api.mjs`, and add
+  it to `adapters` in `src/auth/index.js`. People's data is keyed by the service's user id, so
+  link the old ids to the new ones (the `account-<id>` records in Blobs, as `accountOf` in
+  `server/core.js` does for the old passwords).
 
 `loadData()` (via the backend, or demo) gives:
 

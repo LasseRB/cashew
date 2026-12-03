@@ -1,38 +1,39 @@
 <script setup>
-// Your picture in the top right corner (from Gravatar, by your email) with a menu:
-// who is signed in, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
+// Your picture in the top right corner (from the sign-in service, else Gravatar by your
+// email) with a menu: who is signed in, your account settings, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
-  email: { type: String, default: null }, // set on the server (APP_EMAIL), else none
+  profile: { type: Object, default: null }, // { email, name, pictureUrl } from the sign-in service
   auth: { type: String, default: null }, // 'ok' signed in, 'off' sign-in is off (local)
   demo: Boolean,
 })
-const emit = defineEmits(['sign-out', 'leave-demo'])
+const emit = defineEmits(['sign-out', 'leave-demo', 'settings'])
+const email = computed(() => props.profile?.email ?? null)
 
 // Gravatar looks a picture up by the SHA-256 of the email, trimmed and in lower case.
 // d=404: no picture set gives an error, and the letter (or the outline) shows instead.
 const picture = ref(null)
 const broken = ref(false)
 watch(
-  () => props.email,
-  async (email) => {
-    picture.value = null
+  () => [props.profile?.pictureUrl, email.value],
+  async ([own, email]) => {
+    picture.value = own ?? null
     broken.value = false
-    if (!email || !crypto.subtle) return
+    if (own || !email || !crypto.subtle) return
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()))
     const hash = [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
     picture.value = `https://gravatar.com/avatar/${hash}?s=96&d=404`
   },
   { immediate: true },
 )
-const letter = computed(() => props.email?.trim()[0]?.toUpperCase() ?? null)
+const letter = computed(() => (props.profile?.name || email.value)?.trim()[0]?.toUpperCase() ?? null)
 
-const title = computed(() => (props.demo ? 'Demo data' : props.auth === 'off' ? 'On this computer' : 'Signed in'))
+const title = computed(() => (props.demo ? 'Demo data' : props.auth === 'off' ? 'On this computer' : props.profile?.name || 'Signed in'))
 const subtitle = computed(() => {
   if (props.demo) return 'Made up, not your bank'
-  if (props.email) return props.email
+  if (email.value) return email.value
   return props.auth === 'off' ? 'Sign-in is off here' : 'No email set'
 })
 
@@ -105,9 +106,14 @@ onUnmounted(() => {
         <button v-if="demo" type="button" role="menuitem" class="useritem" @click="choose('leave-demo')">
           <AppIcon name="logout" />Leave the demo
         </button>
-        <button v-else type="button" role="menuitem" class="useritem danger" @click="choose('sign-out')">
-          <AppIcon name="logout" />Sign out
-        </button>
+        <template v-else>
+          <button type="button" role="menuitem" class="useritem" @click="choose('settings')">
+            <AppIcon name="user" />Your account
+          </button>
+          <button type="button" role="menuitem" class="useritem danger" @click="choose('sign-out')">
+            <AppIcon name="logout" />Sign out
+          </button>
+        </template>
       </template>
     </div>
   </div>

@@ -6,6 +6,7 @@ import http from 'node:http'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { noSignIn } from './auth/index.js'
 import { createApp } from './core.js'
 import { createClient } from './enablebanking.js'
 import { fileStore } from './stores.js'
@@ -24,19 +25,14 @@ function findKey() {
 }
 const key = findKey()
 
-// Sign-in is off locally (only this computer can reach the server), unless you set
-// APP_PASSWORD and SESSION_SECRET to try it out (and APP_PASSWORD_2 for a second person).
+// Sign-in is off locally: only this computer can reach the server. To try sign-in,
+// run the Netlify version with `netlify dev` (see README).
 const handle = createApp({
   client: key && createClient(key),
   store: fileStore(CONFIG),
   appUrl: 'http://localhost:5173',
   redirectUrl: `http://localhost:${PORT}/callback`, // registered at Enable Banking
-  users: [
-    { id: '1', password: process.env.APP_PASSWORD || null, email: process.env.APP_EMAIL || null },
-    { id: '2', password: process.env.APP_PASSWORD_2 || null, email: process.env.APP_EMAIL_2 || null },
-  ],
-  secret: process.env.SESSION_SECRET || null,
-  problem: process.env.APP_PASSWORD && !process.env.SESSION_SECRET ? 'Set SESSION_SECRET too when you use APP_PASSWORD.' : null,
+  auth: noSignIn(),
 })
 
 // Only answer requests meant for this machine (guards against DNS rebinding).

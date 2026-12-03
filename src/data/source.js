@@ -1,5 +1,6 @@
 // The one place the app gets its data: your bank through the local backend
 // (npm run server), or made-up demo data. See README for the shape.
+import { loadAuth } from '../auth/index.js'
 import { createDemoData } from './demo.js'
 
 // Storage keys keep the app's old name (lebank), so saved choices survive the rename.
@@ -49,7 +50,8 @@ function takeReturnMessage() {
   return { problem, connected }
 }
 
-// Returns { status: 'ready', source, data, ... } or { status: 'connect', problem, ... }.
+// Returns { status: 'ready', source, data, ... }, { status: 'connect', problem, ... }
+// or { status: 'login', mode?, token?, problem? } (mode: 'invite' or 'recovery' from an email link).
 export async function loadData({ refresh = false } = {}) {
   const back = takeReturnMessage()
   if (back.connected) remember(null)
@@ -61,6 +63,23 @@ export async function loadData({ refresh = false } = {}) {
     status = await api('/status')
   } catch (error) {
     return { status: 'connect', problem: error.message, offline: true }
+  }
+  // The sign-in service the backend uses (src/auth/), and any link from one of its emails.
+  let auth
+  try {
+    auth = await loadAuth(status.provider)
+  } catch (error) {
+    return { status: 'connect', problem: error.message }
+  }
+  const link = await auth.handleLink()
+  if (link?.kind === 'invite' || link?.kind === 'recovery') return { status: 'login', mode: link.kind, token: link.token ?? null, email: link.user?.email ?? null }
+  if (link?.kind === 'error' && status.auth === 'required') return { status: 'login', problem: link.message }
+  if (link && link.kind !== 'error') {
+    try {
+      status = await api('/status') // signed in by the link
+    } catch (error) {
+      return { status: 'connect', problem: error.message, offline: true }
+    }
   }
   if (status.auth === 'required') return { status: 'login' }
   if (status.problem || !status.configured) {
@@ -83,7 +102,7 @@ export async function loadData({ refresh = false } = {}) {
   }
   try {
     const result = await api(`/data${refresh ? '?refresh=1' : ''}`)
-    return { status: 'ready', source: 'live', auth: status.auth, user: status.user ?? '1', email: status.email ?? null, ...result }
+    return { status: 'ready', source: 'live', auth: status.auth, user: status.user ?? '1', profile: status.profile ?? null, ...result }
   } catch (error) {
     if (error.login) return { status: 'login' }
     return { status: 'connect', configured: true, connected: true, bank: status.bank, problem: error.message }
@@ -106,7 +125,3 @@ export async function connectBank(bank) {
 }
 
 export const disconnect = () => api('/disconnect', { method: 'POST', body: '{}' })
-
-// Sign-in for the deployed app (the server sets a cookie the page cannot read).
-export const signIn = (password) => api('/login', { method: 'POST', body: JSON.stringify({ password }) })
-export const signOut = () => api('/logout', { method: 'POST', body: '{}' })

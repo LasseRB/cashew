@@ -1,16 +1,14 @@
 // The backend on Netlify: the same routes as the local server (server/core.js),
-// with the key and password from the site's environment variables and the bank
-// connection kept in Netlify Blobs. Set these in Netlify (Site configuration →
-// Environment variables), never in the repo:
+// with the bank key from the site's environment variables, people signing in with
+// Netlify Identity, and the bank connection kept in Netlify Blobs. Set these in Netlify
+// (Site configuration → Environment variables), never in the repo:
 //   EB_APP_ID       your Enable Banking application id
 //   EB_PRIVATE_KEY  the whole .pem file (or EB_PRIVATE_KEY_BASE64: the file in base64)
-//   APP_PASSWORD    the password for signing in to cashew (at least 12 characters)
-//   APP_PASSWORD_2  optional: a second person's password (at least 8 characters). They
-//                   connect their own bank and see only their own accounts.
-//   APP_EMAIL       optional: your email, shown in the user menu with its Gravatar picture
-//   APP_EMAIL_2     optional: the second person's email
-//   SESSION_SECRET  a long random string that signs the sign-in cookie
+// Only until each person has signed in once with Netlify Identity (then delete them):
+//   APP_EMAIL       the email of the person who used APP_PASSWORD: they keep their data
+//   APP_EMAIL_2     the same for APP_PASSWORD_2
 import { getStore } from '@netlify/blobs'
+import { netlifyIdentity } from '../../server/auth/netlify-identity.js'
 import { createApp } from '../../server/core.js'
 import { createClient } from '../../server/enablebanking.js'
 import { blobStore } from '../../server/stores.js'
@@ -23,15 +21,11 @@ function privateKey() {
   return pem.includes('PRIVATE KEY') ? pem : null
 }
 
-// Fail closed: without a strong password and a secret, the server does nothing.
+// Without the bank key the server does nothing but say what is missing.
 function setupProblem() {
-  const missing = ['EB_APP_ID', 'APP_PASSWORD', 'SESSION_SECRET'].filter((name) => !env(name))
+  const missing = ['EB_APP_ID'].filter((name) => !env(name))
   if (!privateKey()) missing.push('EB_PRIVATE_KEY')
   if (missing.length) return `The server is not set up yet. Missing in Netlify: ${missing.join(', ')}.`
-  if (env('APP_PASSWORD').length < 12) return 'APP_PASSWORD in Netlify must be at least 12 characters.'
-  if (env('APP_PASSWORD_2') && env('APP_PASSWORD_2').length < 8) return 'APP_PASSWORD_2 in Netlify must be at least 8 characters.'
-  if (env('APP_PASSWORD_2') === env('APP_PASSWORD')) return 'APP_PASSWORD_2 must be different from APP_PASSWORD.'
-  if (env('SESSION_SECRET').length < 32) return 'SESSION_SECRET in Netlify must be at least 32 characters.'
   return null
 }
 
@@ -45,11 +39,8 @@ function app(origin) {
     store: blobStore(getStore('cashew', { consistency: 'strong' })),
     appUrl,
     redirectUrl: `${appUrl}/api/callback`, // register this at Enable Banking
-    users: [
-      { id: '1', password: env('APP_PASSWORD') || 'unset', email: env('APP_EMAIL') },
-      { id: '2', password: env('APP_PASSWORD_2'), email: env('APP_EMAIL_2') },
-    ],
-    secret: env('SESSION_SECRET') || 'unset',
+    auth: netlifyIdentity(),
+    legacyAccounts: { [env('APP_EMAIL')]: '1', [env('APP_EMAIL_2')]: '2' },
     problem,
   })
   return handle

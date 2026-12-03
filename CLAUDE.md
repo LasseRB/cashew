@@ -12,8 +12,12 @@ Read README.md for structure and the data shape.
   Local backend in `server/` (`npm run server`, port 8000, redirect
   `http://localhost:8000/callback`). App falls back to demo data on request.
 - Deployed at https://cashew-bank.netlify.app (built from GitHub LasseRB/cashew). Backend runs as
-  a Netlify Function with Netlify Blobs and a password (env vars, see README). Privacy policy and
+  a Netlify Function with Netlify Blobs. Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
+- Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
+  swapped; keep routes and screens talking only to the adapter interface. Replaced the
+  APP_PASSWORD/SESSION_SECRET password sign-in (3 Dec 2026). APP_EMAIL(_2) stay only until
+  each person's first Identity sign-in links their old data; then delete them.
 
 ## Preferences
 - Style should match ReUI (https://reui.io), recreated in plain CSS. No ReUI Pro

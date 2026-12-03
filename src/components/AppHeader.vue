@@ -41,6 +41,7 @@ onUnmounted(() => observer?.disconnect())
     <strong>cashew</strong><span class="slash">/</span>
     <AccountSwitcher :accounts="accounts" :selected="account" :account-color="accountColor" @set-color="(id, c) => $emit('set-account-color', id, c)" @rename="(id, n) => $emit('rename-account', id, n)" @pick="$emit('pick', $event)" />
     <nav class="tabs viewtabs" aria-label="View">
+      <button :class="{ on: mode === 'latest' }" :aria-pressed="mode === 'latest'" @click="$emit('set-mode', 'latest')">Latest</button>
       <button :class="{ on: mode === 'payments' }" :aria-pressed="mode === 'payments'" @click="$emit('set-mode', 'payments')">Payments</button>
       <button :class="{ on: mode === 'stats' }" :aria-pressed="mode === 'stats'" @click="$emit('set-mode', 'stats')">Statistics</button>
     </nav>
@@ -48,7 +49,7 @@ onUnmounted(() => observer?.disconnect())
     <button type="button" class="calctoggle" :class="{ on: calcOpen }" aria-controls="calc" :aria-expanded="calcOpen" :title="`Calculator (${mod === '⌘' ? '⌘J' : 'Ctrl+J'})`" @click="$emit('toggle-calc')">
       <AppIcon name="calc" /><span>Calculator</span><kbd>{{ mod === '⌘' ? '⌘J' : 'Ctrl+J' }}</kbd>
     </button>
-    <div class="months">
+    <div v-if="mode !== 'latest'" class="months">
       <button :aria-label="from === month ? 'Previous month' : 'Move back a month'" :title="`${from === month ? 'Previous month' : 'Move back a month'} (${mod}←)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowLeft' : 'Control+ArrowLeft'" :disabled="from === months[0]" @click="$emit('step', -1)"><AppIcon name="left" /></button>
       <MonthPicker :from="from" :to="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" />
       <button :aria-label="from === month ? 'Next month' : 'Move on a month'" :title="`${from === month ? 'Next month' : 'Move on a month'} (${mod}→)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowRight' : 'Control+ArrowRight'" :disabled="month === months.at(-1)" @click="$emit('step', 1)"><AppIcon name="right" /></button>

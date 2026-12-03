@@ -1,0 +1,143 @@
+<script setup>
+// The front page: what has happened since your last visit, day by day on a timeline.
+// Moves between your own accounts on a day are gathered into one line.
+import { computed, ref, watch } from 'vue'
+import { kr, signed } from '../lib/format.js'
+import { daysBefore, isoDay, latestMovements } from '../lib/movements.js'
+import { colorVar } from '../lib/colors.js'
+import { TRANSFERS, UNSORTED } from '../lib/finance.js'
+import AccountLabel from './AccountLabel.vue'
+import AppAvatar from './AppAvatar.vue'
+import AppIcon from './AppIcon.vue'
+import PayMethod from './PayMethod.vue'
+
+const props = defineProps({
+  transactions: { type: Array, required: true },
+  account: { type: Object, required: true },
+  accountName: { type: Function, required: true },
+  accountColor: { type: Function, required: true },
+  categoryColor: { type: Function, required: true },
+  asOf: { type: String, required: true }, // the newest day the data reaches
+  lastVisit: { type: String, default: null }, // ISO time of your visit before this one
+  openId: { type: String, default: null },
+})
+const emit = defineEmits(['open', 'show-unsorted', 'shown'])
+
+// Days in your own time zone (a visit late in the evening is that day, not the next).
+const localDay = (date) => isoDay(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())))
+const today = localDay(new Date())
+const visitDay = props.lastVisit ? localDay(new Date(props.lastVisit)) : null
+
+const sinceFor = (p) => (p === 'visit' ? visitDay : daysBefore(props.asOf, p === '7' ? 6 : 29))
+const result = (p) => latestMovements(props.transactions, { since: sinceFor(p), account: props.account.id })
+// Since your last visit when there was one and something happened since; otherwise a week.
+const period = ref(visitDay && result('visit').count ? 'visit' : '7')
+const periods = computed(() => [
+  ...(visitDay ? [['visit', 'Since your last visit']] : []),
+  ['7', 'Last 7 days'],
+  ['30', 'Last 30 days'],
+])
+const latest = computed(() => result(period.value))
+watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.items.filter((i) => i.kind === 'payment').map((i) => i.payment.id))), { immediate: true })
+
+const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
+const fmt = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
+function dayName(iso) {
+  if (iso === today) return 'Today'
+  if (iso === daysBefore(today, 1)) return 'Yesterday'
+  return fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso))
+}
+const sinceText = computed(() => {
+  const day = fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(latest.value.since))
+  if (period.value === 'visit') return `You were last here ${visitDay === today ? 'earlier today' : `on ${day}`}. This is what has happened since.`
+  return `From ${day} to the newest payment your bank has given us.`
+})
+const isAll = computed(() => props.account.id === 'all')
+const unsorted = computed(() =>
+  latest.value.days.flatMap((d) => d.items).filter((i) => i.kind === 'payment' && i.payment.category === UNSORTED).length,
+)
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+// "You moved 5.500 kr out of Everyday", or, on one account's page, "5.500 kr came in from Everyday".
+function movedText(line) {
+  const name = props.accountName(line.account)
+  if (line.side === 'out') return isAll.value ? `You moved ${kr(line.amount)} out of ${name}` : `You moved ${kr(line.amount)} to your other accounts`
+  return `${kr(line.amount)} came in from ${name}`
+}
+const partText = (line, part) =>
+  line.side === 'out' ? `${kr(part.amount)} to ${props.accountName(part.other)}` : null
+</script>
+
+<template>
+  <section class="latest" aria-labelledby="latest-title">
+    <div class="latest-head">
+      <div>
+        <h1 id="latest-title">What's happened</h1>
+        <p>{{ sinceText }}</p>
+      </div>
+      <nav class="tabs" aria-label="Period">
+        <button v-for="[key, label] in periods" :key="key" :class="{ on: period === key }" :aria-pressed="period === key" @click="period = key">{{ label }}</button>
+      </nav>
+    </div>
+
+    <dl class="stats latest-sums">
+      <div title="From outside your accounts"><dt>Came in</dt><dd class="in">{{ signed(latest.moneyIn) }}</dd></div>
+      <div title="Spending and bills"><dt>Went out</dt><dd>{{ signed(-latest.moneyOut) }}</dd></div>
+      <div title="Moving money between your own accounts is not income or spending"><dt>Between your accounts</dt><dd>{{ kr(latest.moved) }}</dd></div>
+      <div v-if="unsorted" class="todo" title="Pick a category and payments with the same name follow">
+        <dt>Need a category</dt>
+        <dd><button class="link" @click="$emit('show-unsorted')">{{ plural(unsorted, 'payment', 'payments') }} · Show</button></dd>
+      </div>
+    </dl>
+
+    <div v-if="!latest.days.length" class="panel latest-empty">
+      <strong>Nothing new {{ period === 'visit' ? 'since your last visit' : 'in this period' }}</strong>
+      <p>Your bank hasn't booked any payments{{ isAll ? '' : ` on ${account.name}` }} since then.</p>
+      <button v-if="period !== '30'" @click="period = period === 'visit' ? '7' : '30'">Show the {{ period === 'visit' ? 'last 7 days' : 'last 30 days' }}</button>
+    </div>
+
+    <ol v-else class="timeline">
+      <li v-for="day in latest.days" :key="day.date" class="tl-day">
+        <span class="tl-dot" :class="{ in: day.moneyIn > 0 }" aria-hidden="true"></span>
+        <h2>
+          {{ dayName(day.date) }}
+          <small>
+            <template v-if="day.moneyIn">{{ signed(day.moneyIn) }} in</template>
+            <template v-if="day.moneyIn && day.moneyOut"> · </template>
+            <template v-if="day.moneyOut">{{ kr(day.moneyOut) }} out</template>
+          </small>
+        </h2>
+        <div class="panel tl-items">
+          <template v-for="item in day.items" :key="item.kind === 'payment' ? item.payment.id : `${item.side}-${item.account}`">
+            <button
+              v-if="item.kind === 'payment'" type="button" class="lrow" :class="{ selected: openId === item.payment.id }"
+              :data-payment="item.payment.id" :aria-label="`Details for ${item.payment.name}`" @click="emit('open', item.payment.id)"
+            >
+              <AppAvatar :name="item.payment.name" :color="categoryColor(item.payment.category)" brand />
+              <span class="lwhat">
+                <strong>{{ item.payment.name }}</strong>
+                <small>
+                  <i v-if="accountColor(item.payment.account)" class="dot" :style="{ background: colorVar(accountColor(item.payment.account)) }"></i><AccountLabel :label="accountName(item.payment.account)" />
+                  · <span :class="{ todo: item.payment.category === UNSORTED }">{{ item.payment.category }}</span>
+                  <template v-if="item.payment.method"> · <PayMethod :method="item.payment.method" /></template>
+                </small>
+              </span>
+              <span class="amt" :class="{ in: item.payment.amount > 0 }">{{ signed(item.payment.amount) }}</span>
+            </button>
+            <div v-else class="lrow moved" :title="TRANSFERS">
+              <span class="ava moved" aria-hidden="true"><AppIcon name="moved" /></span>
+              <span class="lwhat">
+                <strong>{{ movedText(item) }}</strong>
+                <small v-if="item.side === 'out'">
+                  <template v-for="(part, k) in item.parts" :key="part.id"><template v-if="k">, </template><button type="button" class="link" :data-payment="part.id" @click="emit('open', part.id)">{{ partText(item, part) }}</button></template>
+                </small>
+                <small v-else>Your own money, not income</small>
+              </span>
+              <span class="amt dim">{{ kr(item.amount) }}</span>
+            </div>
+          </template>
+        </div>
+      </li>
+    </ol>
+  </section>
+</template>

@@ -16,6 +16,7 @@ const PATHS = {
   sortUp: 'M12 19V5M5 12l7-7 7 7',
   grip: 'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01',
   calc: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01',
+  moved: 'M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16',
   note: 'M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3ZM15 3v6h6',
 }
 defineProps({ name: { type: String, required: true } })

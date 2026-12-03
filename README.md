@@ -32,6 +32,15 @@ Without the backend the app offers demo data instead.
 Category choices, lists and order, and the colours you give accounts and categories, are
 saved in your browser (localStorage).
 
+Latest (the first tab, `LatestMovements.vue`, `src/lib/movements.js`): what has happened
+since your last visit, as totals (came in, went out, between your accounts) and a timeline of
+days, newest first. Each day lists money in, then money out, then moves between your own
+accounts, gathered per account they left ("You moved 5.500 kr out of Everyday: 2.000 kr to
+Savings, 3.500 kr to Shared home"). Visits are kept in this browser (`<storage key>-visits`); a
+visit within an hour of the last one counts as the same visit, so a reload changes nothing.
+With no earlier visit, or nothing new since, it shows the last 7 days; "Last 30 days" is there too.
+Both count back from the newest day the data reaches. Click a payment to open its details.
+
 Payments: click one to open its details in a side panel: amount, date, account and number,
 category, the bank's own text, other payments with the same name, and a note. Notes save as
 you type, stay in this browser, and are found by the search box. J and K step through the

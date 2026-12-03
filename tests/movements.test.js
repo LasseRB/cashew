@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { daysBefore, latestMovements, nextVisits } from '../src/lib/movements.js'
+
+const t = (id, date, account, amount, extra = {}) => ({ id, date, account, name: id, amount, category: 'Other', ...extra })
+const list = [
+  t('old', '2026-11-20', 'day', -50),
+  t('salary', '2026-12-01', 'day', 31500, { category: 'Salary' }),
+  t('rent', '2026-12-01', 'bill', -9200),
+  t('toBill', '2026-12-01', 'day', -13800, { transferTo: 'bill' }),
+  t('fromDay', '2026-12-01', 'bill', 13800, { transferTo: 'day' }),
+  t('toSave', '2026-12-02', 'day', -2000, { transferTo: 'save' }),
+  t('fromDay2', '2026-12-02', 'save', 2000, { transferTo: 'day' }),
+  t('toHome', '2026-12-02', 'day', -3500, { transferTo: 'home' }),
+  t('fromDay3', '2026-12-02', 'home', 3500, { transferTo: 'day' }),
+  t('onlyIn', '2026-12-02', 'save', 100, { transferTo: 'home' }),
+]
+
+test('totals and days from the given day on, newest first', () => {
+  const r = latestMovements(list, { since: '2026-12-01' })
+  assert.equal(r.moneyIn, 31500)
+  assert.equal(r.moneyOut, 9200)
+  assert.equal(r.moved, 13800 + 2000 + 3500 + 100) // each move once, the one-sided move in too
+  assert.deepEqual(r.days.map((d) => d.date), ['2026-12-02', '2026-12-01'])
+  assert.deepEqual(r.days[1].items.map((i) => i.payment?.id ?? i.kind), ['salary', 'rent', 'moved'])
+})
+
+test('moves out of one account on a day become one line', () => {
+  const [dec2] = latestMovements(list, { since: '2026-12-01' }).days
+  const out = dec2.items.find((i) => i.side === 'out')
+  assert.equal(out.account, 'day')
+  assert.equal(out.amount, 5500)
+  assert.deepEqual(out.parts.map((p) => [p.other, p.amount]), [['save', 2000], ['home', 3500]])
+  const lonely = dec2.items.find((i) => i.side === 'in')
+  assert.equal(lonely.account, 'home') // came from home, the other side is missing
+})
+
+test('one account shows its own moves out and in', () => {
+  const r = latestMovements(list, { since: '2026-12-01', account: 'bill' })
+  assert.equal(r.moneyOut, 9200)
+  assert.equal(r.moved, 13800)
+  const line = r.days[0].items.find((i) => i.kind === 'moved')
+  assert.deepEqual([line.side, line.account, line.amount], ['in', 'day', 13800])
+})
+
+test('daysBefore crosses months', () => {
+  assert.equal(daysBefore('2026-12-03', 6), '2026-11-27')
+})
+
+test('a visit within the hour keeps the previous visit', () => {
+  const first = nextVisits(null, new Date('2026-12-01T08:00:00Z'))
+  assert.deepEqual(first, { previous: null, latest: '2026-12-01T08:00:00.000Z' })
+  const later = nextVisits(first, new Date('2026-12-03T09:00:00Z'))
+  assert.equal(later.previous, '2026-12-01T08:00:00.000Z')
+  const reload = nextVisits(later, new Date('2026-12-03T09:20:00Z'))
+  assert.equal(reload.previous, '2026-12-01T08:00:00.000Z')
+})

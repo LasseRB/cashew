@@ -21,7 +21,7 @@ export function useLedger(data, storageKey) {
   const dataMonths = [...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort()
   const months = finance.monthsBetween(dataMonths[0] ?? thisMonth, thisMonth)
   const view = reactive({
-    mode: 'payments', // or 'stats'
+    mode: 'latest', // the front page; or 'payments' or 'stats'
     account: 'all',
     month: months.at(-1),
     direction: 'out',

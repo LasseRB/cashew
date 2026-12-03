@@ -7,6 +7,7 @@ import CalculatorDrawer from './components/CalculatorDrawer.vue'
 import CategorySidebar from './components/CategorySidebar.vue'
 import ColorMenu from './components/ColorMenu.vue'
 import ComingUp from './components/ComingUp.vue'
+import LatestMovements from './components/LatestMovements.vue'
 import MonthOverview from './components/MonthOverview.vue'
 import PaymentList from './components/PaymentList.vue'
 import PaymentSheet from './components/PaymentSheet.vue'
@@ -17,6 +18,7 @@ import { useLedger } from './composables/useLedger.js'
 import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
+import { nextVisits } from './lib/movements.js'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -38,6 +40,18 @@ const {
   summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, comingUp, outlook,
 } = ledger
 const { toast, show, dismiss } = useToast()
+
+// Your visits, for "What's happened since your last visit" (kept in this browser).
+function recordVisit() {
+  const key = `${storageKey}-visits`
+  let saved = null
+  try { saved = JSON.parse(localStorage.getItem(key)) } catch { /* blocked or damaged: start fresh */ }
+  const visits = nextVisits(saved, new Date())
+  try { localStorage.setItem(key, JSON.stringify(visits)) } catch { /* works, just won't remember */ }
+  return visits.previous
+}
+const lastVisit = recordVisit()
+const latestIds = ref([]) // the payments on the front page, in order, for J and K
 
 // The calculator drawer: every account and payment (all months) can go in a sum.
 const calcOpen = ref(false)
@@ -80,7 +94,7 @@ const scrollToPayments = async () => {
 }
 // Shift-click adds the category to the filter (or takes it out) and leaves the sidebar open.
 function selectCategory(name, add = false) {
-  if (view.mode === 'stats') return showCategory(name)
+  if (view.mode !== 'payments') return showCategory(name)
   ledger.filterCategory(name, add)
   if (sidebarOpen.value && !add) {
     closeSidebar()
@@ -97,6 +111,7 @@ function showCategory(name) {
   scrollToPayments()
 }
 function showUnsorted() {
+  view.mode = 'payments'
   view.categories = [UNSORTED]
   view.type = 'all'
   scrollToPayments()
@@ -104,7 +119,9 @@ function showUnsorted() {
 // Payment details: the open payment, and stepping through the list as shown.
 const openId = ref(null)
 const openPayment = computed(() => (openId.value ? ledger.paymentById(openId.value) : null))
-const shownPayments = computed(() => groups.value.flatMap((g) => g.items))
+const shownPayments = computed(() =>
+  view.mode === 'latest' ? latestIds.value.map(ledger.paymentById).filter(Boolean) : groups.value.flatMap((g) => g.items),
+)
 const openIndex = computed(() => shownPayments.value.findIndex((t) => t.id === openId.value))
 function stepPayment(step) {
   const next = shownPayments.value[openIndex.value + step]
@@ -168,8 +185,14 @@ function dismissSuggestion(g) {
       @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
     />
     <main :inert="sidebarOpen || sheetOpen">
+      <LatestMovements
+        v-if="view.mode === 'latest'"
+        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :last-visit="lastVisit"
+        :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
+        @open="openId = $event" @show-unsorted="showUnsorted" @shown="latestIds = $event"
+      />
       <StatsView
-        v-if="view.mode === 'stats'"
+        v-else-if="view.mode === 'stats'"
         :stats="ledger.stats.value" :month="view.month" :from="view.from" :account="account" :so-far="soFar"
         :category-color="ledger.categoryColor" @show-category="showCategory"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"

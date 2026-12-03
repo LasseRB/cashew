@@ -576,3 +576,36 @@ body.calc-open [data-calc-pay]:hover,body.calc-open [data-calc-acct]:hover{backg
   .sugg-row .csel.sugg-cat{grid-column:1/-1;max-width:220px}.sugg-what{grid-column:1}.sugg-row .amt{grid-column:2;grid-row:2}
   .sugg-acts{grid-column:1/-1;justify-content:flex-end}
 }
+
+/* Latest movements (the front page): totals, then a timeline of days */
+.latest-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.latest-head h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;margin:0 0 4px}
+.latest-head p{margin:0;color:var(--muted-fg);font-size:13px}
+.latest-sums dd.in{color:var(--ok-fg)}
+.latest-empty{text-align:center;padding:28px 16px}
+.latest-empty p{margin:4px 0 14px;color:var(--muted-fg);font-size:13px}
+.timeline{list-style:none;margin:20px 0 0;padding:0 0 0 22px;position:relative}
+.timeline::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:var(--border)}
+.tl-day{position:relative;margin-bottom:18px}
+.tl-dot{position:absolute;left:-22px;top:5px;width:11px;height:11px;border-radius:99px;background:var(--bg);border:2px solid var(--ring)}
+.tl-dot.in{background:var(--ok);border-color:var(--ok)}
+.tl-day:first-child .tl-dot:not(.in){background:var(--fg);border-color:var(--fg)}
+.tl-day h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:600;margin:0 0 8px}
+.tl-day h2 small{font-weight:400;font-size:12px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+.panel.tl-items{padding:0;overflow:hidden}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;padding:8px 14px;border:0;border-radius:0;border-top:1px solid var(--border);background:none;box-shadow:none;text-align:left;font-weight:400}
+.lrow:first-child{border-top:0}
+button.lrow:hover,.lrow.selected{background:var(--muted)}
+.lwhat{flex:1;min-width:0}
+.lwhat strong{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lwhat small{display:block;color:var(--muted-fg);font-size:12px}
+.lwhat .dot{width:8px;height:8px;margin:0 6px 0 0;vertical-align:0}
+.lwhat .todo{background:none;color:var(--warn-fg);border:0}
+.lwhat .link{margin:0;font-size:12px;font-weight:400;color:var(--muted-fg);text-decoration:underline;text-decoration-color:color-mix(in oklch,currentColor 35%,transparent)}
+.lwhat .link:hover{color:var(--fg)}
+.lrow .amt{min-width:80px;margin-left:auto}
+.lrow .amt.in{color:var(--ok-fg)}
+.lrow .amt.dim{color:var(--muted-fg);font-weight:400}
+.ava.moved{background:var(--muted);color:var(--muted-fg)}
+.ava.moved svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@container (max-width:560px){.lrow{padding:8px 10px;gap:10px}.lwhat strong{white-space:normal}}

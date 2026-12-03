@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { colorVar } from '../lib/colors.js'
-import { dayLabel, monthLabel, signed } from '../lib/format.js'
+import { dayLabel, dayName, kr, localToday, monthLabel, signed } from '../lib/format.js'
+import { summarise } from '../lib/finance.js'
 import AppIcon from './AppIcon.vue'
 import CategoryFilter from './CategoryFilter.vue'
 import PaymentRow from './PaymentRow.vue'
@@ -24,6 +25,10 @@ const TYPES = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['trans
 
 const heading = (key) => (/^\d{4}-\d{2}-\d{2}$/.test(key) ? dayLabel(key) : key)
 const showDate = computed(() => props.view.group === 'cat' || ['big', 'small'].includes(props.view.sort))
+// By day, in date order: the days sit on a timeline, like the Latest page.
+const timeline = computed(() => props.view.group === 'date' && ['new', 'old'].includes(props.view.sort))
+const today = localToday()
+const daySums = (items) => summarise(items)
 const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.view.sort === up ? 'sortUp' : 'switcher')
 </script>
 
@@ -51,12 +56,34 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
         <span>Category</span>
         <button class="amount" title="Sort by size" @click="$emit('set-sort', view.sort === 'big' ? 'small' : 'big')">Amount <AppIcon :name="sortIcon('big', 'small')" /></button>
       </div>
-      <div id="txs">
+      <div id="txs" :class="{ timeline }">
         <template v-for="group in groups" :key="group.key">
           <div v-if="group.monthStart" class="monthmark">
             <strong>{{ monthLabel(group.monthStart.month) }}</strong>
             <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }} · <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
           </div>
+          <div v-if="timeline" class="tl-day">
+            <span class="tl-dot" :class="{ in: daySums(group.items).moneyIn > 0 }" aria-hidden="true"></span>
+            <h3>
+              {{ dayName(group.key, today) }}
+              <small>
+                <template v-if="daySums(group.items).moneyIn">{{ signed(daySums(group.items).moneyIn) }} in</template>
+                <template v-if="daySums(group.items).moneyIn && daySums(group.items).moneyOut"> · </template>
+                <template v-if="daySums(group.items).moneyOut">{{ kr(daySums(group.items).moneyOut) }} out</template>
+              </small>
+            </h3>
+            <div class="tl-items">
+              <PaymentRow
+                v-for="t in group.items" :key="t.id" :payment="t"
+                :options="t.transferTo ? [] : optionsFor(t)" :account-name="accountName(t.account)"
+                :account-color="accountColor(t.account)" :category-color="t.transferTo ? null : categoryColor(t.category)" :color-of="categoryColor"
+                @categorise="(id, category) => $emit('categorise', id, category)"
+                @set-category-color="(name, c) => $emit('set-category-color', name, c)"
+                :note="noteFor(t.id)" :selected="openId === t.id" @open="$emit('open', $event)"
+              />
+            </div>
+          </div>
+          <template v-else>
           <div class="group"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
           <PaymentRow
             v-for="t in group.items" :key="t.id" :payment="t"
@@ -66,6 +93,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
             @set-category-color="(name, c) => $emit('set-category-color', name, c)"
             :note="noteFor(t.id)" :selected="openId === t.id" @open="$emit('open', $event)"
           />
+          </template>
         </template>
         <div v-if="!groups.length" class="empty">No payments match. Try another filter or other months.</div>
       </div>

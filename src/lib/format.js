@@ -20,6 +20,18 @@ export function periodName(from, to) {
   return `${monthLabel(from)} to ${monthLabel(to)}`
 }
 export const dayLabel = (iso) => fmt({ day: 'numeric', month: 'long' }).format(asDate(iso))
+// A day for the timelines: "Today", "Yesterday" or "Wednesday 2 December". `today` is a
+// day like "2026-12-03" in your own time zone.
+export function dayName(iso, today) {
+  if (iso === today) return 'Today'
+  const yesterday = asDate(today)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  if (iso === yesterday.toISOString().slice(0, 10)) return 'Yesterday'
+  return fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso))
+}
+// Today in your own time zone, as "2026-12-03".
+export const localToday = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
 // Short account labels for tight places (payment rows, the header): the name, plus
 // the last four digits of the account number when another account has the same name.

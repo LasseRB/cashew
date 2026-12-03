@@ -2,8 +2,8 @@
 // The front page: what has happened since your last visit, day by day on a timeline.
 // Moves between your own accounts on a day are gathered into one line.
 import { computed, ref, watch } from 'vue'
-import { kr, signed } from '../lib/format.js'
-import { daysBefore, isoDay, latestMovements } from '../lib/movements.js'
+import { dayName as nameOfDay, kr, localToday, signed } from '../lib/format.js'
+import { daysBefore, latestMovements } from '../lib/movements.js'
 import { colorVar } from '../lib/colors.js'
 import { TRANSFERS, UNSORTED } from '../lib/finance.js'
 import AccountLabel from './AccountLabel.vue'
@@ -24,9 +24,8 @@ const props = defineProps({
 const emit = defineEmits(['open', 'show-unsorted', 'shown'])
 
 // Days in your own time zone (a visit late in the evening is that day, not the next).
-const localDay = (date) => isoDay(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())))
-const today = localDay(new Date())
-const visitDay = props.lastVisit ? localDay(new Date(props.lastVisit)) : null
+const today = localToday()
+const visitDay = props.lastVisit ? localToday(new Date(props.lastVisit)) : null
 
 // Since your last login; on your first, the last 7 days.
 const sinceFor = (p) => (p === 'visit' && visitDay ? visitDay : daysBefore(props.asOf, p === '30' ? 29 : 6))
@@ -37,11 +36,7 @@ watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.ite
 
 const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
 const fmt = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
-function dayName(iso) {
-  if (iso === today) return 'Today'
-  if (iso === daysBefore(today, 1)) return 'Yesterday'
-  return fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso))
-}
+const dayName = (iso) => nameOfDay(iso, today)
 const sinceText = computed(() => {
   const day = fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(latest.value.since))
   if (period.value === 'visit' && !visitDay) return `This is your first login here, so this shows the last 7 days, from ${day}.`

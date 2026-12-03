@@ -55,3 +55,12 @@ test('a visit within the hour keeps the previous visit', () => {
   const reload = nextVisits(later, new Date('2026-12-03T09:20:00Z'))
   assert.equal(reload.previous, '2026-12-01T08:00:00.000Z')
 })
+
+test('timeline day names', async () => {
+  const { dayName, localToday } = await import('../src/lib/format.js')
+  assert.equal(dayName('2026-12-03', '2026-12-03'), 'Today')
+  assert.equal(dayName('2026-11-30', '2026-12-01'), 'Yesterday')
+  assert.equal(dayName('2026-12-02', '2026-12-03'), 'Yesterday')
+  assert.equal(dayName('2026-11-25', '2026-12-03'), 'Wednesday 25 November')
+  assert.equal(localToday(new Date(2026, 0, 5, 23, 30)), '2026-01-05')
+})

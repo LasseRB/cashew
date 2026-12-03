@@ -51,6 +51,11 @@ By day, in date order, Payments uses the same timeline as Latest: a dot and head
 ("Today", "Yesterday", "Wednesday 2 December") with its money in and out, and that day's
 payments in a card. By category, or sorted by size, it is a plain list.
 
+Page changes (Latest, Payments, Statistics) fade and slide a little, with
+[Motion for Vue](https://motion.dev/docs/vue) (`motion-v`, in `LedgerApp.vue`). It is off when
+your system asks for less motion. Payments and Statistics have some room at the sides (up to
+1240px wide); Latest is a narrower column.
+
 User menu: your picture in the top right corner (`UserMenu.vue`, after ReUI's
 c-dropdown-menu-15). It is your Gravatar picture when `APP_EMAIL` is set (the browser asks
 gravatar.com by the SHA-256 of the email), else its first letter, else an outline. The menu

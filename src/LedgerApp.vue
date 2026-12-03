@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
 import BankStatus from './components/BankStatus.vue'
@@ -41,6 +42,14 @@ const {
   summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, comingUp, outlook,
 } = ledger
 const { toast, show, dismiss } = useToast()
+
+// Switching pages: the old one fades out and the new one fades and slides in. Off when
+// your system asks for less motion (MotionConfig reducedMotion="user").
+const page = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } },
+  exit: { opacity: 0, y: -4, transition: { duration: 0.12, ease: 'easeIn' } },
+}
 
 // Your visits, for "What's happened since your last visit" (kept in this browser).
 function recordVisit() {
@@ -187,6 +196,9 @@ function dismissSuggestion(g) {
       @drop-payment="categorise" @close="closeSidebar" @set-color="ledger.setCategoryColor"
     />
     <main :inert="sidebarOpen || sheetOpen">
+      <MotionConfig reduced-motion="user">
+      <AnimatePresence mode="wait" :initial="false">
+      <motion.div :key="view.mode" class="page" :class="{ roomy: view.mode !== 'latest' }" v-bind="page">
       <LatestMovements
         v-if="view.mode === 'latest'"
         :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :last-visit="lastVisit"
@@ -219,6 +231,9 @@ function dismissSuggestion(g) {
         @set-group="view.group = $event" @set-sort="view.sort = $event" @search="view.search = $event"
       />
       </template>
+      </motion.div>
+      </AnimatePresence>
+      </MotionConfig>
       <BankStatus
         :source="source" :bank="bank" :fetched-at="fetchedAt" :currencies="currencies" :auth="auth"
         @refresh="$emit('refresh')" @connect="$emit('connect')" @disconnect="$emit('disconnect')" @sign-out="$emit('sign-out')"

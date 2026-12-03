@@ -642,3 +642,7 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .useritem.danger svg{opacity:1}
 .useritem.danger:hover,.useritem.danger:focus-visible{background:color-mix(in oklab,var(--c-red) 10%,transparent)}
 @media(max-width:860px){header{padding-right:56px}.usermenu{position:absolute;top:10px;right:14px}}
+
+/* Pages: Payments and Statistics get some room at the sides (Latest is a narrow column) */
+.page.roomy{max-width:1240px;margin-inline:auto}
+@container (min-width:900px){.page.roomy{padding-inline:24px}}

@@ -19,7 +19,10 @@ input::placeholder{color:var(--muted-fg)}
 svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 small{color:var(--muted-fg);font-size:12px}
 kbd{font:500 12px Inter,sans-serif;background:var(--muted);color:var(--muted-fg);border-radius:4px;padding:0 5px;line-height:20px}
-header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--border)}
+header{position:sticky;top:0;z-index:4;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--border)}
+/* Tabs sit in the middle; the left and right groups share what is left. */
+.hside{display:flex;gap:8px;align-items:center;min-width:0}
+.hright{justify-content:flex-end}
 .slash{color:var(--ring);opacity:.5;font-size:20px;font-weight:300}
 #switch{border:0;box-shadow:none;background:none;padding:4px 6px;gap:8px;height:auto;min-height:32px;white-space:normal;text-align:left}
 #switch .switch-name{min-width:0;overflow-wrap:anywhere}
@@ -232,7 +235,7 @@ button.link:hover{background:none}
 .hexrow{display:flex;align-items:center;gap:8px}.hexrow .dot{width:20px;height:20px;margin:0}.hexrow input{flex:1;font-family:ui-monospace,monospace;font-size:13px}
 
 /* Payments | Statistics switch */
-.viewtabs{margin-left:4px}.viewtabs button{height:28px;padding:0 12px;font-size:14px}
+.viewtabs button{height:28px;padding:0 12px;font-size:14px}
 
 /* Statistics view */
 .stats-view{display:flex;flex-direction:column;gap:16px}
@@ -505,12 +508,12 @@ button.danger:hover{background:color-mix(in oklch,var(--c-red) 88%,#000)}
 @media(prefers-color-scheme:dark){:root{--calc-acct:oklch(.72 .14 255);--calc-num:oklch(.76 .12 75);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}}
 main{padding-bottom:calc(var(--calc-space,0px) + 48px)}
 #toast{bottom:calc(var(--calc-space,0px) + 16px)}
-.calc{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--calc-h,50vh);max-height:calc(100dvh - 56px);display:flex;flex-direction:column;background:var(--pop);border-top:1px solid var(--border);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px -8px #0000002e;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
-.calc.folded{transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .26s cubic-bezier(.2,.7,.3,1),visibility 0s .26s}
+.calc{position:fixed;right:16px;bottom:16px;z-index:5;width:min(620px,calc(100vw - 32px));height:var(--calc-h,50vh);max-height:calc(100dvh - 88px);display:flex;flex-direction:column;overflow:hidden;background:var(--pop);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 30px -8px #0000003d;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
+.calc.folded{transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .26s cubic-bezier(.2,.7,.3,1),visibility 0s .26s}
 .calc.dragging{transition:none}
 /* Dragging a card: a folded calculator peeks up so you can drop it there. */
-body.calc-drag .calc.folded{visibility:visible;transform:translateY(calc(100% - 46px));transition:transform .2s cubic-bezier(.2,.7,.3,1)}
-.calc.dropping{border-top-color:var(--ring);box-shadow:0 0 0 2px var(--ring),0 -8px 30px -8px #0000002e}
+body.calc-drag .calc.folded{visibility:visible;transform:translateY(calc(100% - 46px + 16px));transition:transform .2s cubic-bezier(.2,.7,.3,1)}
+.calc.dropping{border-color:var(--ring);box-shadow:0 0 0 2px var(--ring),0 8px 30px -8px #0000003d}
 .calc.dropping .calc-grab{background:color-mix(in oklab,var(--calc-acct) 10%,var(--pop))}
 @media(prefers-reduced-motion:reduce){.calc{transition:none}}
 .calc-grab{position:relative;flex:none;display:flex;align-items:center;gap:10px;height:46px;padding:0 16px;cursor:ns-resize;touch-action:none;user-select:none;border-bottom:1px solid var(--border)}
@@ -565,9 +568,12 @@ body.calc-drag .calc.folded{visibility:visible;transform:translateY(calc(100% - 
 /* While it is open, balances and amounts on the page can be clicked to add them. */
 body.calc-open [data-calc-pay],body.calc-open [data-calc-acct]{cursor:copy;border-radius:5px;box-shadow:0 0 0 1px var(--input);transition:box-shadow .15s,background .15s}
 body.calc-open [data-calc-pay]:hover,body.calc-open [data-calc-acct]:hover{background:var(--muted);box-shadow:0 0 0 1px var(--ring)}
-.calctoggle{height:32px;padding:0 10px}
+/* The calculator's button waits in the lower right corner, where the drawer opens. */
+.calctoggle{position:fixed;right:16px;bottom:16px;z-index:5;height:40px;padding:0 14px;gap:8px;border-radius:99px;box-shadow:0 4px 14px -4px #00000040;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .calctoggle kbd{line-height:18px}
-@media(max-width:860px){.calctoggle span,.calctoggle kbd{display:none}.calctoggle{width:32px;padding:0}}
+body.calc-open .calctoggle,body.calc-drag .calctoggle{visibility:hidden}
+@media(max-width:860px){.calctoggle span,.calctoggle kbd{display:none}.calctoggle{width:44px;height:44px;padding:0}}
+@media(max-width:560px){.calc{right:0;bottom:0;width:100%;border-width:1px 0 0;border-radius:14px 14px 0 0}}
 @media(max-width:560px){.calc-sheet{grid-template-columns:minmax(0,1fr) minmax(92px,max-content)}.calc-editor textarea,.calc-mirror,.calc-res{font-size:13px}.calc-peek{display:none}.calc-wide{display:none}.calc-grab{padding:0 12px}}
 
 /* Sorting suggestions (SortSuggestions.vue) */
@@ -651,7 +657,7 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .useritem.danger{color:var(--c-red);background:none;border:0}
 .useritem.danger svg{opacity:1}
 .useritem.danger:hover,.useritem.danger:focus-visible{background:color-mix(in oklab,var(--c-red) 10%,transparent)}
-@media(max-width:860px){header{padding-right:56px}.usermenu{position:absolute;top:10px;right:14px}}
+@media(max-width:860px){header{display:flex;flex-wrap:wrap;justify-content:center}.hleft{flex:0 0 100%;flex-wrap:wrap;justify-content:center;padding-inline:36px}#sidetoggle{position:absolute;top:10px;left:14px}.hright{display:contents}.usermenu{position:absolute;top:10px;right:14px}}
 
 /* Pages: Payments and Statistics get some room at the sides (Latest is a narrow column) */
 .page.roomy{max-width:1240px;margin-inline:auto}
@@ -680,3 +686,34 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .settings-label{font-weight:600}
 .settings-row.end{justify-content:flex-end}
 @media(max-width:420px){.name-pair{grid-template-columns:1fr}}
+
+/* Small screens: the views move from the header to a floating bar at the bottom,
+   with the calculator's round button beside it. */
+.bottomnav{display:none}
+@media(max-width:860px){
+.viewtabs{display:none}
+.bottomnav{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;gap:2px;width:min(340px,calc(100vw - 92px));padding:4px;background:color-mix(in oklab,var(--pop) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:99px;box-shadow:0 8px 24px -8px #00000040}
+.bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;padding:0;border:0;border-radius:99px;background:none;box-shadow:none;color:var(--muted-fg);font-size:11px;font-weight:500}
+.bottomnav button svg{width:20px;height:20px}
+.bottomnav button.on{background:var(--muted);color:var(--fg)}
+.calctoggle{width:58px;height:58px}
+main{padding-bottom:calc(var(--calc-space,0px) + 100px)}
+#toast{bottom:calc(var(--calc-space,0px) + 88px)}
+}
+@media(min-width:561px) and (max-width:860px){.bottomnav{left:50%;transform:translateX(-50%)}}
+/* Small screens: the header keeps only the account switcher. The month switcher moves
+   next to the page heading, and the cashew name to the top of the sidebar. */
+.pagemonths,.sidebrand{display:none}
+@media(max-width:860px){
+.headmonths,header .brand,header .slash,.headbadge{display:none}
+.pagemonths{display:flex;margin-left:auto}
+.sidebrand{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 14px 4px;font-size:16px}
+}
+/* Phones: too narrow to share a line, so the month switcher gets the top row. */
+@media(max-width:560px){
+.blabel{flex-wrap:wrap}
+.pagemonths{order:-1;flex:0 0 100%;margin:0 0 10px}
+.pagemonths .mp{flex:1}.pagemonths .mp-button{width:100%}
+}
+/* Small screens: leave out the small explaining lines under headings and cards. */
+@media(max-width:860px){.help{display:none!important}}

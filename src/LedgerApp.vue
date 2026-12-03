@@ -5,6 +5,7 @@ import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
 import BankStatus from './components/BankStatus.vue'
 import CalculatorDrawer from './components/CalculatorDrawer.vue'
+import MonthNav from './components/MonthNav.vue'
 import CategorySidebar from './components/CategorySidebar.vue'
 import ColorMenu from './components/ColorMenu.vue'
 import ComingUp from './components/ComingUp.vue'
@@ -181,14 +182,13 @@ function dismissSuggestion(g) {
   <AppHeader
     :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
-    :calc-open="calcOpen" @toggle-calc="calcOpen = !calcOpen"
     :auth="auth" :profile="profile" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')" @settings="$emit('settings')"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">
     <CategorySidebar
       :inert="sheetOpen || view.mode === 'latest'" :away="view.mode === 'latest'"
-      :open="sidebarOpen" :rows="categoryRows" :categories="ledger.categories"
+      :open="sidebarOpen" :demo="source === 'demo'" :rows="categoryRows" :categories="ledger.categories"
       :direction="view.direction" :selected="view.categories"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
       :period="calcPeriod(view.from, view.month, account)" :add-category="ledger.addCategory" :category-color="ledger.categoryColor" :category-use="ledger.categoryUse" :rename-category="ledger.renameCategory" :show-for="ledger.showFor" @set-show="ledger.setShowFor"
@@ -211,13 +211,13 @@ function dismissSuggestion(g) {
         :stats="ledger.stats.value" :month="view.month" :from="view.from" :account="account" :so-far="soFar"
         :category-color="ledger.categoryColor" @show-category="showCategory"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
-      />
+      ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></StatsView>
       <template v-else>
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
         :month="view.month" :from="view.from" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
         @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
-      />
+      ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></MonthOverview>
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
       <SortSuggestions
         :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor" :options-for="suggestionOptions"

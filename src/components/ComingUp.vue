@@ -31,7 +31,7 @@ const shown = computed(() => (expanded.value ? props.items : props.items.slice(0
       <AppIcon name="chevronDown" />
     </button>
     <div v-if="open" id="upbody" class="panel grid-panel">
-      <small class="upwhen">The 31 days after {{ dayLabel(asOf) }}, whichever month you view.</small>
+      <small class="upwhen help">The 31 days after {{ dayLabel(asOf) }}, whichever month you view.</small>
       <div v-if="items.length" class="upsum">
         <template v-if="outlook.afterOut >= 0">
           <span>After these payments, you'd have about</span><b>{{ kr(outlook.afterOut) }}</b>

@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import AccountSwitcher from './AccountSwitcher.vue'
 import AppIcon from './AppIcon.vue'
-import MonthPicker from './MonthPicker.vue'
+import MonthNav from './MonthNav.vue'
 import UserMenu from './UserMenu.vue'
 
 defineProps({
@@ -16,16 +16,18 @@ defineProps({
   demo: Boolean,
   mode: { type: String, default: 'payments' },
   accountColor: { type: Function, required: true },
-  calcOpen: Boolean,
   auth: { type: String, default: null },
   profile: { type: Object, default: null },
 })
-defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'toggle-calc', 'sign-out', 'leave-demo', 'settings'])
+defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'sign-out', 'leave-demo', 'settings'])
 
 // The sidebar sits under the header, so publish the header's real height.
 const header = ref(null)
-// The shortcut for the month buttons' hints: ⌘ on a Mac, Ctrl elsewhere.
-const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+const VIEWS = [
+  { mode: 'latest', label: 'Latest', icon: 'clock' },
+  { mode: 'payments', label: 'Payments', icon: 'list' },
+  { mode: 'stats', label: 'Statistics', icon: 'chart' },
+]
 let observer
 onMounted(() => {
   observer = new ResizeObserver(() => {
@@ -38,25 +40,28 @@ onUnmounted(() => observer?.disconnect())
 
 <template>
   <header ref="header">
-    <button v-if="mode !== 'latest'" id="sidetoggle" class="mobile" aria-controls="side" :aria-expanded="sidebarOpen" aria-label="Show categories" @click="$emit('open-sidebar')">
-      <AppIcon name="sidebar" />
-    </button>
-    <strong>cashew</strong><span class="slash">/</span>
-    <AccountSwitcher :accounts="accounts" :selected="account" :account-color="accountColor" @set-color="(id, c) => $emit('set-account-color', id, c)" @rename="(id, n) => $emit('rename-account', id, n)" @pick="$emit('pick', $event)" />
+    <div class="hside hleft">
+      <button v-if="mode !== 'latest'" id="sidetoggle" class="mobile" aria-controls="side" :aria-expanded="sidebarOpen" aria-label="Show categories" @click="$emit('open-sidebar')">
+        <AppIcon name="sidebar" />
+      </button>
+      <strong class="brand">cashew</strong><span class="slash">/</span>
+      <AccountSwitcher :accounts="accounts" :selected="account" :account-color="accountColor" @set-color="(id, c) => $emit('set-account-color', id, c)" @rename="(id, n) => $emit('rename-account', id, n)" @pick="$emit('pick', $event)" />
+      <span v-if="demo" class="badge headbadge">Demo data, not your bank</span>
+    </div>
     <nav class="tabs viewtabs" aria-label="View">
       <button :class="{ on: mode === 'latest' }" :aria-pressed="mode === 'latest'" @click="$emit('set-mode', 'latest')">Latest</button>
       <button :class="{ on: mode === 'payments' }" :aria-pressed="mode === 'payments'" @click="$emit('set-mode', 'payments')">Payments</button>
       <button :class="{ on: mode === 'stats' }" :aria-pressed="mode === 'stats'" @click="$emit('set-mode', 'stats')">Statistics</button>
     </nav>
-    <span v-if="demo" class="badge">Demo data, not your bank</span>
-    <button type="button" class="calctoggle" :class="{ on: calcOpen }" aria-controls="calc" :aria-expanded="calcOpen" :title="`Calculator (${mod === '⌘' ? '⌘J' : 'Ctrl+J'})`" @click="$emit('toggle-calc')">
-      <AppIcon name="calc" /><span>Calculator</span><kbd>{{ mod === '⌘' ? '⌘J' : 'Ctrl+J' }}</kbd>
-    </button>
-    <div v-if="mode !== 'latest'" class="months">
-      <button :aria-label="from === month ? 'Previous month' : 'Move back a month'" :title="`${from === month ? 'Previous month' : 'Move back a month'} (${mod}←)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowLeft' : 'Control+ArrowLeft'" :disabled="from === months[0]" @click="$emit('step', -1)"><AppIcon name="left" /></button>
-      <MonthPicker :from="from" :to="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" />
-      <button :aria-label="from === month ? 'Next month' : 'Move on a month'" :title="`${from === month ? 'Next month' : 'Move on a month'} (${mod}→)`" :aria-keyshortcuts="mod === '⌘' ? 'Meta+ArrowRight' : 'Control+ArrowRight'" :disabled="month === months.at(-1)" @click="$emit('step', 1)"><AppIcon name="right" /></button>
+    <!-- On small screens the same three views sit in a bar at the bottom instead. -->
+    <nav class="bottomnav" aria-label="View">
+      <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" @click="$emit('set-mode', t.mode)">
+        <AppIcon :name="t.icon" /><span>{{ t.label }}</span>
+      </button>
+    </nav>
+    <div class="hside hright">
+      <MonthNav v-if="mode !== 'latest'" class="headmonths" :from="from" :month="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" @step="$emit('step', $event)" />
+      <UserMenu :profile="profile" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" @settings="$emit('settings')" />
     </div>
-    <UserMenu :profile="profile" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" @settings="$emit('settings')" />
   </header>
 </template>

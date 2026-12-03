@@ -92,7 +92,7 @@ const partText = (line, part) =>
     <div class="latest-head">
       <div>
         <h1 id="latest-title">{{ greeting }}</h1>
-        <p>{{ sinceText }}</p>
+        <p class="help">{{ sinceText }}</p>
       </div>
       <nav class="tabs" aria-label="Period">
         <button v-for="[key, label] in periods" :key="key" :class="{ on: period === key }" :aria-pressed="period === key" @click="period = key">{{ label }}</button>

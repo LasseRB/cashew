@@ -135,10 +135,11 @@ const trendRow = (c) => {
   <div class="stats-view">
     <div class="sv-title">
       <div>
-        <small>{{ isAll ? 'All accounts' : account.name }}{{ previousName ? ` · compared with ${previousName}` : '' }}</small>
+        <small class="help">{{ isAll ? 'All accounts' : account.name }}{{ previousName ? ` · compared with ${previousName}` : '' }}</small>
         <h1>{{ soFar ? `${name} so far` : `${name} in numbers` }}</h1>
       </div>
-      <small class="sv-hint">Drag a card by <AppIcon name="grip" /> to move it.<button v-if="layout" class="link" @click="$emit('update:layout', null)">Reset layout</button></small>
+      <slot name="months" />
+      <small class="sv-hint help">Drag a card by <AppIcon name="grip" /> to move it.<button v-if="layout" class="link" @click="$emit('update:layout', null)">Reset layout</button></small>
     </div>
 
     <DashGrid :cards="CARDS" :layout="layout" @update:layout="$emit('update:layout', $event)">
@@ -172,7 +173,7 @@ const trendRow = (c) => {
             </button>
             <div v-if="!s.categories.length" class="empty">No spending in {{ name }}.</div>
           </div>
-          <small class="ffoot">Bars use your category colours. Click a category to see its payments.</small>
+          <small class="ffoot help">Bars use your category colours. Click a category to see its payments.</small>
         </section>
       </template>
 
@@ -192,7 +193,7 @@ const trendRow = (c) => {
             </div>
             <div class="sv-axis"><span v-for="(m, k) in chart.bars" :key="m.month" :class="{ now: k === chart.bars.length - 1 }">{{ showLabel(k) ? asShort(m.month) : '' }}</span></div>
           </div>
-          <small class="ffoot">{{ soFar ? 'Earlier months count the same days. ' : '' }}Moves between your own accounts are left out.</small>
+          <small class="ffoot help">{{ soFar ? 'Earlier months count the same days. ' : '' }}Moves between your own accounts are left out.</small>
         </section>
       </template>
 
@@ -253,7 +254,7 @@ const trendRow = (c) => {
             </template>
             <div v-else class="empty">Comparisons start once there is more than one month of payments.</div>
           </div>
-          <small v-if="trends.length" class="ffoot">Bar: {{ latestName }}{{ soFar ? ' so far' : '' }}. Dark tick: the category's usual month (its average). Hover the small bars for the amounts.</small>
+          <small v-if="trends.length" class="ffoot help">Bar: {{ latestName }}{{ soFar ? ' so far' : '' }}. Dark tick: the category's usual month (its average). Hover the small bars for the amounts.</small>
         </section>
       </template>
     </DashGrid>

@@ -426,6 +426,9 @@ defineExpose({ toggle, shortcut })
       </div>
     </div>
   </section>
+  <button type="button" class="calctoggle" aria-controls="calc" :aria-expanded="open" :title="`Calculator (${shortcut})`" :inert="$attrs.inert" @click="toggle">
+    <AppIcon name="calc" /><span>Calculator</span><kbd>{{ shortcut }}</kbd>
+  </button>
   <Teleport to="body">
     <div v-if="pickerOpen" ref="picker" class="calc-picker" :style="pickerPos">
       <input ref="pickInput" v-model="query" placeholder="Search accounts and payments" aria-label="Search accounts and payments" autocomplete="off" @input="active = 0" @keydown="pickKeys">

@@ -9,6 +9,7 @@ import DashGrid from './DashGrid.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
 
 const props = defineProps({
+  demo: Boolean,
   rows: { type: Array, required: true },
   categories: { type: Array, required: true },
   direction: { type: String, required: true },
@@ -76,6 +77,7 @@ function drop(event, category) {
 
 <template>
   <aside id="side" :class="{ open, away }" aria-labelledby="cattitle">
+    <div class="sidebrand"><strong>cashew</strong><span v-if="demo" class="badge">Demo data, not your bank</span></div>
     <div class="shead">
       <h2 id="cattitle">{{ direction === 'out' ? 'Where it went' : 'Where it came from' }}</h2>
       <button class="mobile sideclose" aria-label="Close categories" @click="$emit('close')"><AppIcon name="close" /></button>
@@ -113,6 +115,6 @@ function drop(event, category) {
       <input v-model="name" placeholder="New category" maxlength="30" aria-label="New category name" @input="error = ''" />
       <button>Add</button>
     </form>
-    <div class="sfoot" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Right-click to rename, colour or delete.' }}</div>
+    <div class="sfoot" :class="{ help: !error }" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Right-click to rename, colour or delete.' }}</div>
   </aside>
 </template>

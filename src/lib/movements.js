@@ -86,37 +86,71 @@ export function latestMovements(transactions, { since = null, only = null, accou
   }
 }
 
-// Your visits, kept as { previous, started, seen, before }:
+// A payment by what it is, not by the bank's id: banks give some payments (often pending
+// ones) a new id each time we fetch, and change the date when they book them. Two payments
+// with the same key are told apart by counting (see newSince).
+export const paymentKey = (t) => `${t.account}|${Math.round(t.amount * 100)}|${String(t.name ?? '').trim().toLowerCase()}`
+
+const countKeys = (keys) => {
+  const counts = new Map()
+  for (const k of keys) counts.set(k, (counts.get(k) ?? 0) + 1)
+  return counts
+}
+// Both lists together, each key as many times as the list that has it most.
+function mergeKeys(a, b) {
+  const counts = countKeys(a)
+  for (const [k, n] of countKeys(b)) counts.set(k, Math.max(n, counts.get(k) ?? 0))
+  return [...counts].flatMap(([k, n]) => Array(n).fill(k))
+}
+
+// Your visits, kept as { v: 2, previous, started, seen, before }:
 //   previous, started when your last visit and this one began (ISO times)
-//   seen              ids of the payments shown to you so far, this visit included
-//   before            ids you had seen by the end of your last visit: anything not in it
-//                     is new since then (null: not known yet, see isNewSince)
+//   seen              the payments shown to you so far, this visit included (paymentKey,
+//                     once per payment, so two coffees at the same price count twice)
+//   before            the same, as it was at the end of your last visit: what isn't in it
+//                     is new since then (null: not known yet, see newSince)
+// `payments` are the ones up to today: payments dated later haven't happened yet.
 // Opening the app again within an hour of when this visit began is the same visit, so a
 // reload or fetching again keeps "new since last time" as it was (and adds what came in
 // to `seen`). The hour counts from the start, so using the app often still makes new visits.
-export function nextVisits(saved, now, ids = [], gapMs = 60 * 60 * 1000) {
+// Older versions kept the bank's ids instead (no `v`); those can't be compared, so they
+// start over, keeping only when you were here.
+export function nextVisits(saved, now, payments = [], gapMs = 60 * 60 * 1000) {
+  const keys = payments.map(paymentKey)
   const started = saved?.started ?? saved?.latest ?? null // `latest`: kept by older versions
-  const seen = Array.isArray(saved?.seen) ? saved.seen : null
+  const current = saved?.v === 2
+  const seen = current && Array.isArray(saved.seen) ? saved.seen : null
   if (started && now - new Date(started) < gapMs) {
     return {
+      v: 2,
       previous: saved.previous ?? null,
       started,
-      seen: [...new Set([...(seen ?? []), ...ids])],
-      before: Array.isArray(saved.before) ? saved.before : null,
+      seen: mergeKeys(seen ?? [], keys),
+      before: current && Array.isArray(saved.before) ? saved.before : null,
     }
   }
-  return { previous: started, started: now.toISOString(), seen: [...ids], before: seen }
+  return { v: 2, previous: started, started: now.toISOString(), seen: keys, before: seen }
 }
 
-// Which payments are new since your last visit. Uses the payments you had seen; visits
-// saved before those were kept fall back to days after your last visit's day (a payment
-// can't be "earlier today" without a time, so that day counts as seen). Returns null on
-// your first visit, when there is nothing to compare with.
-export function isNewSince(visits, visitDay) {
+// Which payments are new since your last visit, as a test for one payment (null on your
+// first visit, when there is nothing to compare with). With what you had seen: for each
+// kind of payment, the oldest ones are the ones you saw and any more are new. Without it
+// (a visit saved by an older version): payments dated after your last visit's day, as a
+// payment can't be "earlier today" without a time. Never payments dated after `today`.
+export function newSince(visits, transactions, visitDay, today) {
+  const past = transactions.filter((t) => t.date <= today)
   if (visits?.before) {
-    const before = new Set(visits.before)
-    return (t) => !before.has(t.id)
+    const left = countKeys(visits.before)
+    const isNew = new Set()
+    const byAge = [...past].sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)))
+    for (const t of byAge) {
+      const k = paymentKey(t)
+      const n = left.get(k) ?? 0
+      if (n > 0) left.set(k, n - 1)
+      else isNew.add(t.id)
+    }
+    return (t) => isNew.has(t.id)
   }
-  if (visitDay) return (t) => t.date > visitDay
+  if (visitDay) return (t) => t.date > visitDay && t.date <= today
   return null
 }

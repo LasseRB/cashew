@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { dayLabel, dayName as nameOfDay, kr, localToday, signed } from '../lib/format.js'
 import { calcPayment, calcValue } from '../lib/calcCard.js'
-import { daysBefore, isNewSince, latestMovements } from '../lib/movements.js'
+import { daysBefore, latestMovements, newSince } from '../lib/movements.js'
 import { colorVar } from '../lib/colors.js'
 import { TRANSFERS, UNSORTED } from '../lib/finance.js'
 import AccountLabel from './AccountLabel.vue'
@@ -28,8 +28,10 @@ const emit = defineEmits(['open', 'show-unsorted', 'shown'])
 // Days in your own time zone (a visit late in the evening is that day, not the next).
 const today = localToday()
 const visitDay = props.visits?.previous ? localToday(new Date(props.visits.previous)) : null
+// Payments up to today: the bank also lists ones planned for later, which haven't happened.
+const past = computed(() => props.transactions.filter((t) => t.date <= today))
 // The payments you hadn't seen at your last login (null on your first).
-const isNew = isNewSince(props.visits, visitDay)
+const isNew = newSince(props.visits, props.transactions, visitDay, today)
 
 // Since your last login: the payments that are new to you, whatever day the bank gave
 // them (banks often book a payment days later). On your first login there is nothing to
@@ -39,10 +41,10 @@ const periods = [['visit', 'Since last login'], ['7', 'Last 7 days'], ['30', 'La
 const sinceFor = (p) => daysBefore(props.asOf, p === '30' ? 29 : 6)
 const latest = computed(() =>
   period.value === 'visit' && isNew
-    ? latestMovements(props.transactions, { only: isNew, account: props.account.id })
+    ? latestMovements(past.value, { only: isNew, account: props.account.id })
     : period.value === 'visit'
-    ? latestMovements(props.transactions, { only: () => false, account: props.account.id })
-    : latestMovements(props.transactions, { since: sinceFor(period.value), account: props.account.id }),
+    ? latestMovements(past.value, { only: () => false, account: props.account.id })
+    : latestMovements(past.value, { since: sinceFor(period.value), account: props.account.id }),
 )
 watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.items.filter((i) => i.kind === 'payment').map((i) => i.payment.id))), { immediate: true })
 

@@ -21,6 +21,7 @@ import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
 import { nextVisits } from './lib/movements.js'
+import { localToday } from './lib/format.js'
 import { calcPeriod } from './lib/calcCard.js'
 
 const props = defineProps({
@@ -58,7 +59,9 @@ function recordVisit() {
   const key = `${storageKey}-visits`
   let saved = null
   try { saved = JSON.parse(localStorage.getItem(key)) } catch { /* blocked or damaged: start fresh */ }
-  const visits = nextVisits(saved, new Date(), props.data.transactions.map((t) => t.id))
+  // Only payments up to today: the bank also lists ones planned for later.
+  const today = localToday()
+  const visits = nextVisits(saved, new Date(), props.data.transactions.filter((t) => t.date <= today))
   try { localStorage.setItem(key, JSON.stringify(visits)) } catch { /* works, just won't remember */ }
   return visits
 }

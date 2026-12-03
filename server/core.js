@@ -2,7 +2,7 @@
 // Netlify Function (netlify/functions/api.mjs). It takes a plain request and
 // returns a plain response, so it can run anywhere and be tested without a network.
 import { randomBytes } from 'node:crypto'
-import { accountKey, accountName, keepHistory, toAppData } from './map.js'
+import { accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
 const CACHE_VERSION = 6 // raise when the shape of the data changes, so old copies are fetched again
@@ -96,6 +96,8 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
           fetchHistory(a.uid, psu),
         ])
         since[a.id] = from
+        // Shows in the server (Netlify Function) log: which statuses the bank sends.
+        console.log(`Bank payment statuses for one account: ${JSON.stringify(statusSummary(transactions))}`)
         return { ...a, balances: balances.balances, transactions }
       }),
     )

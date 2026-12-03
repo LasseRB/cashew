@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountKey, accountName, cleanName, formatNumber, keepHistory, paymentMethod, pickBalance, toAppData, toTransactions } from '../server/map.js'
+import { accountKey, accountName, cleanName, formatNumber, keepHistory, paymentMethod, pickBalance, statusSummary, toAppData, toTransactions } from '../server/map.js'
 import { UNSORTED } from '../src/lib/finance.js'
 
 const tx = (over) => ({
@@ -178,4 +178,32 @@ test('ids built from the name stay the same when names are tidied better', () =>
   assert.equal(t.method, 'Dankort')
   // Built from the name as it was tidied before DK-NOTA texts were understood.
   assert.equal(t.id, 'acc:2026-11-02|-50|DK-NOTAC5191 365 VALBY|DK-NOTAC5191 365 VALBY|1')
+})
+
+test('pending only when the bank says so and has not given a booking date', () => {
+  const [booked, dated, open] = toTransactions(
+    [tx({ entry_reference: 'a' }),
+     tx({ entry_reference: 'b', status: 'PDNG' }),
+     tx({ entry_reference: 'c', status: 'PDNG', booking_date: undefined, value_date: '2026-11-04' })],
+    'acc',
+  )
+  assert.equal(booked.pending, false)
+  assert.equal(dated.pending, false)
+  assert.equal(open.pending, true)
+})
+
+test('status summary counts statuses without payment details', () => {
+  const summary = statusSummary([
+    tx({ status: 'BOOK' }),
+    tx({ status: 'PDNG', booking_date: '2026-11-01' }),
+    tx({ status: 'PDNG', booking_date: undefined, value_date: '2026-11-05' }),
+    tx({ status: undefined }),
+  ])
+  assert.deepEqual(summary, {
+    total: 4,
+    byStatus: { BOOK: 1, PDNG: 2, none: 1 },
+    pendingWithBookingDate: 1,
+    oldestPendingDate: '2026-11-01',
+    newestPendingDate: '2026-11-05',
+  })
 })

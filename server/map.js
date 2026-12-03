@@ -92,6 +92,23 @@ export function paymentMethod(text) {
 // Words that suggest money moved between accounts (Danish and English).
 const TRANSFER_WORDS = /overf[øo]r|transfer|til konto|fra konto|egen konto|opsparing/i
 
+// Counts the bank's payment statuses, and how many pending ones carry a booking date.
+// For the server log only: no amounts, names or texts.
+export function statusSummary(raw) {
+  const summary = { total: raw.length, byStatus: {}, pendingWithBookingDate: 0, oldestPendingDate: null, newestPendingDate: null }
+  for (const t of raw) {
+    const status = t.status ?? 'none'
+    summary.byStatus[status] = (summary.byStatus[status] ?? 0) + 1
+    if (status !== 'PDNG') continue
+    if (t.booking_date) summary.pendingWithBookingDate++
+    const date = t.booking_date || t.value_date || t.transaction_date
+    if (!date) continue
+    if (!summary.oldestPendingDate || date < summary.oldestPendingDate) summary.oldestPendingDate = date
+    if (!summary.newestPendingDate || date > summary.newestPendingDate) summary.newestPendingDate = date
+  }
+  return summary
+}
+
 export function toTransactions(raw, accountId) {
   const seen = new Map()
   return raw.map((t) => {
@@ -117,7 +134,8 @@ export function toTransactions(raw, accountId) {
       amount,
       category: UNSORTED,
       transferTo: undefined,
-      pending: t.status === 'PDNG',
+      // Some banks call payments pending after booking them. A booking date means booked.
+      pending: t.status === 'PDNG' && !t.booking_date,
       // The bank's own wording, when it says more than the tidied name.
       bankText: (() => {
         const raw = [party, text].filter(Boolean).join(' · ')

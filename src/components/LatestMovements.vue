@@ -3,7 +3,7 @@
 // Moves between your own accounts on a day are gathered into one line.
 import { computed, ref, watch } from 'vue'
 import { dayName as nameOfDay, kr, localToday, signed } from '../lib/format.js'
-import { daysBefore, latestMovements } from '../lib/movements.js'
+import { daysBefore, isNewSince, latestMovements } from '../lib/movements.js'
 import { colorVar } from '../lib/colors.js'
 import { TRANSFERS, UNSORTED } from '../lib/finance.js'
 import AccountLabel from './AccountLabel.vue'
@@ -18,30 +18,40 @@ const props = defineProps({
   accountColor: { type: Function, required: true },
   categoryColor: { type: Function, required: true },
   asOf: { type: String, required: true }, // the newest day the data reaches
-  lastVisit: { type: String, default: null }, // ISO time of your visit before this one
+  visits: { type: Object, default: null }, // your visits (see nextVisits in lib/movements.js)
   openId: { type: String, default: null },
 })
 const emit = defineEmits(['open', 'show-unsorted', 'shown'])
 
 // Days in your own time zone (a visit late in the evening is that day, not the next).
 const today = localToday()
-const visitDay = props.lastVisit ? localToday(new Date(props.lastVisit)) : null
+const visitDay = props.visits?.previous ? localToday(new Date(props.visits.previous)) : null
+// The payments you hadn't seen at your last login (null on your first).
+const isNew = isNewSince(props.visits, visitDay)
 
-// Since your last login; on your first, the last 7 days.
-const sinceFor = (p) => (p === 'visit' && visitDay ? visitDay : daysBefore(props.asOf, p === '30' ? 29 : 6))
+// Since your last login: the payments that are new to you, whatever day the bank gave
+// them (banks often book a payment days later). On your first login, the last 7 days.
 const period = ref('visit')
 const periods = [['visit', 'Since last login'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]
-const latest = computed(() => latestMovements(props.transactions, { since: sinceFor(period.value), account: props.account.id }))
+const sinceFor = (p) => daysBefore(props.asOf, p === '30' ? 29 : 6)
+const latest = computed(() =>
+  period.value === 'visit' && isNew
+    ? latestMovements(props.transactions, { only: isNew, account: props.account.id })
+    : latestMovements(props.transactions, { since: sinceFor(period.value), account: props.account.id }),
+)
 watch(() => latest.value.days, (days) => emit('shown', days.flatMap((d) => d.items.filter((i) => i.kind === 'payment').map((i) => i.payment.id))), { immediate: true })
 
 const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
 const fmt = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
 const dayName = (iso) => nameOfDay(iso, today)
 const sinceText = computed(() => {
-  const day = fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(latest.value.since))
-  if (period.value === 'visit' && !visitDay) return `This is your first login here, so this shows the last 7 days, from ${day}.`
-  if (period.value === 'visit') return `You last logged in ${visitDay === today ? 'earlier today' : `on ${day}`}. This is what has happened since.`
-  return `From ${day} to the newest payment your bank has given us.`
+  const long = (iso) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso))
+  if (period.value === 'visit' && !isNew) return `This is your first login here, so this shows the last 7 days, from ${long(latest.value.since)}.`
+  if (period.value === 'visit') {
+    const when = visitDay === today ? 'earlier today' : `on ${long(visitDay)}`
+    return `You last logged in ${when}. These are the payments your bank has booked since.`
+  }
+  return `From ${long(latest.value.since)} to the newest payment your bank has given us.`
 })
 const isAll = computed(() => props.account.id === 'all')
 const unsorted = computed(() =>

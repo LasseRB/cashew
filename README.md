@@ -36,11 +36,12 @@ Latest (the first tab, `LatestMovements.vue`, `src/lib/movements.js`): what has 
 since your last login (each visit to the app), as totals (came in, went out, between your accounts) and a timeline of
 days, newest first. Each day lists money in, then money out, then moves between your own
 accounts, gathered per account they left ("You moved 5.500 kr out of Everyday: 2.000 kr to
-Savings, 3.500 kr to Shared home"). Visits are kept in this browser (`<storage key>-visits`); a
-visit within an hour of the last one counts as the same visit, so a reload changes nothing.
-"Since last login" is the default; on your first login it shows the last 7 days. "Last 7 days" and
-"Last 30 days" are there too.
-Both count back from the newest day the data reaches. Click a payment to open its details.
+Savings, 3.500 kr to Shared home"). "Since last login" shows the payments you hadn't seen at
+your last login, whatever date the bank gave them (banks often book a payment days later), so
+logging in again with nothing new shows nothing. Each visit keeps the ids of the payments shown
+(`<storage key>-visits`, in this browser); a visit within an hour of the last one counts as the
+same visit, so a reload changes nothing. On your first login in a browser it shows the last 7 days.
+"Last 7 days" and "Last 30 days" are there too. Both count back from the newest day the data reaches. Click a payment to open its details.
 
 Payments: click one to open its details in a side panel: amount, date, account and number,
 category, the bank's own text, other payments with the same name, and a note. Notes save as

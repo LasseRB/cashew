@@ -56,11 +56,11 @@ function recordVisit() {
   const key = `${storageKey}-visits`
   let saved = null
   try { saved = JSON.parse(localStorage.getItem(key)) } catch { /* blocked or damaged: start fresh */ }
-  const visits = nextVisits(saved, new Date())
+  const visits = nextVisits(saved, new Date(), props.data.transactions.map((t) => t.id))
   try { localStorage.setItem(key, JSON.stringify(visits)) } catch { /* works, just won't remember */ }
-  return visits.previous
+  return visits
 }
-const lastVisit = recordVisit()
+const visits = recordVisit()
 const latestIds = ref([]) // the payments on the front page, in order, for J and K
 
 // The calculator drawer: every account and payment (all months) can go in a sum.
@@ -201,7 +201,7 @@ function dismissSuggestion(g) {
       <motion.div :key="view.mode" class="page" :class="{ roomy: view.mode !== 'latest' }" v-bind="page">
       <LatestMovements
         v-if="view.mode === 'latest'"
-        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :last-visit="lastVisit"
+        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
         @open="openId = $event" @show-unsorted="showUnsorted" @shown="latestIds = $event"
       />

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { daysBefore, latestMovements, nextVisits } from '../src/lib/movements.js'
+import { daysBefore, isNewSince, latestMovements, nextVisits } from '../src/lib/movements.js'
 
 const t = (id, date, account, amount, extra = {}) => ({ id, date, account, name: id, amount, category: 'Other', ...extra })
 const list = [
@@ -47,13 +47,40 @@ test('daysBefore crosses months', () => {
   assert.equal(daysBefore('2026-12-03', 6), '2026-11-27')
 })
 
-test('a visit within the hour keeps the previous visit', () => {
-  const first = nextVisits(null, new Date('2026-12-01T08:00:00Z'))
-  assert.deepEqual(first, { previous: null, latest: '2026-12-01T08:00:00.000Z' })
-  const later = nextVisits(first, new Date('2026-12-03T09:00:00Z'))
+test('a new visit compares with the payments seen at the last one', () => {
+  const first = nextVisits(null, new Date('2026-12-01T08:00:00Z'), ['a', 'b'])
+  assert.deepEqual(first, { previous: null, latest: '2026-12-01T08:00:00.000Z', seen: ['a', 'b'], before: null })
+  assert.equal(isNewSince(first, null), null) // first visit: nothing to compare with
+
+  const later = nextVisits(first, new Date('2026-12-03T09:00:00Z'), ['a', 'b', 'c'])
   assert.equal(later.previous, '2026-12-01T08:00:00.000Z')
-  const reload = nextVisits(later, new Date('2026-12-03T09:20:00Z'))
-  assert.equal(reload.previous, '2026-12-01T08:00:00.000Z')
+  assert.deepEqual(later.before, ['a', 'b'])
+  const isNew = isNewSince(later, '2026-12-01')
+  // New by id, whatever its date: the bank booked 'c' with an older date.
+  assert.equal(isNew({ id: 'a', date: '2026-12-03' }), false)
+  assert.equal(isNew({ id: 'c', date: '2026-11-20' }), true)
+})
+
+test('a reload within the hour is the same visit', () => {
+  const visit = nextVisits({ previous: '2026-12-01T08:00:00Z', latest: '2026-12-03T09:00:00Z', seen: ['a', 'b'], before: ['a'] }, new Date('2026-12-03T09:20:00Z'), ['a', 'b', 'c'])
+  assert.equal(visit.previous, '2026-12-01T08:00:00Z')
+  assert.deepEqual(visit.before, ['a']) // b is still new this visit
+  assert.deepEqual(visit.seen, ['a', 'b', 'c'])
+})
+
+test('logged in earlier today and nothing new: nothing shows', () => {
+  const visit = nextVisits({ previous: null, latest: '2026-12-03T08:00:00Z', seen: ['salary', 'rent'], before: null }, new Date('2026-12-03T14:00:00Z'), ['salary', 'rent'])
+  const r = latestMovements([t('salary', '2026-12-03', 'day', 100), t('rent', '2026-12-03', 'bill', -50)], { only: isNewSince(visit, '2026-12-03') })
+  assert.equal(r.count, 0)
+  assert.deepEqual(r.days, [])
+})
+
+test('visits saved before seen payments were kept fall back to later days', () => {
+  const old = nextVisits({ previous: null, latest: '2026-12-03T08:00:00Z' }, new Date('2026-12-03T14:00:00Z'), ['x'])
+  assert.equal(old.before, null)
+  const isNew = isNewSince(old, '2026-12-03')
+  assert.equal(isNew({ id: 'x', date: '2026-12-03' }), false)
+  assert.equal(isNew({ id: 'y', date: '2026-12-04' }), true)
 })
 
 test('timeline day names', async () => {

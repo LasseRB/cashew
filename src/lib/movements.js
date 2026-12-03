@@ -49,11 +49,14 @@ function transferLines(list, account) {
   return lines
 }
 
-// Everything booked from `since` (a day, included) on, for one account or 'all'.
-// Returns the totals and the days, newest first. Each day lists money in first, then
-// money out (biggest first), then moves between your own accounts.
-export function latestMovements(transactions, { since, account = 'all' }) {
-  const list = transactions.filter((t) => t.date >= since && (account === 'all' || t.account === account))
+// Payments for one account or 'all': from `since` (a day, included) on, or, with `only`,
+// those it says yes to (the ones you haven't seen). Returns the totals and the days,
+// newest first. Each day lists money in first, then money out (biggest first), then
+// moves between your own accounts.
+export function latestMovements(transactions, { since = null, only = null, account = 'all' }) {
+  const list = transactions.filter(
+    (t) => (only ? only(t) : t.date >= since) && (account === 'all' || t.account === account),
+  )
   const dates = [...new Set(list.map((t) => t.date))].sort().reverse()
   const days = dates.map((date) => {
     const today = list.filter((t) => t.date === date)
@@ -74,7 +77,7 @@ export function latestMovements(transactions, { since, account = 'all' }) {
   // The moves as the lines show them: each once (with one account: what left and came in).
   const moved = days.flatMap((d) => d.items).filter((i) => i.kind === 'moved')
   return {
-    since,
+    since: since ?? dates.at(-1) ?? null,
     count: list.length,
     moneyIn: totals.moneyIn,
     moneyOut: totals.moneyOut,
@@ -83,10 +86,36 @@ export function latestMovements(transactions, { since, account = 'all' }) {
   }
 }
 
-// When your visits were, kept as { previous, latest } (ISO times). A visit more than an
-// hour after the latest one is a new visit, so a reload doesn't reset "since last time".
-export function nextVisits(saved, now, gapMs = 60 * 60 * 1000) {
+// Your visits, kept as { previous, latest, seen, before }:
+//   previous, latest  when your last visit and this one began (ISO times)
+//   seen              ids of the payments shown to you so far, this visit included
+//   before            ids you had seen by the end of your last visit: anything not in it
+//                     is new since then (null: not known yet, see isNewSince)
+// A visit within an hour of the latest one is the same visit, so a reload or fetching
+// again keeps "new since last time" as it was (and adds what came in to `seen`).
+export function nextVisits(saved, now, ids = [], gapMs = 60 * 60 * 1000) {
   const latest = saved?.latest
-  if (latest && now - new Date(latest) < gapMs) return { previous: saved.previous ?? null, latest: now.toISOString() }
-  return { previous: latest ?? null, latest: now.toISOString() }
+  const seen = Array.isArray(saved?.seen) ? saved.seen : null
+  if (latest && now - new Date(latest) < gapMs) {
+    return {
+      previous: saved.previous ?? null,
+      latest: now.toISOString(),
+      seen: [...new Set([...(seen ?? []), ...ids])],
+      before: Array.isArray(saved.before) ? saved.before : null,
+    }
+  }
+  return { previous: latest ?? null, latest: now.toISOString(), seen: [...ids], before: seen }
+}
+
+// Which payments are new since your last visit. Uses the payments you had seen; visits
+// saved before those were kept fall back to days after your last visit's day (a payment
+// can't be "earlier today" without a time, so that day counts as seen). Returns null on
+// your first visit, when there is nothing to compare with.
+export function isNewSince(visits, visitDay) {
+  if (visits?.before) {
+    const before = new Set(visits.before)
+    return (t) => !before.has(t.id)
+  }
+  if (visitDay) return (t) => t.date > visitDay
+  return null
 }

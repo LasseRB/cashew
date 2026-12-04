@@ -154,3 +154,52 @@ export function newSince(visits, transactions, visitDay, today) {
   if (visitDay) return (t) => t.date > visitDay && t.date <= today
   return null
 }
+
+// Latest keeps two lists of marks, each mark { id, key, date } for one payment:
+//   kept  payments that needed a category when they were new, kept on Latest until you sort
+//         them or mark them as seen (only with "Keep payments that need sorting" on)
+//   seen  payments you marked as seen this visit: they leave "Since last login"
+// A mark finds its payment by id. If the bank gave it a new id (it does for some pending
+// payments), by what it is (paymentKey) on or after the day it was marked.
+export const markFor = (t) => ({ id: t.id, key: paymentKey(t), date: t.date })
+
+// Each mark with the payment it points to (null when it is gone), in the marks' order.
+export function resolveMarks(marks, transactions) {
+  const byId = new Map(transactions.map((t) => [t.id, t]))
+  const taken = new Set(marks.filter((m) => byId.has(m.id)).map((m) => m.id))
+  return marks.map((mark) => {
+    if (byId.has(mark.id)) return { mark, payment: byId.get(mark.id) }
+    const payment = transactions
+      .filter((t) => !taken.has(t.id) && paymentKey(t) === mark.key && t.date >= mark.date)
+      .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null
+    if (payment) taken.add(payment.id)
+    return { mark, payment }
+  })
+}
+// The ids of the payments the marks point to.
+export const matchMarks = (marks, transactions) =>
+  new Set(resolveMarks(marks, transactions).filter((r) => r.payment).map((r) => r.payment.id))
+// The marks less the one pointing to payment `id`.
+export const withoutMark = (marks, transactions, id) =>
+  resolveMarks(marks, transactions).filter((r) => r.payment?.id !== id).map((r) => r.mark)
+
+// At login: what Latest keeps for review. `saved` is { visit, kept, seen } as last stored;
+// `isNew` tests which payments are new this visit (or null); `unsorted` tests whether one
+// still needs a category. Returns what to store now and the ids kept from earlier visits.
+// Kept payments that are sorted (or gone) drop off; with keep off, the list empties.
+// Seen marks last one visit (`visit` is when it began): after it, those payments aren't
+// new any more anyway.
+export function reviewAtLogin(saved, { visit, transactions, isNew, unsorted, keep }) {
+  const sameVisit = saved?.visit === visit
+  const seen = sameVisit && Array.isArray(saved.seen) ? saved.seen : []
+  const keptBefore = keep && Array.isArray(saved?.kept) ? saved.kept : []
+  const keptIds = matchMarks(keptBefore, transactions)
+  const seenIds = matchMarks(seen, transactions)
+  const kept = transactions.filter(
+    (t) => unsorted(t) && !seenIds.has(t.id) && (keptIds.has(t.id) || (keep && isNew?.(t))),
+  )
+  return {
+    stored: { visit, kept: kept.map(markFor), seen },
+    keptIds: new Set(kept.filter((t) => keptIds.has(t.id)).map((t) => t.id)),
+  }
+}

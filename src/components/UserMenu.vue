@@ -1,6 +1,6 @@
 <script setup>
 // Your picture in the top right corner (from the sign-in service, else Gravatar by your
-// email) with a menu: who is signed in, your account, the bank connection, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
+// email) with a menu: who is signed in, your account, the bank connection, app settings, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 
@@ -112,6 +112,9 @@ onUnmounted(() => {
           </button>
           <button type="button" role="menuitem" class="useritem" @click="choose('settings', 'bank')">
             <AppIcon name="bank" />Bank connection
+          </button>
+          <button type="button" role="menuitem" class="useritem" @click="choose('settings', 'app')">
+            <AppIcon name="sliders" />App settings
           </button>
           <button v-if="auth === 'ok'" type="button" role="menuitem" class="useritem danger" @click="choose('sign-out')">
             <AppIcon name="logout" />Sign out

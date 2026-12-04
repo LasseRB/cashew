@@ -1,14 +1,16 @@
 <script setup>
-// Settings: a side panel like the payment details; opens from the user menu on one of two tabs.
+// Settings: a side panel like the payment details; opens from the user menu on one of its tabs.
 // "Your account": name, email and password, kept by the sign-in service (src/auth/).
 // "Bank connection": where the payments come from, getting new ones, and disconnecting.
+// "App settings": how cashew behaves, kept in this browser (useAppSettings).
 import { computed, nextTick, ref, watch } from 'vue'
 import { auth } from '../auth/index.js'
 import AppIcon from './AppIcon.vue'
+import { useAppSettings } from '../composables/useAppSettings.js'
 
 const props = defineProps({
   open: Boolean,
-  tab: { type: String, default: 'account' }, // 'account' or 'bank'
+  tab: { type: String, default: 'account' }, // 'account', 'bank' or 'app'
   account: Boolean, // signed in, so there is an account to change
   profile: { type: Object, default: null }, // { email, name, pictureUrl }
   bank: { type: Object, default: null },
@@ -21,7 +23,9 @@ const shown = ref('account')
 const tabs = computed(() => [
   ...(props.account ? [{ id: 'account', label: 'Your account' }] : []),
   { id: 'bank', label: 'Bank connection' },
+  { id: 'app', label: 'App settings' },
 ])
+const appSettings = useAppSettings()
 const updated = computed(() =>
   props.fetchedAt
     ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(props.fetchedAt))
@@ -44,7 +48,7 @@ watch(
   () => props.open,
   async (open) => {
     if (!open) return
-    shown.value = props.account ? props.tab : 'bank'
+    shown.value = props.tab === 'account' && !props.account ? 'bank' : props.tab
     // Names saved before first and last were kept apart start in "First name" to fix up.
     const p = props.profile
     firstName.value = p?.firstName ?? (p?.lastName ? '' : p?.name ?? '')
@@ -121,7 +125,8 @@ function onKey(e) {
         <div class="sheet-titles">
           <h2 id="settings-title">Settings</h2>
           <p v-if="shown === 'account'">Kept by the sign-in service, not your bank.</p>
-          <p v-else>Where cashew gets your payments from.</p>
+          <p v-else-if="shown === 'bank'">Where cashew gets your payments from.</p>
+          <p v-else>How cashew works for you. Kept in this browser.</p>
         </div>
         <button ref="closeButton" type="button" class="sheet-close" aria-label="Close settings" @click="emit('close')"><AppIcon name="close" /></button>
       </header>
@@ -155,6 +160,22 @@ function onKey(e) {
             <div class="settings-row end">
               <button type="button" class="danger" @click="emit('disconnect')">Disconnect</button>
             </div>
+          </section>
+        </template>
+        <template v-else-if="shown === 'app'">
+          <section class="settings-form" aria-labelledby="app-latest">
+            <span id="app-latest" class="settings-label">Latest</span>
+            <label class="settings-check">
+              <input v-model="appSettings.keepUnsorted" type="checkbox" />
+              <span>
+                <strong>Keep payments that need a category</strong>
+                <small>
+                  Normally "Since last login" forgets everything at your next login. With this on, payments
+                  that still need a category stay there until you sort them or mark them as seen (the ✓ on each payment).
+                  Turning it off lets them go at your next login.
+                </small>
+              </span>
+            </label>
           </section>
         </template>
         <template v-else>

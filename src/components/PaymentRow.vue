@@ -1,13 +1,12 @@
 <script setup>
 import { dayLabel, signed } from '../lib/format.js'
-import { UNSORTED } from '../lib/finance.js'
 import { colorVar } from '../lib/colors.js'
 import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import CategorySelect from './CategorySelect.vue'
 import PayMethod from './PayMethod.vue'
-import { useColorMenu } from '../composables/useColorMenu.js'
+import { usePaymentMenu } from '../composables/usePaymentMenu.js'
 import { calcPayment } from '../lib/calcCard.js'
 
 const props = defineProps({
@@ -27,24 +26,19 @@ function open(event) {
   if (event.target.closest('.csel')) return
   emit('open', props.payment.id)
 }
-const openColorMenu = useColorMenu()
-// Right-click a payment to colour its category (not for unsorted payments or transfers).
-function chooseColor(event) {
-  const name = props.payment.category
-  if (props.payment.transferTo || name === UNSORTED) return
-  openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor, onPick: (c) => emit('set-category-color', name, c) })
-}
+// Right-click a payment to save it for later or colour its category (see usePaymentMenu).
+const menu = usePaymentMenu()
 
 // Drag onto a category to sort it (not moves between your own accounts), or onto the calculator.
 const drag = (event) => !props.payment.transferTo && event.dataTransfer.setData('text/plain', props.payment.id)
 </script>
 
 <template>
-  <div class="tx" :class="{ tint: categoryColor, selected }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="chooseColor" @click="open">
+  <div class="tx" :class="{ tint: categoryColor, selected }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="menu.open($event, payment.id)" @click="open">
     <button type="button" class="who" :data-payment="payment.id" :title="note || payment.name" :aria-label="`Details for ${payment.name}`" @click.stop="emit('open', payment.id)">
       <AppAvatar :name="payment.name" brand />
       <div>
-        <strong>{{ payment.name }}<AppIcon v-if="note" name="note" class="has-note" /></strong>
+        <strong class="named"><span>{{ payment.name }}</span><AppIcon v-if="note" name="note" class="has-note" /><AppIcon v-if="menu.isSaved(payment.id)" name="bookmark" class="is-saved" /></strong>
         <small>{{ showDate ? `${dayLabel(payment.date)} · ` : '' }}<i v-if="accountColor" class="dot" :style="{ background: colorVar(accountColor) }"></i><AccountLabel :label="accountName" /><template v-if="payment.method"> · <PayMethod :method="payment.method" /></template></small>
       </div>
     </button>

@@ -46,6 +46,22 @@ Payments dated after today (planned ones the bank already lists) never show on L
 visit keeps what was shown (`<storage key>-visits`, in this browser); a visit within an hour of the last one counts as the
 same visit, so a reload changes nothing. On your first login in a browser it shows the last 7 days.
 "Last 7 days" and "Last 30 days" are there too. Both count back from the newest day the data reaches. Click a payment to open its details.
+On "Since last login" each payment has a ✓ (Mark as seen): it leaves the list, with Undo. Settings →
+App settings → "Keep payments that need a category" (`useAppSettings.js`, `lebank-app-settings`)
+keeps payments that were new while still in "Needs sorting" on "Since last login" at later logins,
+until you sort them or mark them as seen; switched off, they go at your next login. The kept ones and
+this visit's seen marks are in `<storage key>-latest` (`reviewAtLogin` in `src/lib/movements.js`); a
+mark finds its payment by id, or by account, amount and name if the bank changed the id.
+
+Saved (`SavedView.vue`, the fourth tab): payments to come back to, for example one to ask the shop
+or the bank about. Right-click any payment (Latest, Payments, Saved) for a menu with Save for later
+(or Remove from saved) and, for sorted payments, its category's colour (`usePaymentMenu.js`, using the
+colour menu); the bookmark in a payment's details does the same, which also works on phones. Saving
+takes a payment off "Since last login" on Latest; elsewhere it stays, with a small bookmark by its
+name. The Saved page lists them newest saved first for the account shown, with your note under each,
+and keeps one the bank no longer lists (with its name, date and amount) until you remove it. Kept in
+your choices (`saved`, marks found by id or by account, amount and name, see `resolveMarks`). On
+screens from 861 to 1180px wide the Saved tab shows as its icon and count.
 
 Payments: click one to open its details in a side panel: amount, date, account and number,
 category, the bank's own text, other payments with the same name, and a note. Notes save as
@@ -56,7 +72,7 @@ By day, in date order, Payments uses the same timeline as Latest: a dot and head
 ("Today", "Yesterday", "Wednesday 2 December") with its money in and out, and that day's
 payments in a card. By category, or sorted by size, it is a plain list.
 
-Page changes (Latest, Payments, Statistics) fade and slide a little, with
+Page changes (Latest, Payments, Statistics, Saved) fade and slide a little, with
 [Motion for Vue](https://motion.dev/docs/vue) (`motion-v`, in `LedgerApp.vue`). It is off when
 your system asks for less motion. Payments and Statistics have some room at the sides (up to
 1240px wide); Latest is a narrower column.
@@ -65,10 +81,10 @@ User menu: your picture in the top right corner (`UserMenu.vue`, after ReUI's
 c-dropdown-menu-15). It is the picture from your sign-in account if it has one, else your
 Gravatar picture (the browser asks gravatar.com by the SHA-256 of your email), else the first
 letter of your name or email, else an outline. The menu shows your name and email, and has
-Your account, Bank connection and Sign out (Leave the demo with demo data). Locally sign-in is off,
-so the menu only has Bank connection.
+Your account, Bank connection, App settings and Sign out (Leave the demo with demo data). Locally sign-in is off,
+so the menu only has Bank connection and App settings.
 
-Settings (`SettingsSheet.vue`, a side panel with two tabs). Bank connection: which bank, when it
+Settings (`SettingsSheet.vue`, a side panel with tabs). App settings: how cashew behaves, kept in this browser. Bank connection: which bank, when it
 last updated, Get new payments and Disconnect. Your account: change your first and last name (kept apart,
 as we can't tell which part of a name is which; Latest greets you by your first name), email (it changes once
 you open the link sent to the new address) and password. These are kept by the sign-in

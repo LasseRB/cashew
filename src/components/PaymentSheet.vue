@@ -19,8 +19,9 @@ const props = defineProps({
   related: { type: Object, default: null }, // { count, total, others } with the same name
   hasPrev: Boolean,
   hasNext: Boolean,
+  saved: Boolean, // saved for later (the Saved page)
 })
-const emit = defineEmits(['close', 'step', 'open', 'categorise', 'set-note'])
+const emit = defineEmits(['close', 'step', 'open', 'categorise', 'set-note', 'save', 'unsave'])
 
 const panel = ref(null)
 const closeButton = ref(null)
@@ -107,6 +108,11 @@ function trap(e) {
           <h2 id="sheet-title">{{ payment.name }}</h2>
           <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.pending ? ' · pending' : '' }}</p>
         </div>
+        <button
+          type="button" class="sheet-close sheet-save" :class="{ on: saved }" :aria-pressed="saved"
+          :title="saved ? 'Saved for later. Click to remove from saved' : 'Save for later'" :aria-label="saved ? 'Remove from saved' : 'Save for later'"
+          @click="emit(saved ? 'unsave' : 'save', payment.id)"
+        ><AppIcon name="bookmark" /></button>
         <button ref="closeButton" type="button" class="sheet-close" aria-label="Close details" @click="close"><AppIcon name="close" /></button>
       </header>
 

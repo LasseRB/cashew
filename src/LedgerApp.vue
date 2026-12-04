@@ -12,14 +12,17 @@ import LatestMovements from './components/LatestMovements.vue'
 import MonthOverview from './components/MonthOverview.vue'
 import PaymentList from './components/PaymentList.vue'
 import PaymentSheet from './components/PaymentSheet.vue'
+import SavedView from './components/SavedView.vue'
 import SortSuggestions from './components/SortSuggestions.vue'
 import StatsView from './components/StatsView.vue'
 import { provideColorMenu } from './composables/useColorMenu.js'
+import { providePaymentMenu } from './composables/usePaymentMenu.js'
 import { useLedger } from './composables/useLedger.js'
 import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
-import { nextVisits } from './lib/movements.js'
+import { markFor, matchMarks, newSince, nextVisits, reviewAtLogin, withoutMark } from './lib/movements.js'
+import { useAppSettings } from './composables/useAppSettings.js'
 import { localToday } from './lib/format.js'
 import { calcPeriod } from './lib/calcCard.js'
 
@@ -73,18 +76,109 @@ function recordVisit() {
 const visits = recordVisit()
 const latestIds = ref([]) // the payments on the front page, in order, for J and K
 
+// The payments you hadn't seen at your last login (null on your first). Days in your own
+// time zone (a visit late in the evening is that day, not the next).
+const today = localToday()
+const visitDay = visits.previous ? localToday(new Date(visits.previous)) : null
+const isNew = newSince(visits, props.data.transactions, visitDay, today)
+
+// Payments Latest keeps for review, and the ones you marked as seen (see reviewAtLogin).
+const appSettings = useAppSettings()
+const reviewKey = `${storageKey}-latest`
+const review = (() => {
+  let saved = null
+  try { saved = JSON.parse(localStorage.getItem(reviewKey)) } catch { /* blocked or damaged: start fresh */ }
+  const past = props.data.transactions.filter((t) => t.date <= today)
+  const unsortedNow = (t) => !t.transferTo && ledger.paymentById(t.id)?.category === UNSORTED
+  return reviewAtLogin(saved, { visit: visits.started, transactions: past, isNew, unsorted: unsortedNow, keep: appSettings.keepUnsorted })
+})()
+const reviewed = ref(review.stored)
+const keptIds = review.keptIds
+const seenIds = computed(() => matchMarks(reviewed.value.seen, ledger.allPayments.value))
+watch(reviewed, (value) => {
+  try { localStorage.setItem(reviewKey, JSON.stringify(value)) } catch { /* works, just won't remember */ }
+}, { immediate: true, deep: true })
+// Switching the setting on keeps this visit's new payments that need a category too.
+// Switching it off forgets them at your next login (reviewAtLogin), like everything else.
+watch(() => appSettings.keepUnsorted, (keep) => {
+  if (!keep) return
+  const past = ledger.allPayments.value.filter((t) => t.date <= today)
+  const already = matchMarks(reviewed.value.kept, past)
+  const seen = seenIds.value
+  const add = past.filter((t) => !t.transferTo && t.category === UNSORTED && isNew?.(t) && !seen.has(t.id) && !already.has(t.id))
+  reviewed.value = { ...reviewed.value, kept: [...reviewed.value.kept, ...add.map(markFor)] }
+})
+// Marking a payment as seen takes it off "Since last login" (and out of the kept ones).
+// Returns how it was, for Undo.
+function dismissFromLatest(t) {
+  const before = reviewed.value
+  const all = ledger.allPayments.value
+  if (matchMarks(before.seen, all).has(t.id)) return before
+  reviewed.value = { ...before, kept: withoutMark(before.kept, all, t.id), seen: [...before.seen, markFor(t)] }
+  return before
+}
+function markSeen(id) {
+  const t = ledger.paymentById(id)
+  if (!t) return
+  const before = dismissFromLatest(t)
+  show(`"${t.name}" marked as seen`, [{ label: 'Undo', run: () => (reviewed.value = before) }])
+}
+
+// Saved for later: it goes to the Saved page and off "Since last login"; elsewhere it
+// stays, with a bookmark.
+function saveForLater(id) {
+  const t = ledger.paymentById(id)
+  if (!t) return
+  ledger.savePayment(id)
+  const before = dismissFromLatest(t)
+  show(`"${t.name}" saved for later`, [
+    { label: 'Undo', run: () => { ledger.unsavePayment(id); reviewed.value = before } },
+  ])
+}
+function unsave(id) {
+  const t = ledger.paymentById(id)
+  if (!t) return
+  const mark = ledger.savedList.value.find((r) => r.payment?.id === id)?.mark
+  ledger.unsavePayment(id)
+  show(`"${t.name}" removed from saved`, mark ? [{ label: 'Undo', run: () => ledger.restoreSaved(mark) }] : [])
+}
+function forgetSaved(mark) {
+  ledger.forgetSaved(mark)
+  show(`"${mark.name}" removed from saved`, [{ label: 'Undo', run: () => ledger.restoreSaved(mark) }])
+}
+// Right-click any payment: save it (or take it out of saved), and its category's colour.
+function openPaymentMenu(event, id) {
+  const t = ledger.paymentById(id)
+  if (!t) return
+  const category = t.category
+  const colors = !t.transferTo && category !== UNSORTED
+  const action = ledger.isSaved(id)
+    ? { label: 'Remove from saved', icon: 'unbookmark', run: () => unsave(id) }
+    : { label: 'Save for later', icon: 'bookmark', run: () => saveForLater(id) }
+  colorMenu.open(event, {
+    label: colors ? `Colour for ${category}` : t.name,
+    value: colors ? ledger.categoryColor(category) : null,
+    onPick: colors ? (c) => ledger.setCategoryColor(category, c) : null,
+    colors,
+    actions: [action],
+  })
+}
+
 // The calculator drawer: every account and payment (all months) can go in a sum.
 const calcOpen = ref(false)
 const calcRefs = computed(() =>
   createRefs({ accounts: accounts.value, transactions: ledger.allPayments.value, asOf, accountName }),
 )
 const colorMenu = provideColorMenu()
+providePaymentMenu({ open: (event, id) => openPaymentMenu(event, id), isSaved: (id) => ledger.isSaved(id) })
 
 // The numbers row and "Coming up" are hidden for now. Set to true to bring them back.
 const showExtras = false
 
 // Category sidebar: always visible on wide screens, a drawer on narrow ones.
 const sidebarOpen = ref(false)
+// Latest and Saved have no months and no category sidebar.
+const monthly = computed(() => view.mode === 'payments' || view.mode === 'stats')
 const narrow = window.matchMedia('(max-width: 860px)')
 const closeSidebar = () => (sidebarOpen.value = false)
 // ⌘← / ⌘→ (Ctrl on Windows and Linux) step to the previous or next month,
@@ -94,7 +188,7 @@ const onKey = (e) => {
   const arrow = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
   if (!arrow || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
-  if (view.mode === 'latest' || sheetOpen.value || colorMenu.state.open) return
+  if (!monthly.value || sheetOpen.value || colorMenu.state.open) return
   e.preventDefault() // also stops ⌘← going back a page in the browser
   ledger.stepMonth(arrow)
 }
@@ -140,7 +234,13 @@ function showUnsorted() {
 const openId = ref(null)
 const openPayment = computed(() => (openId.value ? ledger.paymentById(openId.value) : null))
 const shownPayments = computed(() =>
-  view.mode === 'latest' ? latestIds.value.map(ledger.paymentById).filter(Boolean) : groups.value.flatMap((g) => g.items),
+  view.mode === 'latest' ? latestIds.value.map(ledger.paymentById).filter(Boolean)
+    : view.mode === 'saved' ? savedShown.value.map((r) => r.payment).filter(Boolean)
+    : groups.value.flatMap((g) => g.items),
+)
+// The saved payments for the account shown (gone ones too, by the account they had).
+const savedShown = computed(() =>
+  ledger.savedList.value.filter((r) => account.value.id === 'all' || (r.payment?.account ?? r.mark.account) === account.value.id),
 )
 const openIndex = computed(() => shownPayments.value.findIndex((t) => t.id === openId.value))
 function stepPayment(step) {
@@ -191,11 +291,12 @@ function dismissSuggestion(g) {
     :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
     :auth="auth" :profile="profile" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')" @settings="$emit('settings', $event)"
+    :saved-count="ledger.savedList.value.length"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">
     <CategorySidebar
-      :inert="sheetOpen || view.mode === 'latest'" :away="view.mode === 'latest'"
+      :inert="sheetOpen || !monthly" :away="!monthly"
       :open="sidebarOpen" :demo="source === 'demo'" :rows="categoryRows" :categories="ledger.categories"
       :direction="view.direction" :selected="view.categories"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
@@ -207,12 +308,18 @@ function dismissSuggestion(g) {
     <main :inert="sidebarOpen || sheetOpen">
       <MotionConfig reduced-motion="user">
       <AnimatePresence mode="wait" :initial="false">
-      <motion.div :key="view.mode" class="page" :class="{ roomy: view.mode !== 'latest' }" v-bind="page">
+      <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page">
       <LatestMovements
         v-if="view.mode === 'latest'"
-        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits" :name="profile?.firstName || profile?.name"
+        :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits" :saved-ids="ledger.savedIds.value" :is-new="isNew" :kept-ids="keptIds" :seen-ids="seenIds" :name="profile?.firstName || profile?.name"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
-        @open="openId = $event" @show-unsorted="showUnsorted" @shown="latestIds = $event"
+        @open="openId = $event" @show-unsorted="showUnsorted" @shown="latestIds = $event" @mark-seen="markSeen"
+      />
+      <SavedView
+        v-else-if="view.mode === 'saved'"
+        :items="savedShown" :elsewhere="ledger.savedList.value.length - savedShown.length" :account="account" :account-name="accountName"
+        :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :note-for="ledger.noteFor" :open-id="openId"
+        @open="openId = $event" @unsave="unsave" @forget="forgetSaved"
       />
       <StatsView
         v-else-if="view.mode === 'stats'"
@@ -262,10 +369,11 @@ function dismissSuggestion(g) {
     :has-prev="openIndex > 0" :has-next="openIndex >= 0 && openIndex < shownPayments.length - 1"
     @close="closePayment" @step="stepPayment" @open="openId = $event"
     @categorise="categorise" @set-note="ledger.setNote"
+    :saved="openPayment ? ledger.isSaved(openPayment.id) : false" @save="saveForLater" @unsave="unsave"
   />
   <ColorMenu
     :state="colorMenu.state" :custom="ledger.customColors"
-    @pick="colorMenu.pick" @close="colorMenu.close"
+    @pick="colorMenu.pick" @close="colorMenu.close" @act="colorMenu.act"
     @add-custom="ledger.addCustomColor" @remove-custom="ledger.removeCustomColor"
   />
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />

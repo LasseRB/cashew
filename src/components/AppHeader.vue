@@ -1,11 +1,11 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import AccountSwitcher from './AccountSwitcher.vue'
 import AppIcon from './AppIcon.vue'
 import MonthNav from './MonthNav.vue'
 import UserMenu from './UserMenu.vue'
 
-defineProps({
+const props = defineProps({
   accounts: { type: Array, required: true },
   account: { type: Object, required: true },
   month: { type: String, required: true }, // the last month shown
@@ -18,6 +18,7 @@ defineProps({
   accountColor: { type: Function, required: true },
   auth: { type: String, default: null },
   profile: { type: Object, default: null },
+  savedCount: { type: Number, default: 0 }, // payments saved for later, shown on the Saved tab
 })
 defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'sign-out', 'leave-demo', 'settings'])
 
@@ -27,7 +28,10 @@ const VIEWS = [
   { mode: 'latest', label: 'Latest', icon: 'clock' },
   { mode: 'payments', label: 'Payments', icon: 'list' },
   { mode: 'stats', label: 'Statistics', icon: 'chart' },
+  { mode: 'saved', label: 'Saved', icon: 'bookmark' },
 ]
+// Latest and Saved have no months and no categories.
+const monthly = computed(() => props.mode === 'payments' || props.mode === 'stats')
 let observer
 onMounted(() => {
   observer = new ResizeObserver(() => {
@@ -41,7 +45,7 @@ onUnmounted(() => observer?.disconnect())
 <template>
   <header ref="header">
     <div class="hside hleft">
-      <button v-if="mode !== 'latest'" id="sidetoggle" class="mobile" aria-controls="side" :aria-expanded="sidebarOpen" aria-label="Show categories" @click="$emit('open-sidebar')">
+      <button v-if="monthly" id="sidetoggle" class="mobile" aria-controls="side" :aria-expanded="sidebarOpen" aria-label="Show categories" @click="$emit('open-sidebar')">
         <AppIcon name="sidebar" />
       </button>
       <strong class="brand">cashew</strong><span class="slash">/</span>
@@ -49,18 +53,19 @@ onUnmounted(() => observer?.disconnect())
       <span v-if="demo" class="badge headbadge">Demo data, not your bank</span>
     </div>
     <nav class="tabs viewtabs" aria-label="View">
-      <button :class="{ on: mode === 'latest' }" :aria-pressed="mode === 'latest'" @click="$emit('set-mode', 'latest')">Latest</button>
-      <button :class="{ on: mode === 'payments' }" :aria-pressed="mode === 'payments'" @click="$emit('set-mode', 'payments')">Payments</button>
-      <button :class="{ on: mode === 'stats' }" :aria-pressed="mode === 'stats'" @click="$emit('set-mode', 'stats')">Statistics</button>
+      <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" :aria-label="t.mode === 'saved' ? `Saved (${savedCount})` : null" :title="t.mode === 'saved' ? 'Saved for later' : null" @click="$emit('set-mode', t.mode)">
+        <template v-if="t.mode === 'saved'"><AppIcon name="bookmark" class="tabicon" /><span class="tablabel">{{ t.label }}</span><span v-if="savedCount" class="tabcount">{{ savedCount }}</span></template>
+        <template v-else>{{ t.label }}</template>
+      </button>
     </nav>
-    <!-- On small screens the same three views sit in a bar at the bottom instead. -->
+    <!-- On small screens the same views sit in a bar at the bottom instead. -->
     <nav class="bottomnav" aria-label="View">
       <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" @click="$emit('set-mode', t.mode)">
         <AppIcon :name="t.icon" /><span>{{ t.label }}</span>
       </button>
     </nav>
     <div class="hside hright">
-      <MonthNav v-if="mode !== 'latest'" class="headmonths" :from="from" :month="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" @step="$emit('step', $event)" />
+      <MonthNav v-if="monthly" class="headmonths" :from="from" :month="month" :months="months" :data-months="dataMonths" @set-range="(a, b) => $emit('set-range', a, b)" @step="$emit('step', $event)" />
       <UserMenu :profile="profile" :auth="auth" :demo="demo" @sign-out="$emit('sign-out')" @leave-demo="$emit('leave-demo')" @settings="$emit('settings', $event)" />
     </div>
   </header>

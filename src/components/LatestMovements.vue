@@ -4,13 +4,14 @@
 import { computed, ref, watch } from 'vue'
 import { dayLabel, dayName as nameOfDay, kr, localToday, signed } from '../lib/format.js'
 import { calcPayment, calcValue } from '../lib/calcCard.js'
-import { daysBefore, latestMovements, newSince } from '../lib/movements.js'
+import { daysBefore, latestMovements } from '../lib/movements.js'
 import { colorVar } from '../lib/colors.js'
 import { TRANSFERS, UNSORTED } from '../lib/finance.js'
 import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import PayMethod from './PayMethod.vue'
+import { usePaymentMenu } from '../composables/usePaymentMenu.js'
 
 const props = defineProps({
   transactions: { type: Array, required: true },
@@ -20,18 +21,30 @@ const props = defineProps({
   categoryColor: { type: Function, required: true },
   asOf: { type: String, required: true }, // the newest day the data reaches
   visits: { type: Object, default: null }, // your visits (see nextVisits in lib/movements.js)
+  isNew: { type: Function, default: null }, // which payments are new since your last login (null on your first)
+  keptIds: { type: Set, default: () => new Set() }, // kept from earlier logins, as they still need a category
+  seenIds: { type: Set, default: () => new Set() }, // marked as seen this visit
+  savedIds: { type: Set, default: () => new Set() }, // saved for later: off "Since last login", a bookmark elsewhere
   name: { type: String, default: null }, // your first name (or whole name) from your sign-in profile
   openId: { type: String, default: null },
 })
-const emit = defineEmits(['open', 'show-unsorted', 'shown'])
+const emit = defineEmits(['open', 'show-unsorted', 'shown', 'mark-seen'])
+const menu = usePaymentMenu() // right-click: save for later
 
 // Days in your own time zone (a visit late in the evening is that day, not the next).
 const today = localToday()
 const visitDay = props.visits?.previous ? localToday(new Date(props.visits.previous)) : null
 // Payments up to today: the bank also lists ones planned for later, which haven't happened.
 const past = computed(() => props.transactions.filter((t) => t.date <= today))
-// The payments you hadn't seen at your last login (null on your first).
-const isNew = newSince(props.visits, props.transactions, visitDay, today)
+// Since your last login: the payments that are new to you, and those kept from earlier
+// logins that still need a category, less the ones you marked as seen.
+const isNew = props.isNew
+const onVisit = computed(() =>
+  isNew || props.keptIds.size
+    ? (t) => (isNew?.(t) || props.keptIds.has(t.id)) && !props.seenIds.has(t.id) && !props.savedIds.has(t.id)
+    : null,
+)
+const keptShown = computed(() => past.value.filter((t) => props.keptIds.has(t.id) && !props.seenIds.has(t.id) && !props.savedIds.has(t.id) && (props.account.id === 'all' || t.account === props.account.id) && !isNew?.(t)).length)
 
 // Since your last login: the payments that are new to you, whatever day the bank gave
 // them (banks often book a payment days later). On your first login there is nothing to
@@ -40,8 +53,8 @@ const period = ref('visit')
 const periods = [['visit', 'Since last login'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]
 const sinceFor = (p) => daysBefore(props.asOf, p === '30' ? 29 : 6)
 const latest = computed(() =>
-  period.value === 'visit' && isNew
-    ? latestMovements(past.value, { only: isNew, account: props.account.id })
+  period.value === 'visit' && onVisit.value
+    ? latestMovements(past.value, { only: onVisit.value, account: props.account.id })
     : period.value === 'visit'
     ? latestMovements(past.value, { only: () => false, account: props.account.id })
     : latestMovements(past.value, { since: sinceFor(period.value), account: props.account.id }),
@@ -61,10 +74,15 @@ const greeting = computed(() => {
 })
 const sinceText = computed(() => {
   const long = (iso) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso))
-  if (period.value === 'visit' && !isNew) return 'Payments that are new to you since your last login show here.'
+  if (period.value === 'visit' && !onVisit.value) return 'Payments that are new to you since your last login show here.'
   if (period.value === 'visit') {
+    const kept = keptShown.value
+    const earlier = plural(kept, 'earlier payment that still needs', 'earlier payments that still need')
+    if (!isNew) return `Payments that are new to you since your last login show here. Also here: ${earlier} a category.`
     const when = visitDay === today ? 'earlier today' : `on ${long(visitDay)}`
-    return `You last logged in ${when}. These are the payments your bank has booked since.`
+    if (!kept) return `You last logged in ${when}. These are the payments your bank has booked since.`
+    if (latest.value.count === kept) return `You last logged in ${when}. Nothing new since, but ${plural(kept, 'earlier payment still needs', 'earlier payments still need')} a category.`
+    return `You last logged in ${when}. These are the payments your bank has booked since, and ${earlier} a category.`
   }
   return `From ${long(latest.value.since)} to the newest payment your bank has given us.`
 })
@@ -112,7 +130,7 @@ const partText = (line, part) =>
     </dl>
 
     <div v-if="!latest.days.length" class="panel latest-empty">
-      <template v-if="period === 'visit' && !isNew">
+      <template v-if="period === 'visit' && !onVisit">
         <strong>Your first login in this browser</strong>
         <p>There's nothing to compare with yet. From your next login, payments that are new to you show here.</p>
       </template>
@@ -136,13 +154,14 @@ const partText = (line, part) =>
         </h2>
         <div class="panel tl-items">
           <template v-for="item in day.items" :key="item.kind === 'payment' ? item.payment.id : `${item.side}-${item.account}`">
+            <div v-if="item.kind === 'payment'" class="lpay" :class="{ seeable: period === 'visit' }">
             <button
-              v-if="item.kind === 'payment'" type="button" class="lrow" :class="{ selected: openId === item.payment.id }"
-              :data-payment="item.payment.id" v-bind="calcPayment(item.payment.id)" :aria-label="`Details for ${item.payment.name}`" @click="emit('open', item.payment.id)"
+              type="button" class="lrow" :class="{ selected: openId === item.payment.id }"
+              :data-payment="item.payment.id" v-bind="calcPayment(item.payment.id)" :aria-label="`Details for ${item.payment.name}`" @click="emit('open', item.payment.id)" @contextmenu="menu.open($event, item.payment.id)"
             >
               <AppAvatar :name="item.payment.name" :color="categoryColor(item.payment.category)" brand />
               <span class="lwhat">
-                <strong>{{ item.payment.name }}</strong>
+                <strong class="named"><span>{{ item.payment.name }}</span><AppIcon v-if="savedIds.has(item.payment.id)" name="bookmark" class="is-saved" /></strong>
                 <small>
                   <i v-if="accountColor(item.payment.account)" class="dot" :style="{ background: colorVar(accountColor(item.payment.account)) }"></i><AccountLabel :label="accountName(item.payment.account)" />
                   · <span :class="{ todo: item.payment.category === UNSORTED }">{{ item.payment.category }}</span>
@@ -151,6 +170,11 @@ const partText = (line, part) =>
               </span>
               <span class="amt" :class="{ in: item.payment.amount > 0 }">{{ signed(item.payment.amount) }}</span>
             </button>
+            <button
+              v-if="period === 'visit'" type="button" class="lseen" title="Mark as seen"
+              :aria-label="`Mark ${item.payment.name} as seen`" @click="emit('mark-seen', item.payment.id)"
+            ><AppIcon name="check" /></button>
+            </div>
             <div v-else class="lrow moved" :title="TRANSFERS" v-bind="calcValue(`${movedText(item)}, ${dayLabel(day.date)}`, item.amount)">
               <span class="ava moved" aria-hidden="true"><AppIcon name="moved" /></span>
               <span class="lwhat">

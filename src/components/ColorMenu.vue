@@ -1,13 +1,14 @@
 <script setup>
 import { nextTick, onUnmounted, ref, watch } from 'vue'
 import { COLORS, colorName, colorVar } from '../lib/colors.js'
+import AppIcon from './AppIcon.vue'
 import ColorWheel from './ColorWheel.vue'
 
 const props = defineProps({
   state: { type: Object, required: true }, // from provideColorMenu
   custom: { type: Array, required: true }, // your own colours, "#rrggbb"
 })
-const emit = defineEmits(['pick', 'close', 'add-custom', 'remove-custom'])
+const emit = defineEmits(['pick', 'close', 'add-custom', 'remove-custom', 'act'])
 
 const menu = ref(null)
 const pos = ref({ left: '0px', top: '0px' })
@@ -64,7 +65,7 @@ watch(
     if (!open) return
     await place()
     if (props.state.rename) return menu.value?.querySelector('.cmname input')?.select()
-    menu.value?.querySelector('[aria-pressed="true"]')?.focus() ?? menu.value?.querySelector('button')?.focus()
+    ;(menu.value?.querySelector('.cmaction') ?? menu.value?.querySelector('[aria-pressed="true"]') ?? menu.value?.querySelector('button'))?.focus()
   },
 )
 watch([making, removing], place)
@@ -119,6 +120,16 @@ function addDraft() {
       </fieldset>
       <div class="cmsub">Colour</div>
     </form>
+    <template v-if="state.actions.length">
+      <button v-for="a in state.actions" :key="a.label" type="button" class="cmaction" @click="emit('act', a)">
+        <AppIcon :name="a.icon" />{{ a.label }}
+      </button>
+      <template v-if="state.colors">
+        <div class="cmsep" role="separator"></div>
+        <div class="cmsub">{{ state.label }}</div>
+      </template>
+    </template>
+    <template v-if="state.colors">
     <div class="swatches-grid">
       <button
         v-for="c in COLORS" :key="c" type="button" class="swatch" :title="colorName(c)" :aria-label="colorName(c)"
@@ -139,6 +150,7 @@ function addDraft() {
         <button type="button" class="primary" @click="addDraft">Add and use</button>
       </div>
     </div>
+    </template>
     <template v-if="state.remove">
       <button v-if="!removing" type="button" class="cmdelete" @click="askRemove">Delete category</button>
       <form v-else class="cmremove" @submit.prevent="remove">

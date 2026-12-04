@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { daysBefore, latestMovements, newSince, nextVisits } from '../src/lib/movements.js'
+import { daysBefore, latestMovements, markFor, matchMarks, newSince, nextVisits, resolveMarks, reviewAtLogin, withoutMark } from '../src/lib/movements.js'
 
 const t = (id, date, account, amount, extra = {}) => ({ id, date, account, name: id, amount, category: 'Other', ...extra })
 const list = [
@@ -118,4 +118,49 @@ test('visits saved by older versions (bank ids) start over but keep when you wer
   const isNew = newSince(v, [], '2026-12-03', '2026-12-03')
   assert.equal(isNew({ date: '2026-12-03' }), false) // falls back to days after that one
   assert.equal(isNew({ date: '2026-12-04' }), false) // and never after today
+})
+
+const unsortedPay = (id, date, name, amount = -10) => ({ id, date, account: 'day', name, amount, category: 'Needs sorting' })
+const needsSorting = (t) => t.category === 'Needs sorting'
+
+test('marks find their payment by id, or by what it is when the bank changed the id', () => {
+  const list = [unsortedPay('a', '2026-12-01', 'Cafe'), unsortedPay('new-id', '2026-12-02', 'Shop')]
+  const marks = [{ id: 'a', key: 'day|-1000|cafe', date: '2026-12-01' }, { id: 'old-id', key: 'day|-1000|shop', date: '2026-12-01' }]
+  assert.deepEqual([...matchMarks(marks, list)].sort(), ['a', 'new-id'])
+  // Not a payment from before the mark was made.
+  assert.equal(matchMarks([{ id: 'gone', key: 'day|-1000|shop', date: '2026-12-03' }], list).size, 0)
+})
+
+test('with keep on, new payments that need a category stay for the next login', () => {
+  const list = [unsortedPay('a', '2026-12-01', 'Cafe'), { ...unsortedPay('b', '2026-12-01', 'Rent'), category: 'Home' }]
+  const first = reviewAtLogin(null, { visit: 'v1', transactions: list, isNew: () => true, unsorted: needsSorting, keep: true })
+  assert.deepEqual(first.stored.kept.map((m) => m.id), ['a'])
+  assert.equal(first.keptIds.size, 0) // new this visit anyway
+  const next = reviewAtLogin(first.stored, { visit: 'v2', transactions: list, isNew: () => false, unsorted: needsSorting, keep: true })
+  assert.deepEqual([...next.keptIds], ['a'])
+  // Sorted since: it drops off.
+  const sorted = [{ ...list[0], category: 'Food' }, list[1]]
+  const after = reviewAtLogin(next.stored, { visit: 'v3', transactions: sorted, isNew: () => false, unsorted: needsSorting, keep: true })
+  assert.equal(after.keptIds.size, 0)
+  assert.deepEqual(after.stored.kept, [])
+})
+
+test('keep off forgets; seen marks last one visit and are not kept', () => {
+  const list = [unsortedPay('a', '2026-12-01', 'Cafe'), unsortedPay('b', '2026-12-01', 'Shop')]
+  const off = reviewAtLogin({ visit: 'v1', kept: [markFor(list[0])], seen: [] }, { visit: 'v2', transactions: list, isNew: () => true, unsorted: needsSorting, keep: false })
+  assert.deepEqual(off.stored.kept, [])
+  const saved = { visit: 'v1', kept: [], seen: [markFor(list[1])] }
+  const reload = reviewAtLogin(saved, { visit: 'v1', transactions: list, isNew: () => true, unsorted: needsSorting, keep: true })
+  assert.deepEqual(reload.stored.kept.map((m) => m.id), ['a'])
+  assert.equal(reload.stored.seen.length, 1)
+  const later = reviewAtLogin(reload.stored, { visit: 'v2', transactions: list, isNew: () => false, unsorted: needsSorting, keep: true })
+  assert.deepEqual(later.stored.seen, [])
+})
+
+test('two alike payments: each mark finds its own, and removing one keeps the other', () => {
+  const list = [unsortedPay('c1', '2026-12-01', 'Cafe'), unsortedPay('c2', '2026-12-02', 'Cafe')]
+  const marks = [markFor(list[0]), { ...markFor(list[1]), id: 'old-id' }]
+  assert.deepEqual(resolveMarks(marks, list).map((r) => r.payment?.id), ['c1', 'c2'])
+  assert.deepEqual(withoutMark(marks, list, 'c2').map((m) => m.id), ['c1'])
+  assert.equal(resolveMarks([{ ...markFor(list[0]), id: 'x', date: '2026-12-05' }], list)[0].payment, null)
 })

@@ -51,6 +51,9 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     },
     // Sorting suggestions you said no to, as "shop→Category" keys (see src/lib/suggest.js).
     dismissed: Array.isArray(saved.dismissed) ? [...saved.dismissed] : [],
+    // Payments saved for later (the Saved page): { id, key, date, name, amount, account, savedAt }
+    // (see markFor in src/lib/movements.js; name, amount and account show if it is gone).
+    saved: Array.isArray(saved.saved) ? [...saved.saved] : [],
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.
     statsLayout: Array.isArray(saved.statsLayout) ? saved.statsLayout : null,
   })

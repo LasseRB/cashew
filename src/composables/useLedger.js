@@ -3,6 +3,7 @@ import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
 import { accountLabels } from '../lib/format.js'
 import { suggestCategories } from '../lib/suggest.js'
+import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
 
 const { UNSORTED, TRANSFERS } = finance
@@ -21,7 +22,7 @@ export function useLedger(data, storageKey) {
   const dataMonths = [...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort()
   const months = finance.monthsBetween(dataMonths[0] ?? thisMonth, thisMonth)
   const view = reactive({
-    mode: 'latest', // the front page; or 'payments' or 'stats'
+    mode: 'latest', // the front page; or 'payments', 'stats' or 'saved'
     account: 'all',
     month: months.at(-1),
     direction: 'out',
@@ -51,6 +52,24 @@ export function useLedger(data, storageKey) {
     else delete choices.notes[id]
   }
   const paymentById = (id) => transactions.value.find((t) => t.id === id) ?? null
+
+  // Payments saved for later (the Saved page), newest saved first. A mark finds its
+  // payment by id, or by what it is when the bank changed the id; payment is null if gone.
+  const savedList = computed(() =>
+    resolveMarks(choices.saved, transactions.value).sort((a, b) => b.mark.savedAt.localeCompare(a.mark.savedAt)),
+  )
+  const savedIds = computed(() => new Set(savedList.value.filter((r) => r.payment).map((r) => r.payment.id)))
+  const isSaved = (id) => savedIds.value.has(id)
+  function savePayment(id) {
+    const t = paymentById(id)
+    if (!t || isSaved(id)) return
+    choices.saved.push({ ...markFor(t), name: t.name, amount: t.amount, account: t.account, savedAt: new Date().toISOString() })
+  }
+  const unsavePayment = (id) => (choices.saved = withoutMark(choices.saved, transactions.value, id))
+  // Undo: put a mark back as it was.
+  const restoreSaved = (mark) => choices.saved.push({ ...mark })
+  // A saved payment that is gone from the bank's data, by its mark.
+  const forgetSaved = (mark) => (choices.saved = choices.saved.filter((m) => !(m.id === mark.id && m.savedAt === mark.savedAt)))
   // Every payment with the same name and direction, newest first.
   function samePayee(t) {
     const list = transactions.value
@@ -329,6 +348,7 @@ export function useLedger(data, storageKey) {
     pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, setCategoryFilter, filterType,
     accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
     noteFor, setNote, paymentById, samePayee, allPayments: transactions,
+    savedList, savedIds, isSaved, savePayment, unsavePayment, forgetSaved, restoreSaved,
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     statsLayout: computed(() => choices.statsLayout),

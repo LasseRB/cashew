@@ -58,7 +58,19 @@ watch(text, (v) => save(props.storageKey, v))
 const input = ref(null)
 const drawer = ref(null)
 const result = computed(() => evaluate(text.value, refs.value.find))
-const mirror = computed(() => highlight(text.value, result.value.vars, refs.value.find))
+// One block per line, so a long line can wrap (like Soulver) and its result row can
+// take the same height.
+const mirror = computed(() => highlight(text.value, result.value.vars, refs.value.find).split('\n').slice(0, -1))
+const mirrorEl = ref(null)
+const lineHeights = ref([])
+function measure() {
+  const el = mirrorEl.value
+  if (!el) return
+  const hs = [...el.children].map((c) => c.offsetHeight)
+  if (hs.join() !== lineHeights.value.join()) lineHeights.value = hs
+}
+let sizeWatch = null
+watch(mirror, () => nextTick(measure))
 const last = computed(() => [...result.value.results].reverse().find((r) => r && r.v !== undefined))
 
 // The text box grows with its lines; the sheet around it scrolls.
@@ -85,6 +97,8 @@ watch(open, async (on) => {
   } else closePicker(false)
 })
 const toggle = () => (open.value = !open.value)
+// On small screens the help sits behind a "?" button instead of under the sheet.
+const helpOpen = ref(false)
 
 let drag = null
 function grabDown(e) {
@@ -341,6 +355,7 @@ function onDrop(e) {
   add(el)
 }
 function onPointer(e) {
+  if (helpOpen.value && !e.target.closest?.('.calc-foot, .calc-help')) helpOpen.value = false
   if (pickerOpen.value && !picker.value?.contains(e.target) && e.target !== input.value) closePicker(false)
 }
 
@@ -361,8 +376,15 @@ onMounted(() => {
   document.addEventListener('keydown', onKey)
   setSpace()
   fit()
+  sizeWatch = new ResizeObserver(() => {
+    measure()
+    fit()
+  })
+  sizeWatch.observe(mirrorEl.value)
+  measure()
 })
 onUnmounted(() => {
+  sizeWatch?.disconnect()
   document.removeEventListener('click', onPageClick, true)
   document.removeEventListener('mousedown', onMouseDown, true)
   document.removeEventListener('dragstart', onDragStart)
@@ -378,7 +400,7 @@ defineExpose({ toggle, shortcut })
 
 <template>
   <section
-    v-bind="$attrs" id="calc" ref="drawer" class="calc" :class="{ folded: !open, dragging, dropping }" :style="{ '--calc-h': `${height}px` }"
+    v-bind="$attrs" id="calc" ref="drawer" class="calc" :class="{ folded: !open, dragging, dropping, 'show-help': helpOpen }" :style="{ '--calc-h': `${height}px` }"
     aria-label="Calculator" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop"
   >
     <div class="calc-grab" title="Drag to resize. Click to hide." @pointerdown="grabDown" @pointermove="grabMove" @pointerup="grabUp" @pointercancel="grabUp">
@@ -388,6 +410,7 @@ defineExpose({ toggle, shortcut })
       <div class="calc-tools">
         <button type="button" title="Add an account or a payment (or type @)" @click="addButton">+ Account or payment</button>
         <button type="button" class="calc-wide" @click="clear">Clear</button>
+        <button type="button" class="calc-icon calc-help" :aria-expanded="helpOpen" aria-controls="calc-help" aria-label="How to use the calculator" title="How to use it" @click="helpOpen = !helpOpen">?</button>
         <button type="button" class="calc-icon" :aria-expanded="open" aria-controls="calc" :aria-label="'Hide the calculator'" :title="`Hide (${shortcut})`" @click="toggle">
           <AppIcon name="chevronDown" />
         </button>
@@ -396,16 +419,17 @@ defineExpose({ toggle, shortcut })
     <div class="calc-body" :inert="!open">
       <div class="calc-sheet">
         <div class="calc-editor">
-          <!-- eslint-disable-next-line vue/no-v-html -- built by highlight(), which escapes all text -->
-          <div class="calc-mirror" aria-hidden="true" v-html="mirror"></div>
+          <div ref="mirrorEl" class="calc-mirror" aria-hidden="true">
+            <!-- eslint-disable-next-line vue/no-v-html -- built by highlight(), which escapes all text -->
+            <div v-for="(line, i) in mirror" :key="i" class="calc-ln" v-html="line || '&#8203;'"></div>
+          </div>
           <textarea
-            ref="input" :value="text" spellcheck="false" autocomplete="off" wrap="off" aria-label="Calculations, one per line"
+            ref="input" :value="text" spellcheck="false" autocomplete="off" aria-label="Calculations, one per line"
             @input="onInput" @keydown="onKeydown" @blur="rememberCaret" @mouseup="snapCaret" @focus="snapCaret"
-            @scroll="$event.target.previousElementSibling.scrollLeft = $event.target.scrollLeft"
           ></textarea>
         </div>
         <div class="calc-results" aria-label="Results">
-          <div v-for="(r, i) in result.results" :key="i" class="calc-res">
+          <div v-for="(r, i) in result.results" :key="i" class="calc-res" :style="lineHeights[i] ? { height: `${lineHeights[i]}px` } : null">
             <template v-if="r">
               <span v-if="r.how && !r.error" class="calc-how" :title="`${r.how} =`">{{ r.how }} =</span>
               <span v-if="r.error" class="err" :title="r.error">{{ shortError(r.error) }}</span>
@@ -415,7 +439,7 @@ defineExpose({ toggle, shortcut })
           </div>
         </div>
       </div>
-      <div class="calc-foot">
+      <div id="calc-help" class="calc-foot" role="note">
         <span><code>@</code> account or payment</span>
         <span><code>sum</code> lines above, to the last empty line</span>
         <span><code>prev</code> line above</span>

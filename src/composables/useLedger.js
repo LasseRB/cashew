@@ -1,7 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
-import { accountLabels } from '../lib/format.js'
+import { accountLabels, localToday } from '../lib/format.js'
 import { suggestCategories } from '../lib/suggest.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
@@ -12,8 +12,10 @@ const { UNSORTED, TRANSFERS } = finance
 // LedgerApp.vue and pass what each component needs.
 export function useLedger(data, storageKey) {
   const choices = useStoredChoices(storageKey)
+  // Planned payments (dated after today) are shown but not counted: see finance.isPlanned.
+  const today = localToday()
   const transactions = ref(
-    data.transactions.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category })),
+    data.transactions.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category, planned: finance.isPlanned(t, today) })),
   )
 
   // The months you can pick: from the first one with payments up to this month (earlier
@@ -89,7 +91,7 @@ export function useLedger(data, storageKey) {
 
   const isRange = computed(() => view.from !== view.month)
   const monthList = computed(() => finance.selectRange(transactions.value, view.from, view.month, view.account))
-  const summary = computed(() => finance.summarise(monthList.value))
+  const summary = computed(() => finance.summarise(finance.counted(monthList.value)))
   // Comparisons with the month before are for a single month only.
   const previousMonth = computed(() => (isRange.value ? undefined : months[months.indexOf(view.month) - 1]))
   // While a month is still going, compare it with the same days of the month before.
@@ -97,7 +99,7 @@ export function useLedger(data, storageKey) {
   const previousSummary = computed(() => {
     if (!previousMonth.value) return null
     const list = finance.select(transactions.value, previousMonth.value, view.account)
-    return finance.summarise(soFar.value ? finance.upToDay(list, soFar.value) : list)
+    return finance.summarise(finance.counted(soFar.value ? finance.upToDay(list, soFar.value) : list))
   })
   const unsorted = computed(() =>
     monthList.value.filter((t) => !t.transferTo && t.category === UNSORTED),
@@ -112,7 +114,7 @@ export function useLedger(data, storageKey) {
   // that has money in it, so the amounts always add up.
   const categoryRows = computed(() =>
     finance
-      .categoryTotals(monthList.value, choices.categories, view.direction)
+      .categoryTotals(finance.counted(monthList.value), choices.categories, view.direction)
       .filter((r) => r.value > 0 || r.name === UNSORTED || showsFor(r.name, view.direction)),
   )
 
@@ -141,7 +143,7 @@ export function useLedger(data, storageKey) {
       if (!map.has(key)) map.set(key, [])
       map.get(key).push(t)
     }
-    const entries = [...map].map(([key, items]) => ({ key, items, sum: finance.total(items) }))
+    const entries = [...map].map(([key, items]) => ({ key, items, sum: finance.total(finance.counted(items)) }))
     if (view.group === 'cat') {
       const order = [UNSORTED, ...choices.categories, TRANSFERS]
       entries.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
@@ -154,20 +156,25 @@ export function useLedger(data, storageKey) {
         if (month === last) continue
         last = month
         const items = visible.value.filter((t) => finance.monthOf(t) === month)
-        e.monthStart = { month, count: items.length, sum: finance.total(items) }
+        e.monthStart = { month, count: items.length, sum: finance.total(finance.counted(items)) }
       }
     }
     return entries
   })
 
   const stats = computed(() =>
-    finance.statistics(transactions.value, {
+    finance.statistics(finance.counted(transactions.value), {
       months, from: view.from, to: view.month, account: view.account, categories: choices.categories, soFar: soFar.value,
     }),
   )
 
   const comingUp = computed(() =>
-    finance.upcoming({ ...data, transactions: transactions.value }, view.account),
+    // The bank's planned payments are what it has scheduled; our estimate fills in the rest.
+    finance.upcoming({
+      ...data,
+      transactions: finance.counted(transactions.value),
+      scheduled: [...(data.scheduled ?? []), ...transactions.value.filter((t) => t.planned)],
+    }, view.account),
   )
   const outlook = computed(() => finance.forecast(account.value.balance, comingUp.value))
 

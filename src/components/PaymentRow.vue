@@ -34,11 +34,11 @@ const drag = (event) => !props.payment.transferTo && event.dataTransfer.setData(
 </script>
 
 <template>
-  <div class="tx" :class="{ tint: categoryColor, selected }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="menu.open($event, payment.id)" @click="open">
+  <div class="tx" :class="{ tint: categoryColor, selected, planned: payment.planned }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="menu.open($event, payment.id)" @click="open">
     <button type="button" class="who" :data-payment="payment.id" :title="note || payment.name" :aria-label="`Details for ${payment.name}`" @click.stop="emit('open', payment.id)">
       <AppAvatar :name="payment.name" brand />
       <div>
-        <strong class="named"><span>{{ payment.name }}</span><AppIcon v-if="note" name="note" class="has-note" /><AppIcon v-if="menu.isSaved(payment.id)" name="bookmark" class="is-saved" /></strong>
+        <strong class="named"><span>{{ payment.name }}</span><AppIcon v-if="note" name="note" class="has-note" /><AppIcon v-if="menu.isSaved(payment.id)" name="bookmark" class="is-saved" /><span v-if="payment.planned" class="badge info planned" title="Your bank will send this later. Not counted in your totals yet.">Planned</span></strong>
         <small>{{ showDate ? `${dayLabel(payment.date)} · ` : '' }}<i v-if="accountColor" class="dot" :style="{ background: colorVar(accountColor) }"></i><AccountLabel :label="accountName" /><template v-if="payment.method"> · <PayMethod :method="payment.method" /></template></small>
       </div>
     </button>

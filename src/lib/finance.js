@@ -17,6 +17,10 @@ export const monthOf = (t) => t.date.slice(0, 7)
 export const direction = (t) => (t.amount < 0 ? 'out' : 'in')
 export const kind = (t) => (t.transferTo ? 'transfer' : direction(t))
 export const total = (list) => list.reduce((sum, t) => sum + t.amount, 0)
+// Planned: dated after today. The bank lists payments it will send later (fixed transfers,
+// Betalingsservice); they haven't happened, so totals leave them out until their day.
+export const isPlanned = (t, today) => t.date > today
+export const counted = (list) => list.filter((t) => !t.planned)
 
 export const select = (transactions, month, account) =>
   transactions.filter((t) => monthOf(t) === month && (account === 'all' || t.account === account))

@@ -106,7 +106,7 @@ function trap(e) {
         <AppAvatar :name="payment.name" brand />
         <div class="sheet-titles">
           <h2 id="sheet-title">{{ payment.name }}</h2>
-          <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.pending ? ' · pending' : '' }}</p>
+          <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.planned ? ' · planned' : payment.pending ? ' · pending' : '' }}</p>
         </div>
         <button
           type="button" class="sheet-close sheet-save" :class="{ on: saved }" :aria-pressed="saved"
@@ -118,7 +118,8 @@ function trap(e) {
 
       <div class="sheet-body">
         <div class="sheet-amount" :class="{ in: !payment.transferTo && payment.amount > 0 }">{{ signed(payment.amount) }}</div>
-        <p v-if="payment.pending" class="sheet-pending">The bank has not finished this payment yet, so it can still change.</p>
+        <p v-if="payment.planned" class="sheet-pending">Planned: your bank will send this on {{ fullDate }}.</p>
+        <p v-else-if="payment.pending" class="sheet-pending">The bank has not finished this payment yet, so it can still change.</p>
 
         <dl class="facts">
           <div><dt>Date</dt><dd>{{ fullDate }}</dd></div>

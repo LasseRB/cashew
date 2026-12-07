@@ -66,10 +66,11 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
             <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }} · <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
           </div>
           <div v-if="timeline" class="tl-day">
-            <span class="tl-dot" :class="{ in: daySums(group.items).moneyIn > 0 }" aria-hidden="true"></span>
+            <span class="tl-dot" :class="{ in: daySums(group.items).moneyIn > 0, planned: group.key > today }" aria-hidden="true"></span>
             <h3>
               {{ dayName(group.key, today) }}
               <small>
+                <template v-if="group.key > today">Planned · </template>
                 <template v-if="daySums(group.items).moneyIn">{{ signed(daySums(group.items).moneyIn) }} in</template>
                 <template v-if="daySums(group.items).moneyIn && daySums(group.items).moneyOut"> · </template>
                 <template v-if="daySums(group.items).moneyOut">{{ kr(daySums(group.items).moneyOut) }} out</template>

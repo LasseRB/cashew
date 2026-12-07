@@ -660,6 +660,9 @@ button.lrow:hover,.lrow.selected{background:var(--muted)}
 .who strong.named,.lwhat strong.named{display:flex;align-items:center}
 strong.named>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 strong.named>svg{flex:none}
+.named>.planned{flex:none;margin-left:8px;height:18px;font-size:11px}
+.tx.planned .amt{opacity:.65}
+#txs.timeline>.tl-day .tl-dot.planned:not(.in){background:var(--bg);border-color:var(--ring);border-style:dashed}
 .is-saved{width:13px;height:13px;margin-left:6px;vertical-align:-1px;fill:currentColor;stroke:currentColor;color:var(--muted-fg)}
 .saved .tl-items{margin-top:20px}
 .savednote{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;color:var(--fg)!important}

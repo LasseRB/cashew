@@ -201,3 +201,13 @@ test('short account labels add digits only when names repeat', () => {
   assert.equal(balanceText(-16678.21), '−16.678 kr')
   assert.equal(balanceText(123.6), '124 kr')
 })
+
+test('planned payments (dated after today) are left out of totals', () => {
+  const list = [
+    { date: '2026-12-05', amount: -100 },
+    { date: '2026-12-30', amount: -34760 },
+  ].map((t) => ({ ...t, planned: f.isPlanned(t, '2026-12-07') }))
+  assert.deepEqual(list.map((t) => t.planned), [false, true])
+  assert.equal(f.isPlanned({ date: '2026-12-07' }, '2026-12-07'), false)
+  assert.equal(f.summarise(f.counted(list)).moneyOut, 100)
+})

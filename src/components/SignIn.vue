@@ -4,6 +4,10 @@
 // Works with whichever sign-in service the backend uses (src/auth/).
 import { computed, onMounted, ref } from 'vue'
 import { auth } from '../auth/index.js'
+import WarpBackground from './WarpBackground.vue'
+
+// Blue, light purple and faded pink for the moving background
+const WARP_COLORS = ['#2f4bd6', '#8a9cf4', '#c9b8f6', '#f2c4d6', '#fbe4ec']
 
 const props = defineProps({
   // 'sign-in' (default), or from an email link: 'invite' (choose a password) or
@@ -94,8 +98,10 @@ function done() {
 </script>
 
 <template>
-  <div class="connect signin">
-    <strong class="brand">cashew</strong>
+  <div class="auth">
+    <div class="auth-main">
+    <div class="auth-inner signin">
+    <strong class="auth-brand"><span class="auth-mark" aria-hidden="true" />cashew</strong>
     <h1>{{ text.title }}</h1>
     <p class="lead">{{ text.lead }}</p>
     <p v-if="sent" class="panel signin-sent" role="status">{{ sent }}</p>
@@ -139,5 +145,18 @@ function done() {
       Just looking? <button class="link" @click="$emit('demo')">Use made-up demo data</button>
     </p>
     <p class="legal"><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of service</a></p>
+    </div>
+    </div>
+    <section class="auth-art">
+      <WarpBackground :colors="WARP_COLORS" :scale="0.8" :octaves="4" :swirl="0.35" :contrast="1.25" :speed="0.3" />
+      <div class="auth-art-text">
+        <p class="auth-quote">See where your money goes, in plain words.</p>
+        <ul>
+          <li>Every payment sorted for you</li>
+          <li>What is coming up this month</li>
+          <li>Only you can see it</li>
+        </ul>
+      </div>
+    </section>
   </div>
 </template>

@@ -20,6 +20,7 @@
     "@netlify/identity": "^1.2.0",
     "@vueuse/core": "^14.4.0",
     "motion-v": "^2.13.0",
+    "ogl": "^1.0.11",
     "vue": "^3.5.0"
   },
   "devDependencies": {

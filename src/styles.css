@@ -763,3 +763,38 @@ main{padding-bottom:calc(var(--calc-space,0px) + 100px)}
 }
 /* Small screens: leave out the small explaining lines under headings and cards. */
 @media(max-width:860px){.help{display:none!important}}
+
+/* Sign-in screen (SignIn.vue): form on the left, a slowly moving painted panel on the right.
+   On phones the panel becomes a band across the top. */
+.auth{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:var(--bg)}
+.auth-main{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.auth-inner{width:100%;max-width:380px}
+.auth-brand{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.01em;margin-bottom:40px}
+.auth-mark{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,#2f4bd6,#c3b3f5,#f2c4d6,#6f86f2,#2f4bd6);box-shadow:inset 0 0 0 1px #0000001a}
+.auth h1{font-size:26px;letter-spacing:-.025em}
+.auth .lead{color:var(--muted-fg);margin:6px 0 24px}
+.auth .signin-form{padding:0;border:0;box-shadow:none;background:none;max-width:none;gap:6px}
+.auth .signin-form label:not(:first-child){margin-top:8px}
+.auth .signin-form input{height:40px;padding:0 12px}
+.auth .signin-form button.primary{height:40px;margin-top:14px}
+.auth .signin-sent{max-width:none}
+.auth .demo{margin:20px 0 0;color:var(--muted-fg)}
+.auth .demo+.demo{margin-top:6px}
+.auth .demo .link{color:var(--fg)}
+.auth .legal{margin-top:40px}
+.auth-art{position:relative;margin:12px;border-radius:20px;overflow:hidden;background:#6f86f2;min-height:260px;isolation:isolate}
+.auth-art>.warp{position:absolute;inset:0}
+.auth-art::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#141a5cb3,#141a5c00 55%);pointer-events:none}
+.auth-art-text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:40px;color:#fbf5ec}
+.auth-quote{margin:0 0 16px;max-width:15em;font-size:clamp(24px,2.6vw,34px);line-height:1.15;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.auth-art-text ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.auth-art-text li{padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:500;background:#ffffff1f;border:1px solid #ffffff2e;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@media(max-width:860px){
+  .auth{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .auth-art{order:-1;margin:8px 8px 0;min-height:160px;border-radius:16px}
+  .auth-art-text{padding:20px}
+  .auth-quote{font-size:22px;margin:0}
+  .auth-art-text ul{display:none}
+  .auth-main{align-items:flex-start;padding:28px 16px 40px}
+  .auth-brand{margin-bottom:24px}
+}

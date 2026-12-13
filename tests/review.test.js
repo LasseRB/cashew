@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createDemoData } from '../src/data/demo.js'
-import { DEFAULT_CATEGORIES, select, summarise } from '../src/lib/finance.js'
+import { DEFAULT_CATEGORIES, select, selectRange, summarise } from '../src/lib/finance.js'
 import { goalOutlook, monthReview, savingPace } from '../src/lib/review.js'
 import { BRAND_WARP, warpPalette } from '../src/lib/warp.js'
 
 const data = createDemoData()
 
 test('month review matches the month summary and lists the biggest spending first', () => {
-  const r = monthReview(data.transactions, { month: '2026-10', previousMonth: '2026-09', categories: DEFAULT_CATEGORIES })
+  const r = monthReview(data.transactions, { month: '2026-10', categories: DEFAULT_CATEGORIES })
   const s = summarise(select(data.transactions, '2026-10', 'all'))
   assert.equal(r.summary.moneyOut, s.moneyOut)
   assert.equal(r.mood, s.change >= 0 ? 'calm' : 'busy')
@@ -18,9 +18,19 @@ test('month review matches the month summary and lists the biggest spending firs
   assert.equal(Math.round(r.compare.diff), Math.round(s.moneyOut - summarise(select(data.transactions, '2026-09', 'all')).moneyOut))
 })
 
-test('no comparison without the month before', () => {
-  const r = monthReview(data.transactions, { month: '2026-10', previousMonth: '1999-01', categories: DEFAULT_CATEGORIES })
-  assert.equal(r.compare, null)
+test('no comparison when the payments do not reach back far enough', () => {
+  const first = monthReview(data.transactions, { month: '2026-09', categories: DEFAULT_CATEGORIES })
+  assert.equal(first.compare, null)
+  // Two months need the two months before; the demo starts in September
+  assert.equal(monthReview(data.transactions, { from: '2026-10', month: '2026-11', categories: DEFAULT_CATEGORIES }).compare, null)
+})
+
+test('a review of several months adds them up and compares with as many months before', () => {
+  const r = monthReview(data.transactions, { from: '2026-10', month: '2026-11', categories: DEFAULT_CATEGORIES })
+  assert.equal(r.months, 2)
+  assert.equal(r.summary.moneyOut, summarise(selectRange(data.transactions, '2026-10', '2026-11', 'all')).moneyOut)
+  const one = monthReview(data.transactions, { from: '2026-11', month: '2026-11', categories: DEFAULT_CATEGORIES })
+  assert.deepEqual([one.compare.from, one.compare.month], ['2026-10', '2026-10'])
 })
 
 test('saving pace averages whole months before this one', () => {

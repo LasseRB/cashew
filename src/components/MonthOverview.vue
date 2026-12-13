@@ -19,7 +19,7 @@ const props = defineProps({
   unsorted: { type: Number, default: 0 }, // payments this month that need a category
   color: { type: String, default: null },
   showStats: { type: Boolean, default: true },
-  canReview: { type: Boolean, default: false }, // a finished month is shown: offer its review
+  canReview: { type: Boolean, default: false }, // finished months are shown: offer their review
 })
 const emit = defineEmits(['show-unsorted', 'set-color', 'rename', 'review'])
 const openColorMenu = useColorMenu()
@@ -82,7 +82,7 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
     <h1 :class="{ short: account.balance < 0 }" :data-calc-acct="account.id">{{ balance }}</h1>
     <p>{{ headline }}{{ comparison }}</p>
     <div v-if="canReview" class="hero-actions">
-      <button type="button" class="glass" @click="$emit('review')">How {{ monthName(month) }} went</button>
+      <button type="button" class="glass" @click="$emit('review')">How {{ periodName(from ?? month, month) }} went</button>
     </div>
   </div>
   <dl v-if="showStats" class="stats" :aria-label="`${monthName(month)} in numbers`">

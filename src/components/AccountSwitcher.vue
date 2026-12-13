@@ -67,6 +67,8 @@ function onKey(e) {
   }
 }
 function onPointer(e) {
+  // Picking a colour or a name in the colour menu (opened from a row) keeps the list open.
+  if (e.target.closest?.('.colormenu')) return
   if (!popup.value?.contains(e.target) && !trigger.value.contains(e.target)) open.value = false
 }
 onMounted(() => {

@@ -1,10 +1,10 @@
 <script setup>
-// How a finished month went, as three short pages over the moving warp pattern: in and
+// How a finished month (or several) went, as three short pages over the moving warp pattern: in and
 // out, where the money went, and the month before. The colours follow the month: cool
 // blues when more came in than went out, warm purples and pinks when more went out.
 // Full screen on phones, a tall card elsewhere. Tap the sides or use the arrow keys.
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { kr, monthLabel, monthName, signed } from '../lib/format.js'
+import { kr, periodName, rangeLabel, signed } from '../lib/format.js'
 import { MOOD_WARP } from '../lib/warp.js'
 import AppIcon from './AppIcon.vue'
 import WarpBackground from './WarpBackground.vue'
@@ -13,7 +13,7 @@ const props = defineProps({
   review: { type: Object, default: null }, // from monthReview (src/lib/review.js); null when closed
   accountName: { type: String, default: null }, // null for all accounts together
 })
-const emit = defineEmits(['close', 'show-month'])
+const emit = defineEmits(['close', 'show-months'])
 
 const PAGES = 3
 const page = ref(0)
@@ -48,21 +48,24 @@ function onKey(e) {
 }
 
 const r = computed(() => props.review)
-const title = computed(() => (r.value ? `${monthLabel(r.value.month)}${props.accountName ? `, ${props.accountName}` : ''}` : ''))
+const title = computed(() => (r.value ? `${rangeLabel(r.value.from, r.value.month)}${props.accountName ? `, ${props.accountName}` : ''}` : ''))
+const period = computed(() => (r.value ? periodName(r.value.from, r.value.month) : ''))
+const several = computed(() => r.value?.months > 1)
 const empty = computed(() => r.value && !r.value.payments && !r.value.summary.moved)
 const headline = computed(() => {
   const { change } = r.value.summary
-  if (empty.value) return 'There were no payments this month.'
+  if (empty.value) return several.value ? 'There were no payments in these months.' : 'There were no payments this month.'
   if (Math.round(change) === 0) return 'Exactly as much came in as went out.'
   return change > 0 ? `${kr(change)} more came in than went out.` : `${kr(change)} more went out than came in.`
 })
-const kicker = computed(() => (r.value.mood === 'calm' ? 'A calm month' : 'A busy month'))
+const kicker = computed(() => `A ${r.value.mood === 'calm' ? 'calm' : 'busy'} ${several.value ? 'time' : 'month'}`)
 const topShare = computed(() => Math.round(r.value.top.reduce((s, t) => s + t.share, 0) * 100))
 const compareText = computed(() => {
   const c = r.value.compare
-  if (!c) return 'This is the first month we have, so there is nothing to compare it with yet.'
-  if (Math.round(c.diff) === 0) return `You spent the same as in ${monthName(c.month)}.`
-  return `You spent ${kr(c.diff)} ${c.diff > 0 ? 'more' : 'less'} than in ${monthName(c.month)}.`
+  if (!c) return 'We have no payments from before this, so there is nothing to compare it with yet.'
+  const before = periodName(c.from, c.month)
+  if (Math.round(c.diff) === 0) return `You spent the same as in ${before}.`
+  return `You spent ${kr(c.diff)} ${c.diff > 0 ? 'more' : 'less'} than in ${before}.`
 })
 const biggestText = computed(() => {
   const b = r.value.compare?.biggest
@@ -88,7 +91,7 @@ const biggestText = computed(() => {
 
         <Transition name="story-page" mode="out-in">
           <div v-if="page === 0" key="0" class="story-body" aria-live="polite">
-            <p class="story-kicker">{{ empty ? monthName(review.month) : kicker }}</p>
+            <p class="story-kicker">{{ empty ? period : kicker }}</p>
             <p class="story-head">{{ headline }}</p>
             <div v-if="!empty" class="story-tiles">
               <div><small>Money in</small><b>{{ kr(review.summary.moneyIn) }}</b></div>
@@ -108,16 +111,16 @@ const biggestText = computed(() => {
                 </li>
               </ol>
             </template>
-            <p v-else class="story-head small">Nothing went out this month.</p>
+            <p v-else class="story-head small">Nothing went out {{ several ? 'in these months' : 'this month' }}.</p>
           </div>
           <div v-else key="2" class="story-body" aria-live="polite">
-            <p class="story-kicker">{{ review.compare ? `Compared with ${monthName(review.compare.month)}` : 'Looking back' }}</p>
+            <p class="story-kicker">{{ review.compare ? `Compared with ${periodName(review.compare.from, review.compare.month)}` : 'Looking back' }}</p>
             <p class="story-head small">{{ compareText }}</p>
             <p v-if="biggestText" class="story-text">{{ biggestText }}</p>
             <div v-if="review.payments" class="story-tiles">
               <div><small>Payments with a category</small><b>{{ review.sorted }} of {{ review.payments }}</b></div>
             </div>
-            <button type="button" class="story-cta" @click="$emit('show-month', review.month)">See the payments for {{ monthName(review.month) }}</button>
+            <button type="button" class="story-cta" @click="$emit('show-months', review.from, review.month)">See the payments for {{ period }}</button>
           </div>
         </Transition>
       </div>

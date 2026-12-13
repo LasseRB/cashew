@@ -168,17 +168,12 @@ function openPaymentMenu(event, id) {
   })
 }
 
-// The month review (MonthStory.vue): a finished month for the account shown. Early in a
-// month (the first 10 days) Latest offers last month's, until you open or hide it.
-const storyMonth = ref(null)
+// The review (MonthStory.vue): a finished month, or several, for the account shown. Early
+// in a month (the first 10 days) Latest offers last month's, until you open or hide it.
+const storyRange = ref(null) // { from, month }
 const story = computed(() =>
-  storyMonth.value
-    ? monthReview(ledger.allPayments.value, {
-        month: storyMonth.value,
-        previousMonth: months[months.indexOf(storyMonth.value) - 1] ?? null,
-        account: view.account,
-        categories: ledger.categories,
-      })
+  storyRange.value
+    ? monthReview(ledger.allPayments.value, { ...storyRange.value, account: view.account, categories: ledger.categories })
     : null,
 )
 const storyKey = `${storageKey}-review`
@@ -192,14 +187,14 @@ function hideBanner() {
   bannerSeen.value = lastMonth
   try { localStorage.setItem(storyKey, lastMonth) } catch { /* works, just won't remember */ }
 }
-function openStory(month) {
-  if (month === lastMonth) hideBanner()
-  storyMonth.value = month
+function openStory(from, month) {
+  if (from === lastMonth && month === lastMonth) hideBanner()
+  storyRange.value = { from, month }
 }
-function showStoryMonth(month) {
-  storyMonth.value = null
+function showStoryMonths(from, month) {
+  storyRange.value = null
   view.mode = 'payments'
-  ledger.setRange(month)
+  ledger.setRange(from, month)
 }
 
 // Savings goals (SavingsGoal.vue): one per account, its balance is the progress. The pace
@@ -357,7 +352,7 @@ function dismissSuggestion(g) {
       <AnimatePresence mode="wait" :initial="false">
       <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page">
       <div v-if="view.mode === 'latest'">
-      <ReviewBanner v-if="showBanner" :month="lastMonth" :mood="bannerMood" @open="openStory(lastMonth)" @dismiss="hideBanner" />
+      <ReviewBanner v-if="showBanner" :month="lastMonth" :mood="bannerMood" @open="openStory(lastMonth, lastMonth)" @dismiss="hideBanner" />
       <LatestMovements
         :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits" :saved-ids="ledger.savedIds.value" :is-new="isNew" :kept-ids="keptIds" :seen-ids="seenIds" :name="profile?.firstName || profile?.name"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
@@ -380,7 +375,7 @@ function dismissSuggestion(g) {
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
         :month="view.month" :from="view.from" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
-        :can-review="!ledger.isRange.value && !soFar" @review="openStory(view.month)"
+        :can-review="!soFar" @review="openStory(view.from, view.month)"
         @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
       ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></MonthOverview>
       <SavingsGoal
@@ -431,6 +426,6 @@ function dismissSuggestion(g) {
     @add-custom="ledger.addCustomColor" @remove-custom="ledger.removeCustomColor"
   />
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
-  <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyMonth = null" @show-month="showStoryMonth" />
+  <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyRange = null" @show-months="showStoryMonths" />
   <AppToast :toast="toast" @dismiss="dismiss" />
 </template>

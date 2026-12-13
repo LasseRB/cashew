@@ -1,37 +1,45 @@
 // The month review (MonthStory.vue) and savings goals (SavingsGoal.vue): plain
 // calculations on the same numbers as the rest of the app.
-import { addMonth, categoryTotals, counted, select, summarise, UNSORTED } from './finance.js'
+import { addMonth, categoryTotals, counted, monthOf, monthsBetween, select, selectRange, summarise, UNSORTED } from './finance.js'
 
 const monthBefore = (month) => {
   const [y, m] = month.split('-').map(Number)
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
 }
 
-// One finished month for one account ('all' for every account together): how it went,
-// where the money went, and how it compares with the month before (when there is one).
-export function monthReview(transactions, { month, previousMonth = null, account = 'all', categories = [] }) {
-  const list = counted(select(transactions, month, account))
+// A finished month, or several (from to month), for one account ('all' for every account
+// together): how it went, where the money went, and how it compares with the same number of
+// months just before (when the payments reach back that far).
+export function monthReview(transactions, { month, from = month, account = 'all', categories = [] }) {
+  const list = counted(selectRange(transactions, from, month, account))
   const summary = summarise(list)
   const spending = categoryTotals(list, categories, 'out').filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
   const payments = list.filter((t) => !t.transferTo)
   const sorted = payments.filter((t) => t.category !== UNSORTED).length
 
+  // The period before: as many months, ending the month before `from`
+  const count = monthsBetween(from, month).length
+  const beforeTo = monthBefore(from)
+  let beforeFrom = beforeTo
+  for (let i = 1; i < count; i++) beforeFrom = monthBefore(beforeFrom)
+  const firstData = transactions.reduce((min, t) => (monthOf(t) < min ? monthOf(t) : min), '9999-99')
+
   let compare = null
-  if (previousMonth) {
-    const before = counted(select(transactions, previousMonth, account))
-    if (before.length) {
-      const was = summarise(before)
-      const wasByName = new Map(categoryTotals(before, categories, 'out').map((r) => [r.name, r.value]))
-      // The category whose spending changed the most, up or down
-      const changes = [...new Set([...wasByName.keys(), ...spending.map((r) => r.name)])]
-        .filter((name) => name !== UNSORTED)
-        .map((name) => ({ name, diff: (spending.find((r) => r.name === name)?.value ?? 0) - (wasByName.get(name) ?? 0) }))
-        .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
-      compare = { month: previousMonth, moneyOut: was.moneyOut, diff: summary.moneyOut - was.moneyOut, biggest: changes[0]?.diff ? changes[0] : null }
-    }
+  const before = beforeFrom >= firstData ? counted(selectRange(transactions, beforeFrom, beforeTo, account)) : []
+  if (before.length) {
+    const was = summarise(before)
+    const wasByName = new Map(categoryTotals(before, categories, 'out').map((r) => [r.name, r.value]))
+    // The category whose spending changed the most, up or down
+    const changes = [...new Set([...wasByName.keys(), ...spending.map((r) => r.name)])]
+      .filter((name) => name !== UNSORTED)
+      .map((name) => ({ name, diff: (spending.find((r) => r.name === name)?.value ?? 0) - (wasByName.get(name) ?? 0) }))
+      .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
+    compare = { from: beforeFrom, month: beforeTo, moneyOut: was.moneyOut, diff: summary.moneyOut - was.moneyOut, biggest: changes[0]?.diff ? changes[0] : null }
   }
   return {
+    from,
     month,
+    months: count,
     summary,
     mood: summary.change >= 0 ? 'calm' : 'busy',
     top: spending.slice(0, 3).map((r) => ({ ...r, share: summary.moneyOut ? r.value / summary.moneyOut : 0 })),

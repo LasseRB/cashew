@@ -12,12 +12,12 @@ Read README.md for structure and the data shape.
   Local backend in `server/` (`npm run server`, port 8000, redirect
   `http://localhost:8000/callback`). App falls back to demo data on request.
 - Deployed at https://cashew-bank.netlify.app (built from GitHub LasseRB/cashew). Backend runs as
-  a Netlify Function with Netlify Blobs. A SQL adapter for Netlify Database (Postgres) is in
-  `server/db/` (13 Dec 2026), so another SQL database only needs a new driver; keep routes on
-  the store's get/set/del. Not switched on: creating the database on deploy was refused
-  ("Forbidden", likely needs a credit-based plan). Any deploy with `@netlify/database`
-  installed tries to create it, so the package stays out until the database exists
-  (steps in README, "The database"). Privacy policy and
+  a Netlify Function. State goes in Supabase Postgres (free plan, chosen 13 Dec 2026) through
+  the SQL adapter in `server/db/` once `SUPABASE_DB_URL` is set; until then Netlify Blobs.
+  Keep routes on the store's get/set/del; another SQL database only needs a new driver.
+  Backend-only: no Supabase in the frontend, no publishable key, RLS on with no policies.
+  Netlify Database driver kept for later; its creation was refused ("Forbidden", likely
+  plan) and any deploy with `@netlify/database` installed tries to create it. Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the

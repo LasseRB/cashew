@@ -245,7 +245,7 @@ production access at Enable Banking.
 The site at https://cashew-bank.netlify.app is built from GitHub (`netlify.toml`). The backend
 runs there as a Netlify Function at `/api/*` (`netlify/functions/api.mjs`, same routes as the
 local server via `server/core.js`). The bank connection and a 6-hour copy of the data are kept
-in Netlify Blobs, or in Netlify Database once the site has one (see "The database" below). Because it is on the internet, people sign in with
+in Supabase, or in Netlify Blobs until a database is set (see "The database" below). Because it is on the internet, people sign in with
 [Netlify Identity](https://docs.netlify.com/security/secure-access-to-sites/identity/); the
 local server has no sign-in.
 
@@ -261,32 +261,38 @@ Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, an
 `https://cashew-bank.netlify.app/privacy.html` and `/terms.html` as the privacy and terms URLs.
 POSTs are only accepted from the site itself, as JSON.
 
-### The database (Netlify Database)
-The backend is ready to keep its state in Netlify Database, a Postgres database run by
-Netlify, in one table, `store_entries`, with one JSON value per key. **It is not switched on
-yet.** The first try (13 Dec 2026) failed: when a deploy tried to create the database,
-Netlify answered "Forbidden". Netlify Database needs a credit-based Netlify plan. A deploy
-tries to create it whenever `@netlify/database` is installed, so the package is left out
-until the database exists. Until then the backend uses Netlify Blobs.
+### The database (Supabase)
+The backend keeps its state in Supabase's Postgres, in one table, `store_entries`, with one
+JSON value per key. Only the backend connects, with the database's connection string. The
+browser never talks to Supabase, and the publishable key is not used. Row level security is
+on with no policies (migration 0002), so Supabase's public API cannot read the table.
 
 To switch it on:
-1. In Netlify → Data & Storage → Database, create the database (change plan if asked).
-2. `npm install @netlify/database`.
-3. Move `server/db/migrations/` to `netlify/database/migrations/` and point `MIGRATIONS` in
-   `server/db/migrate.js` there. Netlify applies the files in that folder on every deploy,
-   before the deploy goes live, and a failing migration stops the deploy.
-4. In `store()` in `netlify/functions/api.mjs`, return
-   `withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)`, as its comment says.
-5. Push.
+1. In Supabase → Connect, copy the **Transaction pooler** connection string (port 6543) and
+   fill in the database password. Put it in `.env.local` as `SUPABASE_DB_URL`.
+2. `npm run db:migrate` creates the tables. Run it again whenever a file is added to
+   `server/db/migrations/` (`0003_…sql`; never edit one that has already run).
+3. In Netlify → Environment variables, set `SUPABASE_DB_URL` to the same value, then redeploy.
 
-Add a table with a new numbered file (`0002_…sql`); never edit one that has already run.
+Without `SUPABASE_DB_URL` the backend uses Netlify Blobs, as before. If the connection is
+refused as "self-signed certificate", download the certificate from Supabase → Database
+settings → SSL and set it as `SUPABASE_DB_CA` (PEM or base64), in both places. The
+connection is always encrypted and the certificate always checked.
 
 `withFallback` copies data from Netlify Blobs into the database the first time it is read,
 and deleting removes both copies. Once everyone has signed in after the move, the Blobs
 fallback can go.
 
-`npm run server` saves to files in `config/`. `netlify dev` starts a local database; apply
-the migrations there with `netlify database migrations apply`.
+`npm run server` saves to files in `config/`.
+
+#### Netlify Database (not used)
+A driver for Netlify Database is ready too. The first try (13 Dec 2026) failed: Netlify
+answered "Forbidden" when a deploy tried to create the database, probably because it needs a
+credit-based plan. Any deploy with `@netlify/database` installed tries to create one. To use
+it: create the database in Netlify → Data & Storage → Database, `npm install @netlify/database`,
+copy `server/db/migrations/` to `netlify/database/migrations/` (Netlify applies them on each
+deploy), and in `store()` in `netlify/functions/api.mjs` use
+`withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)`.
 
 ### Swapping the database
 The routes only see a store with `get`, `set` and `del` (`server/stores.js`). `server/db/` builds
@@ -295,6 +301,7 @@ that store on SQL:
   driver is `{ query(text, params) }` returning rows as objects, with `?` for each parameter.
 - `postgres.js` is the driver for Postgres. It takes any `pg`-style pool, Netlify Database's
   included, so it needs no database package itself.
+- `supabase.js` opens that pool for Supabase from `SUPABASE_DB_URL`.
 - `migrate.js` applies the migration files to a database Netlify does not manage.
 - To move: write a driver for the new database, run `migrate(driver)` once, and use
   `sqlStore(driver)` in `store()` in `netlify/functions/api.mjs`. Copy the data over with the

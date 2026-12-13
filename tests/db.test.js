@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { numberedParams, sqlStore, withFallback } from '../server/db/index.js'
 import { MIGRATIONS, migrate } from '../server/db/migrate.js'
 import { postgresDriver } from '../server/db/postgres.js'
+import { supabaseDatabase } from '../server/db/supabase.js'
 import { memoryStore } from '../server/stores.js'
 
 // Stands in for a database: understands just the statements the SQL layer sends,
@@ -20,6 +21,7 @@ function fakeDb() {
       const sql = text.replace(/\s+/g, ' ').trim()
       sent.push(sql)
       if (/^CREATE TABLE IF NOT EXISTS (\w+)/.test(sql)) return []
+      if (/^ALTER TABLE \w+ ENABLE ROW LEVEL SECURITY$/.test(sql)) return []
       if (sql === 'SELECT data FROM store_entries WHERE id = ?') {
         const row = tables.store_entries.get(params[0])
         return row ? [{ data: row.data }] : []
@@ -90,8 +92,9 @@ test('migrate runs each migration once, in name order', async () => {
 
 test('the real migrations create the table sqlStore uses', async () => {
   const db = fakeDb()
-  assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql'])
+  assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql', '0002_lock-store-entries.sql'])
   assert.ok(db.sent.some((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS store_entries (')))
+  assert.ok(db.sent.includes('ALTER TABLE store_entries ENABLE ROW LEVEL SECURITY')) // Supabase's public API is shut out
 })
 
 test('postgresDriver numbers the parameters and returns the rows', async () => {
@@ -100,4 +103,11 @@ test('postgresDriver numbers the parameters and returns the rows', async () => {
   const store = sqlStore(postgresDriver(pool))
   assert.deepEqual(await store.get('k'), { a: 1 })
   assert.deepEqual(seen[0], ['SELECT data FROM store_entries WHERE id = $1', ['k']])
+})
+
+test('supabaseDatabase is off without a connection string', async () => {
+  assert.equal(supabaseDatabase({ url: '' }), null)
+  const db = supabaseDatabase({ url: 'postgresql://user:secret@db.example.test:6543/postgres?sslmode=require' })
+  assert.equal(typeof db.query, 'function') // no connection is made until the first query
+  await db.close()
 })

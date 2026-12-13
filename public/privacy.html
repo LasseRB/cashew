@@ -13,7 +13,7 @@
 <header><a href="/">cashew</a></header>
 <main>
 <h1>Privacy policy</h1>
-<p class="updated">Last updated: 3 December 2026</p>
+<p class="updated">Last updated: 13 December 2026</p>
 
 <p>cashew is a small, privately run app that shows an overview of your bank accounts. It is run by
 Lasse Bruntse ("we"), who is responsible for your data. Questions: <a href="mailto:lasse@bruntse.com">lasse@bruntse.com</a>.
@@ -39,8 +39,10 @@ or anything else, and we do not sell or share it.</p>
 <ul>
   <li><strong>Enable Banking Oy</strong> (Finland), a licensed account information service provider, connects to your bank
     and passes the data to us. Their own terms and privacy notice apply to that connection; you accept them when you connect.</li>
-  <li><strong>Netlify, Inc.</strong> hosts the app, stores the connection and your payment history, and keeps your
-    cashew account (Netlify Identity) and sends its emails. Netlify may process data outside the EU under its standard contractual clauses.</li>
+  <li><strong>Supabase, Inc.</strong> stores the connection and your payment history in a database that only our server can reach.
+    Supabase may process data outside the EU under its standard contractual clauses.</li>
+  <li><strong>Netlify, Inc.</strong> hosts the app, keeps your cashew account (Netlify Identity) and sends its emails. Data stored
+    before the move to Supabase is kept at Netlify until it has been moved or deleted. Netlify may process data outside the EU under its standard contractual clauses.</li>
 </ul>
 <p>Bank logos on the "Connect your bank" screen are loaded from Enable Banking. Your picture in the menu is
 looked up at Gravatar (Automattic) by a one-way code made from your email, not the email itself. There are no analytics,

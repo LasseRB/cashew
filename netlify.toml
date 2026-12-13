@@ -6,6 +6,8 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+  # pg has an optional native add-on that esbuild cannot bundle; ship pg as it is.
+  external_node_modules = ["pg"]
 
 # Basic protection for every page.
 [[headers]]

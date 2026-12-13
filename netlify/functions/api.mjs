@@ -1,9 +1,12 @@
 // The backend on Netlify: the same routes as the local server (server/core.js),
 // with the bank key from the site's environment variables, people signing in with
-// Netlify Identity, and the bank connection kept in Netlify Blobs. Set these in Netlify
+// Netlify Identity, and the bank connection kept in Supabase's Postgres (server/db/), or in
+// Netlify Blobs when no database is set. Set these in Netlify
 // (Site configuration → Environment variables), never in the repo:
 //   EB_APP_ID       your Enable Banking application id
 //   EB_PRIVATE_KEY  the whole .pem file (or EB_PRIVATE_KEY_BASE64: the file in base64)
+//   SUPABASE_DB_URL the database's connection string (see server/db/supabase.js);
+//                   SUPABASE_DB_CA only if the connection asks for it
 // Only until each person has signed in once with Netlify Identity (then delete them):
 //   APP_EMAIL       the email of the person who used APP_PASSWORD: they keep their data
 //   APP_EMAIL_2     the same for APP_PASSWORD_2
@@ -11,6 +14,8 @@ import { getStore } from '@netlify/blobs'
 import { netlifyIdentity } from '../../server/auth/netlify-identity.js'
 import { createApp } from '../../server/core.js'
 import { createClient } from '../../server/enablebanking.js'
+import { sqlStore, withFallback } from '../../server/db/index.js'
+import { supabaseDatabase } from '../../server/db/supabase.js'
 import { blobStore } from '../../server/stores.js'
 
 const env = (name) => (globalThis.Netlify?.env?.get(name) ?? process.env[name] ?? '').trim()
@@ -29,12 +34,13 @@ function setupProblem() {
   return null
 }
 
-// To keep the state in Netlify Database instead (README, "The database"), return
-//   withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)
-// with getDatabase from '@netlify/database' and the rest from server/db/.
+// The database when one is set, reading anything it lacks from Netlify Blobs (where the
+// state was kept before) and copying it over. Netlify Database would plug in the same way:
+//   withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)   (README, "The database")
 function store() {
   const blobs = blobStore(getStore('cashew', { consistency: 'strong' }))
-  return blobs
+  const db = supabaseDatabase({ url: env('SUPABASE_DB_URL'), ca: env('SUPABASE_DB_CA') })
+  return db ? withFallback(sqlStore(db), blobs) : blobs
 }
 
 let handle

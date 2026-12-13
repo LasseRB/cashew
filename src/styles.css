@@ -923,3 +923,14 @@ button.glass:hover{background:#ffffff33}
 .story-cta.ghost{background:#ffffff26;color:#fbf5ec;border:1px solid #ffffff4d}
 .story-cta.ghost:hover{background:#ffffff40}
 @media(prefers-reduced-motion:reduce){.story-ring .fill{transition:none}}
+
+/* Phones and tablets. iPhones zoom in on any text field under 16px when it gets focus,
+   and a quick double tap zooms too; both made tapping around the app jumpy. Pinch to
+   zoom still works. The calculator's coloured mirror gets the same size as its field. */
+html{touch-action:manipulation}
+@media(pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea,
+  .calc-editor textarea,.calc-mirror,.calc-res{font-size:16px!important}
+}
+/* Dropdown lists scroll with a finger. */
+.csel-list{touch-action:pan-y;-webkit-overflow-scrolling:touch}

@@ -120,11 +120,25 @@ function onPointer(e) {
 const onMove = (e) => {
   if (!list.value?.contains(e.target)) hide(false)
 }
+// Phones resize the page when the address bar slides in or out, often in the middle of
+// scrolling the list: only a change of width (turning the phone, a narrower window)
+// closes it.
+let width = innerWidth
+function onResize() {
+  if (innerWidth !== width) hide(false)
+  else place()
+}
+// With a mouse, pressing in the list must not take the focus from the select; with a
+// finger, the press has to stay free so the list can scroll.
+function keepFocus(e) {
+  if (e.pointerType === 'mouse') e.preventDefault()
+}
 function listen(on) {
   const m = on ? 'addEventListener' : 'removeEventListener'
   document[m]('pointerdown', onPointer, true)
   window[m]('scroll', onMove, true)
-  window[m]('resize', onMove)
+  window[m]('resize', onResize)
+  width = innerWidth
 }
 // Stay under the select if it moves while open (e.g. the details panel sliding in).
 let frame = 0
@@ -163,11 +177,11 @@ onUnmounted(() => {
   <Teleport to="body">
     <ul
       v-if="open" :id="`${id}-list`" ref="list" class="csel-list" role="listbox" :aria-label="label" :style="pos"
-      @pointerdown.prevent
+      @pointerdown="keepFocus"
     >
       <li
         v-for="(name, i) in options" :id="`${id}-${i}`" :key="name" role="option" :aria-selected="name === value"
-        :data-active="i === active" @pointermove="active = i" @click="choose(name)"
+        :data-active="i === active" @pointermove="$event.pointerType === 'mouse' && (active = i)" @click="choose(name)"
       >
         <i class="dot" :class="dot(name)" :style="dot(name).background ? { background: dot(name).background } : null"></i>
         <span>{{ name }}</span>

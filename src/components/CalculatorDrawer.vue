@@ -456,11 +456,11 @@ defineExpose({ toggle, shortcut })
   <Teleport to="body">
     <div v-if="pickerOpen" ref="picker" class="calc-picker" :style="pickerPos">
       <input ref="pickInput" v-model="query" placeholder="Search accounts and payments" aria-label="Search accounts and payments" autocomplete="off" @input="active = 0" @keydown="pickKeys">
-      <ul role="listbox" aria-label="Accounts and payments" @pointerdown.prevent>
+      <ul role="listbox" aria-label="Accounts and payments" @pointerdown="$event.pointerType === 'mouse' && $event.preventDefault()">
         <li v-if="!options.length" class="none">Nothing with that name.</li>
         <template v-for="(r, i) in options" :key="r.label">
           <li v-if="i === 0 || groupOf(options[i - 1]) !== groupOf(r)" class="grp" role="presentation">{{ groupOf(r) }}</li>
-          <li class="opt" role="option" :aria-selected="i === active" @pointermove="active = i" @click="choose(i)">
+          <li class="opt" role="option" :aria-selected="i === active" @pointermove="$event.pointerType === 'mouse' && (active = i)" @click="choose(i)">
             <i :style="{ background: dotOf(r) }"></i>
             <span>{{ r.label }}<small>{{ r.sub }}</small></span>
             <b :class="{ in: r.kind === 'in' }">{{ money(r.value) }}</b>

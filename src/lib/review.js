@@ -15,12 +15,21 @@ const monthBefore = (month) => {
 // months just before (when the payments reach back that far). soFar: the day reached when
 // the last month is still going; the months before then count only up to that day in their
 // last month, so a part of a month is never compared with a whole one.
-export function monthReview(transactions, { month, from = month, account = 'all', categories = [], soFar = null }) {
+// sortedByYou: ids of payments you gave a category yourself (the rest came with one).
+export function monthReview(transactions, { month, from = month, account = 'all', categories = [], soFar = null, sortedByYou = new Set() }) {
   const list = counted(selectRange(transactions, from, month, account))
   const summary = summarise(list)
-  const spending = categoryTotals(list, categories, 'out').filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
+  const outRows = categoryTotals(list, categories, 'out')
+  // "Needs sorting" is not a category: it is left out of the top ones and counted on its own
+  const spending = outRows.filter((r) => r.value > 0 && r.name !== UNSORTED).sort((a, b) => b.value - a.value)
+  const unsortedOut = outRows.find((r) => r.name === UNSORTED)?.value ?? 0
   const payments = list.filter((t) => !t.transferTo)
   const sorted = payments.filter((t) => t.category !== UNSORTED).length
+  // Your own sorting: how many, and the category you put most of them in
+  const mine = payments.filter((t) => sortedByYou.has(t.id) && t.category !== UNSORTED)
+  const intoCount = new Map()
+  for (const t of mine) intoCount.set(t.category, (intoCount.get(t.category) ?? 0) + 1)
+  const into = [...intoCount].sort((a, b) => b[1] - a[1])[0]
 
   // The period before: as many months, ending the month before `from`
   const count = monthsBetween(from, month).length
@@ -68,8 +77,10 @@ export function monthReview(transactions, { month, from = month, account = 'all'
     soFar,
     summary,
     mood: summary.change >= 0 ? 'calm' : 'busy',
+    unsortedOut,
     top: spending.slice(0, 3).map((r) => ({ ...r, share: summary.moneyOut ? r.value / summary.moneyOut : 0 })),
     payments: payments.length,
+    byYou: { count: mine.length, into: into ? { name: into[0], count: into[1] } : null },
     sorted,
     compare,
     regular,

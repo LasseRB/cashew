@@ -18,6 +18,31 @@ test('month review matches the month summary and lists the biggest spending firs
   assert.equal(Math.round(r.compare.diff), Math.round(s.moneyOut - summarise(select(data.transactions, '2026-09', 'all')).moneyOut))
 })
 
+test('payments that need sorting are not a top category', () => {
+  const tx = [
+    { id: '1', account: 'a', date: '2026-11-02', amount: -900, name: 'X', category: 'Needs sorting' },
+    { id: '2', account: 'a', date: '2026-11-03', amount: -100, name: 'Y', category: 'Transport' },
+  ]
+  const r = monthReview(tx, { month: '2026-11', categories: ['Transport'] })
+  assert.deepEqual(r.top.map((t) => t.name), ['Transport'])
+  assert.equal(r.top[0].share, 0.1)
+  assert.equal(r.unsortedOut, 900)
+})
+
+test('the review counts the payments you sorted and where most went', () => {
+  const tx = [
+    { id: '1', account: 'a', date: '2026-11-02', amount: -50, name: 'A', category: 'Groceries' },
+    { id: '2', account: 'a', date: '2026-11-03', amount: -60, name: 'B', category: 'Groceries' },
+    { id: '3', account: 'a', date: '2026-11-04', amount: -70, name: 'C', category: 'Fun' },
+    { id: '4', account: 'a', date: '2026-11-05', amount: -80, name: 'D', category: 'Needs sorting' },
+    { id: '5', account: 'a', date: '2026-11-06', amount: -90, name: 'E', category: 'Fun' },
+  ]
+  const r = monthReview(tx, { month: '2026-11', sortedByYou: new Set(['1', '2', '3', '4']) })
+  assert.deepEqual(r.byYou, { count: 3, into: { name: 'Groceries', count: 2 } })
+  assert.equal(r.sorted, 4)
+  assert.equal(r.payments, 5)
+})
+
 test('no comparison when the payments do not reach back far enough', () => {
   const first = monthReview(data.transactions, { month: '2026-09', categories: DEFAULT_CATEGORIES })
   assert.equal(first.compare, null)

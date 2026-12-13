@@ -14,7 +14,7 @@ const props = defineProps({
   review: { type: Object, default: null }, // from monthReview (src/lib/review.js); null when closed
   accountName: { type: String, default: null }, // null for all accounts together
 })
-const emit = defineEmits(['close', 'show-months'])
+const emit = defineEmits(['close', 'show-months', 'sort'])
 
 const page = ref(0)
 const dialog = ref(null)
@@ -28,7 +28,7 @@ watch(
       returnTo = document.activeElement
       document.body.style.overflow = 'hidden'
       await nextTick()
-      dialog.value?.focus()
+      dialog.value?.focus({ preventScroll: true })
     } else if (!open && was) {
       document.body.style.overflow = ''
       returnTo?.focus?.()
@@ -53,7 +53,8 @@ const pages = computed(() => {
   const v = r.value
   if (!v) return []
   const list = ['inout']
-  if (v.top.length) list.push('where')
+  if (v.top.length || v.unsortedOut) list.push('where')
+  if (v.payments) list.push('sorting')
   if (v.regular || v.biggest) list.push('places')
   if (v.biggest && v.payments >= 5) list.push('week')
   if (v.small.count >= 3) list.push('small')
@@ -61,6 +62,24 @@ const pages = computed(() => {
   return list
 })
 const current = computed(() => pages.value[page.value])
+// Sorting: the share of payments with a category, as a ring
+const sortedShare = computed(() => (r.value?.payments ? r.value.sorted / r.value.payments : 0))
+const left = computed(() => (r.value ? r.value.payments - r.value.sorted : 0))
+const RING = 2 * Math.PI * 52 // the ring's length (radius 52)
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const sortingHead = computed(() => {
+  const v = r.value
+  if (v.byYou.count) return `You sorted ${plural(v.byYou.count, 'payment', 'payments')} yourself.`
+  if (!left.value) return 'Every payment already has a category.'
+  return `${plural(left.value, 'payment still needs', 'payments still need')} a category.`
+})
+const sortingText = computed(() => {
+  const v = r.value
+  const parts = []
+  if (v.byYou.into) parts.push(`Most of them went into ${v.byYou.into.name} (${v.byYou.into.count}).`)
+  parts.push(left.value ? `${plural(left.value, 'payment still needs', 'payments still need')} one.` : 'Everything has a category. Nice work!')
+  return parts.join(' ')
+})
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const weekMax = computed(() => Math.max(1, ...(r.value?.weekdays ?? [])))
 const weekTotal = computed(() => (r.value?.weekdays ?? []).reduce((s, n) => s + n, 0))
@@ -125,7 +144,7 @@ const biggestText = computed(() => {
           <div v-else-if="current === 'where'" key="where" class="story-body" aria-live="polite">
             <p class="story-kicker">Where the money went</p>
             <template v-if="review.top.length">
-              <p class="story-head small">{{ review.top.length === 1 ? 'All of it went to one category.' : `${topShare}% went to ${review.top.length === 2 ? 'two' : 'three'} categories.` }}</p>
+              <p class="story-head small">{{ review.top.length === 1 ? `${topShare}% went to ${review.top[0].name}.` : `${topShare}% went to ${review.top.length === 2 ? 'two' : 'three'} categories.` }}</p>
               <ol class="story-top3">
                 <li v-for="t in review.top" :key="t.name">
                   <span class="row"><span>{{ t.name }}</span><b>{{ kr(t.value) }}</b></span>
@@ -133,7 +152,23 @@ const biggestText = computed(() => {
                 </li>
               </ol>
             </template>
+            <p v-else-if="review.unsortedOut" class="story-head small">None of it has a category yet.</p>
             <p v-else class="story-head small">Nothing went out {{ several ? 'in these months' : 'this month' }}.</p>
+            <p v-if="review.unsortedOut" class="story-text">{{ kr(review.unsortedOut) }} has no category yet, so it is not counted here. Sorting those payments fills this in.</p>
+          </div>
+          <div v-else-if="current === 'sorting'" key="sorting" class="story-body" aria-live="polite">
+            <p class="story-kicker">Your sorting</p>
+            <p class="story-head small">{{ sortingHead }}</p>
+            <div class="story-ring-row">
+              <svg class="story-ring" viewBox="0 0 120 120" role="img" :aria-label="`${Math.round(sortedShare * 100)}% of payments have a category`">
+                <circle cx="60" cy="60" r="52" class="track" />
+                <circle cx="60" cy="60" r="52" class="fill" :stroke-dasharray="`${RING * sortedShare} ${RING}`" transform="rotate(-90 60 60)" />
+                <text x="60" y="58" text-anchor="middle" class="pct">{{ Math.round(sortedShare * 100) }}%</text>
+                <text x="60" y="76" text-anchor="middle" class="sub">sorted</text>
+              </svg>
+              <p class="story-text">{{ sortingText }}</p>
+            </div>
+            <button v-if="left" type="button" class="story-cta ghost" @click="$emit('sort', review.from, review.month)">Sort the rest</button>
           </div>
           <div v-else-if="current === 'places'" key="places" class="story-body" aria-live="polite">
             <p class="story-kicker">{{ review.regular ? 'Your regular' : 'The big one' }}</p>
@@ -165,9 +200,6 @@ const biggestText = computed(() => {
             <p class="story-kicker">{{ review.compare ? `Compared with ${periodName(review.compare.from, review.compare.month)}` : 'Looking back' }}</p>
             <p class="story-head small">{{ compareText }}</p>
             <p v-if="biggestText" class="story-text">{{ biggestText }}</p>
-            <div v-if="review.payments" class="story-tiles">
-              <div><small>Payments with a category</small><b>{{ review.sorted }} of {{ review.payments }}</b></div>
-            </div>
             <button type="button" class="story-cta" @click="$emit('show-months', review.from, review.month)">See the payments for {{ period }}</button>
           </div>
         </Transition>

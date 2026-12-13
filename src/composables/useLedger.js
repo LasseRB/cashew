@@ -368,6 +368,7 @@ export function useLedger(data, storageKey) {
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     goalFor, setGoal, removeGoal,
+    sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),
   }

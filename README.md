@@ -111,7 +111,8 @@ ball on the loading screen (`App.vue`). Review (`MonthStory.vue`, `monthReview` 
 months picked there ("How November went", or "is going" while the last month is still under way;
 then the months before count only up to the same day). On Latest it also shows in the first 10 days
 of a month for last month, until you open or hide it (`<storage key>-review`). It has a page each for
-in and out, where the money went, your regular place and biggest payment, which weekday you pay
+in and out, where the money went ("Needs sorting" counted apart), your sorting (how many you gave a
+category yourself, which category most went into, and "Sort the rest"), your regular place and biggest payment, which weekday you pay
 most often, payments under 100 kr, and the months before. Pages with nothing to show are left out.
 Blues when more came in than went out, warmer colours when more went out. Savings goal (`SavingsGoal.vue`): one per account, kept in your choices
 (`goals`). The account's balance fills a jar, and the date is a guess from how much the account grew a

@@ -173,7 +173,7 @@ function openPaymentMenu(event, id) {
 const storyRange = ref(null) // { from, month, soFar }
 const story = computed(() =>
   storyRange.value
-    ? monthReview(ledger.allPayments.value, { ...storyRange.value, account: view.account, categories: ledger.categories })
+    ? monthReview(ledger.allPayments.value, { ...storyRange.value, account: view.account, categories: ledger.categories, sortedByYou: ledger.sortedByYou.value })
     : null,
 )
 const storyKey = `${storageKey}-review`
@@ -190,6 +190,13 @@ function hideBanner() {
 function openStory(from, month, soFar = null) {
   if (from === lastMonth && month === lastMonth) hideBanner()
   storyRange.value = { from, month, soFar }
+}
+// "Sort the rest": those months' payments that need a category. (No scrolling: coming from
+// another page, the payment list isn't there yet.)
+function sortStoryMonths(from, month) {
+  showStoryMonths(from, month)
+  view.categories = [UNSORTED]
+  view.type = 'all'
 }
 function showStoryMonths(from, month) {
   storyRange.value = null
@@ -428,6 +435,6 @@ function dismissSuggestion(g) {
     @add-custom="ledger.addCustomColor" @remove-custom="ledger.removeCustomColor"
   />
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
-  <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyRange = null" @show-months="showStoryMonths" />
+  <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyRange = null" @show-months="showStoryMonths" @sort="sortStoryMonths" />
   <AppToast :toast="toast" @dismiss="dismiss" />
 </template>

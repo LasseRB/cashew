@@ -274,10 +274,11 @@ To switch it on:
    `server/db/migrations/` (`0003_…sql`; never edit one that has already run).
 3. In Netlify → Environment variables, set `SUPABASE_DB_URL` to the same value, then redeploy.
 
-Without `SUPABASE_DB_URL` the backend uses Netlify Blobs, as before. If the connection is
-refused as "self-signed certificate", download the certificate from Supabase → Database
-settings → SSL and set it as `SUPABASE_DB_CA` (PEM or base64), in both places. The
-connection is always encrypted and the certificate always checked.
+Without `SUPABASE_DB_URL` the backend uses Netlify Blobs, as before. The connection is always
+encrypted and checked against Supabase's root certificate, which is in
+`server/db/supabase-ca.js` (valid until April 2031). Should Supabase change it, download the new
+one from Project Settings → Database → SSL Configuration and replace that file, or set it as
+`SUPABASE_DB_CA` (PEM or base64).
 
 `withFallback` copies data from Netlify Blobs into the database the first time it is read,
 and deleting removes both copies. Once everyone has signed in after the move, the Blobs

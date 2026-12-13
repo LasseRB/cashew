@@ -3,6 +3,10 @@
     "card-logo": {
       "type": "http",
       "url": "https://app.card-logo.com/api/mcp"
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=grvdwettlqekjryjxawz&read_only=true&features=database%2Cdebugging%2Cdocs"
     }
   }
 }

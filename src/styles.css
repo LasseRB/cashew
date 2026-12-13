@@ -816,7 +816,6 @@ main{padding-bottom:calc(var(--calc-space,0px) + 100px)}
 .hero .swatchbtn .dot{box-shadow:0 0 0 2px #fbf5ec99}
 .hero .months>button,.hero .months .mp-button{background:#ffffff1f;border-color:#ffffff38;color:#fbf5ec;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .hero .months>button:hover,.hero .months .mp-button:hover{background:#ffffff33}
-.hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 button.glass{height:32px;padding:0 12px;border-radius:99px;font-size:13px;color:#fbf5ec;background:#ffffff1f;border:1px solid #ffffff38;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 button.glass:hover{background:#ffffff33}
 @media(max-width:860px){.balance.hero{padding:16px;min-height:180px;border-radius:14px}.hero h1{font-size:36px;padding-top:20px}}
@@ -903,3 +902,10 @@ button.glass:hover{background:#ffffff33}
 @media(prefers-reduced-motion:reduce){.goal-fill{transition:none}}
 @media(max-width:560px){.goal-jar{width:84px}.goal-amount{font-size:24px}}
 .story-tiles .wide{grid-column:1/-1}
+.sv-review{margin:0}
+.story-sub{display:block;margin-top:2px;font-size:13px;color:#fbf5ecd9}
+.story-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:150px;padding:14px 14px 10px;border-radius:14px;background:#ffffff1f;border:1px solid #ffffff2e;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.story-week span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-height:0}
+.story-week i{display:block;width:100%;max-width:26px;border-radius:6px;background:#ffffff66}
+.story-week .top i{background:#fbf5ec}
+.story-week small{font-size:11px;font-weight:600;color:#fbf5ecd9}

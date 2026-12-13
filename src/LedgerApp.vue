@@ -26,7 +26,7 @@ import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
 import { markFor, matchMarks, newSince, nextVisits, reviewAtLogin, withoutMark } from './lib/movements.js'
 import { useAppSettings } from './composables/useAppSettings.js'
-import { localToday } from './lib/format.js'
+import { localToday, monthName } from './lib/format.js'
 import { calcPeriod } from './lib/calcCard.js'
 import { goalOutlook, monthReview, savingPace } from './lib/review.js'
 
@@ -170,7 +170,7 @@ function openPaymentMenu(event, id) {
 
 // The review (MonthStory.vue): a finished month, or several, for the account shown. Early
 // in a month (the first 10 days) Latest offers last month's, until you open or hide it.
-const storyRange = ref(null) // { from, month }
+const storyRange = ref(null) // { from, month, soFar }
 const story = computed(() =>
   storyRange.value
     ? monthReview(ledger.allPayments.value, { ...storyRange.value, account: view.account, categories: ledger.categories })
@@ -187,9 +187,9 @@ function hideBanner() {
   bannerSeen.value = lastMonth
   try { localStorage.setItem(storyKey, lastMonth) } catch { /* works, just won't remember */ }
 }
-function openStory(from, month) {
+function openStory(from, month, soFar = null) {
   if (from === lastMonth && month === lastMonth) hideBanner()
-  storyRange.value = { from, month }
+  storyRange.value = { from, month, soFar }
 }
 function showStoryMonths(from, month) {
   storyRange.value = null
@@ -352,7 +352,10 @@ function dismissSuggestion(g) {
       <AnimatePresence mode="wait" :initial="false">
       <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page">
       <div v-if="view.mode === 'latest'">
-      <ReviewBanner v-if="showBanner" :month="lastMonth" :mood="bannerMood" @open="openStory(lastMonth, lastMonth)" @dismiss="hideBanner" />
+      <ReviewBanner
+        v-if="showBanner" :title="`Your ${monthName(lastMonth)} in review`" text="What came in, what went out, and where it went." :mood="bannerMood" dismissible
+        @open="openStory(lastMonth, lastMonth)" @dismiss="hideBanner"
+      />
       <LatestMovements
         :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits" :saved-ids="ledger.savedIds.value" :is-new="isNew" :kept-ids="keptIds" :seen-ids="seenIds" :name="profile?.firstName || profile?.name"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
@@ -368,14 +371,13 @@ function dismissSuggestion(g) {
       <StatsView
         v-else-if="view.mode === 'stats'"
         :stats="ledger.stats.value" :month="view.month" :from="view.from" :account="account" :so-far="soFar"
-        :category-color="ledger.categoryColor" @show-category="showCategory"
+        :category-color="ledger.categoryColor" @show-category="showCategory" @review="openStory(view.from, view.month, soFar)"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
       ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></StatsView>
       <template v-else>
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
         :month="view.month" :from="view.from" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
-        :can-review="!soFar" @review="openStory(view.from, view.month)"
         @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
       ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></MonthOverview>
       <SavingsGoal

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createDemoData } from '../src/data/demo.js'
-import { DEFAULT_CATEGORIES, select, selectRange, summarise } from '../src/lib/finance.js'
+import { DEFAULT_CATEGORIES, select, selectRange, summarise, upToDay } from '../src/lib/finance.js'
 import { goalOutlook, monthReview, savingPace } from '../src/lib/review.js'
 import { BRAND_WARP, warpPalette } from '../src/lib/warp.js'
 
@@ -31,6 +31,29 @@ test('a review of several months adds them up and compares with as many months b
   assert.equal(r.summary.moneyOut, summarise(selectRange(data.transactions, '2026-10', '2026-11', 'all')).moneyOut)
   const one = monthReview(data.transactions, { from: '2026-11', month: '2026-11', categories: DEFAULT_CATEGORIES })
   assert.deepEqual([one.compare.from, one.compare.month], ['2026-10', '2026-10'])
+})
+
+test('a month that is still going is compared with the same days before', () => {
+  const r = monthReview(data.transactions, { month: '2026-11', categories: DEFAULT_CATEGORIES, soFar: 10 })
+  const before = upToDay(select(data.transactions, '2026-10', 'all'), 10)
+  assert.equal(r.soFar, 10)
+  assert.equal(Math.round(r.compare.diff), Math.round(r.summary.moneyOut - summarise(before).moneyOut))
+})
+
+test('review habits: regular place, biggest payment, weekdays and small payments', () => {
+  const tx = [
+    { id: '1', account: 'a', date: '2026-11-02', amount: -40, name: 'Cafe', category: 'Eating out' }, // Monday
+    { id: '2', account: 'a', date: '2026-11-09', amount: -35, name: 'Cafe', category: 'Eating out' }, // Monday
+    { id: '3', account: 'a', date: '2026-11-07', amount: -900, name: 'Shop', category: 'Shopping' }, // Saturday
+    { id: '4', account: 'a', date: '2026-11-10', amount: 5000, name: 'Salary', category: 'Income' },
+    { id: '5', account: 'a', date: '2026-11-11', amount: -500, name: 'To savings', transferTo: 'b' },
+  ]
+  const r = monthReview(tx, { month: '2026-11' })
+  assert.deepEqual(r.regular, { name: 'Cafe', count: 2, value: 75 })
+  assert.deepEqual(r.biggest, { name: 'Shop', date: '2026-11-07', value: 900 })
+  assert.deepEqual(r.weekdays, [2, 0, 0, 0, 0, 1, 0])
+  assert.equal(r.busiest, 0)
+  assert.deepEqual(r.small, { count: 2, value: 75, under: 100 })
 })
 
 test('saving pace averages whole months before this one', () => {

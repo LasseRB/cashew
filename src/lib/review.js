@@ -1,6 +1,9 @@
 // The month review (MonthStory.vue) and savings goals (SavingsGoal.vue): plain
 // calculations on the same numbers as the rest of the app.
-import { addMonth, categoryTotals, counted, monthOf, monthsBetween, select, selectRange, summarise, UNSORTED } from './finance.js'
+import { addMonth, categoryTotals, counted, monthOf, monthsBetween, select, selectRange, summarise, UNSORTED, upToDay } from './finance.js'
+
+// Payments under this many kroner count as small in the review
+export const SMALL = 100
 
 const monthBefore = (month) => {
   const [y, m] = month.split('-').map(Number)
@@ -9,8 +12,10 @@ const monthBefore = (month) => {
 
 // A finished month, or several (from to month), for one account ('all' for every account
 // together): how it went, where the money went, and how it compares with the same number of
-// months just before (when the payments reach back that far).
-export function monthReview(transactions, { month, from = month, account = 'all', categories = [] }) {
+// months just before (when the payments reach back that far). soFar: the day reached when
+// the last month is still going; the months before then count only up to that day in their
+// last month, so a part of a month is never compared with a whole one.
+export function monthReview(transactions, { month, from = month, account = 'all', categories = [], soFar = null }) {
   const list = counted(selectRange(transactions, from, month, account))
   const summary = summarise(list)
   const spending = categoryTotals(list, categories, 'out').filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
@@ -25,7 +30,8 @@ export function monthReview(transactions, { month, from = month, account = 'all'
   const firstData = transactions.reduce((min, t) => (monthOf(t) < min ? monthOf(t) : min), '9999-99')
 
   let compare = null
-  const before = beforeFrom >= firstData ? counted(selectRange(transactions, beforeFrom, beforeTo, account)) : []
+  const cut = (t) => !soFar || monthOf(t) !== beforeTo || upToDay([t], soFar).length
+  const before = beforeFrom >= firstData ? counted(selectRange(transactions, beforeFrom, beforeTo, account)).filter(cut) : []
   if (before.length) {
     const was = summarise(before)
     const wasByName = new Map(categoryTotals(before, categories, 'out').map((r) => [r.name, r.value]))
@@ -36,16 +42,41 @@ export function monthReview(transactions, { month, from = month, account = 'all'
       .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
     compare = { from: beforeFrom, month: beforeTo, moneyOut: was.moneyOut, diff: summary.moneyOut - was.moneyOut, biggest: changes[0]?.diff ? changes[0] : null }
   }
+  // Habits, from money out (not moves between your own accounts)
+  const spent = payments.filter((t) => t.amount < 0)
+  const byName = new Map()
+  for (const t of spent) {
+    const place = byName.get(t.name) ?? { name: t.name, count: 0, value: 0 }
+    place.count += 1
+    place.value -= t.amount
+    byName.set(t.name, place)
+  }
+  // The place you paid most often (twice or more), the bigger total if tied
+  const regular = [...byName.values()].filter((p) => p.count > 1).sort((a, b) => b.count - a.count || b.value - a.value)[0] ?? null
+  const biggest = spent.reduce((max, t) => (!max || t.amount < max.amount ? t : max), null)
+  // How many payments on each day of the week, Monday first
+  const weekdays = [0, 0, 0, 0, 0, 0, 0]
+  for (const t of spent) weekdays[(new Date(`${t.date}T12:00:00Z`).getUTCDay() + 6) % 7] += 1
+  const busiest = spent.length ? weekdays.indexOf(Math.max(...weekdays)) : null
+  // Small payments, under SMALL kr each
+  const small = spent.filter((t) => -t.amount < SMALL)
+
   return {
     from,
     month,
     months: count,
+    soFar,
     summary,
     mood: summary.change >= 0 ? 'calm' : 'busy',
     top: spending.slice(0, 3).map((r) => ({ ...r, share: summary.moneyOut ? r.value / summary.moneyOut : 0 })),
     payments: payments.length,
     sorted,
     compare,
+    regular,
+    biggest: biggest ? { name: biggest.name, date: biggest.date, value: -biggest.amount } : null,
+    weekdays,
+    busiest,
+    small: { count: small.length, value: -small.reduce((sum, t) => sum + t.amount, 0), under: SMALL },
   }
 }
 

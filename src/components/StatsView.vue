@@ -5,6 +5,7 @@ import { UNSORTED, niceStep } from '../lib/finance.js'
 import { initials, kr, monthLabel, monthName as longMonth, periodName, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
 import DashGrid from './DashGrid.vue'
+import ReviewBanner from './ReviewBanner.vue'
 import { calcPeriod, calcValue } from '../lib/calcCard.js'
 
 const props = defineProps({
@@ -16,7 +17,7 @@ const props = defineProps({
   layout: { type: Array, default: null }, // your card layout, saved in this browser
   from: { type: String, required: true }, // first month chosen in the header
 })
-defineEmits(['show-category', 'update:layout'])
+defineEmits(['show-category', 'update:layout', 'review'])
 
 // The cards and where they start (columns out of 12).
 const CARDS = [
@@ -142,6 +143,11 @@ const trendRow = (c) => {
       <small class="sv-hint help">Drag a card by <AppIcon name="grip" /> to move it.<button v-if="layout" class="link" @click="$emit('update:layout', null)">Reset layout</button></small>
     </div>
 
+    <ReviewBanner
+      class="sv-review" :title="soFar ? `How ${name} is going` : `How ${name} went`" :mood="s.summary.change >= 0 ? 'calm' : 'busy'"
+      text="A short look back, page by page: in and out, where it went, your habits, and the months before."
+      @open="$emit('review')"
+    />
     <DashGrid :cards="CARDS" :layout="layout" @update:layout="$emit('update:layout', $event)">
       <template #totals>
         <section class="frame" aria-labelledby="sv-totals">

@@ -27,12 +27,13 @@ Without the backend the app offers demo data instead.
     src/data/source.js          the one place the app gets data (backend or demo)
     src/data/demo.js            made-up accounts, payments and scheduled payments
     src/lib/                    plain JavaScript: calculations and formatting
-    src/composables/            useLedger (state), useStoredChoices, useToast
+    src/composables/            useLedger (state), useStoredChoices, useChoicesSync, useToast
     src/components/             one file per part of the screen
     src/styles.css              ReUI-inspired styling
 
 Category choices, lists and order, and the colours you give accounts and categories, are
-saved in your browser (localStorage).
+saved in your browser (localStorage). With real data they are also kept on the server, so all
+your devices show the same; see "Choices on every device" below.
 
 Latest (the first tab, `LatestMovements.vue`, `src/lib/movements.js`): what has happened
 since your last login (each visit to the app), as totals (came in, went out, between your accounts) and a timeline of
@@ -65,7 +66,7 @@ screens from 861 to 1180px wide the Saved tab shows as its icon and count.
 
 Payments: click one to open its details in a side panel: amount, date, account and number,
 category, the bank's own text, other payments with the same name, and a note. Notes save as
-you type, stay in this browser, and are found by the search box. J and K step through the
+you type, are shared with your other devices like your sorting, and are found by the search box. J and K step through the
 list; Escape closes.
 
 By day, in date order, Payments uses the same timeline as Latest: a dot and heading per day
@@ -292,8 +293,27 @@ answered "Forbidden" when a deploy tried to create the database, probably becaus
 credit-based plan. Any deploy with `@netlify/database` installed tries to create one. To use
 it: create the database in Netlify → Data & Storage → Database, `npm install @netlify/database`,
 copy `server/db/migrations/` to `netlify/database/migrations/` (Netlify applies them on each
-deploy), and in `store()` in `netlify/functions/api.mjs` use
+deploy), and in `storage()` in `netlify/functions/api.mjs` use
 `withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)`.
+
+### Choices on every device
+Your choices (`useStoredChoices.js`: categories and their order, how payments are sorted,
+notes, account names, colours, dismissed suggestions, saved payments, goals, the statistics
+layout) are kept in the browser and, with real data, on the server too
+(`useChoicesSync.js`, `GET`/`POST /api/choices`). Demo data never leaves the browser.
+
+- Each choice is its own entry (`src/lib/choiceEntries.js`): one payment's category, one
+  note, one colour. A change sends only the entries it touched, so two devices only clash
+  when both change the very same thing (the later one wins).
+- On opening, the app loads the server's choices. The first time a browser that already had
+  choices syncs, the ones the server lacks are added (the server's win where both have one;
+  the category list keeps categories from both). A new browser with only the starting
+  choices sends nothing until you change something. Coming back to the app loads again.
+- Changes are sent a moment after you make them, in batches under the 10 kB request limit,
+  and again every 30 seconds if sending failed.
+- On the server they live in the `choices` table, one row per entry (migration 0003, with
+  row level security like `store_entries`), or without a database under one `choices` key
+  per person in the store. They stay when the bank is disconnected.
 
 ### Swapping the database
 The routes only see a store with `get`, `set` and `del` (`server/stores.js`). `server/db/` builds
@@ -305,7 +325,7 @@ that store on SQL:
 - `supabase.js` opens that pool for Supabase from `SUPABASE_DB_URL`.
 - `migrate.js` applies the migration files to a database Netlify does not manage.
 - To move: write a driver for the new database, run `migrate(driver)` once, and use
-  `sqlStore(driver)` in `store()` in `netlify/functions/api.mjs`. Copy the data over with the
+  `sqlStore(driver)` and `sqlChoices(driver)` in `storage()` in `netlify/functions/api.mjs`. Copy the data over with the
   same `withFallback`, the new store first and the old one second. MySQL needs its own upsert
   in `sqlStore`.
 

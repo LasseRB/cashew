@@ -14,6 +14,7 @@ import { getStore } from '@netlify/blobs'
 import { netlifyIdentity } from '../../server/auth/netlify-identity.js'
 import { createApp } from '../../server/core.js'
 import { createClient } from '../../server/enablebanking.js'
+import { sqlChoices } from '../../server/choices.js'
 import { sqlStore, withFallback } from '../../server/db/index.js'
 import { supabaseDatabase } from '../../server/db/supabase.js'
 import { blobStore } from '../../server/stores.js'
@@ -37,10 +38,11 @@ function setupProblem() {
 // The database when one is set, reading anything it lacks from Netlify Blobs (where the
 // state was kept before) and copying it over. Netlify Database would plug in the same way:
 //   withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)   (README, "The database")
-function store() {
+// Choices in the app get their own table (one row each) when there is a database.
+function storage() {
   const blobs = blobStore(getStore('cashew', { consistency: 'strong' }))
   const db = supabaseDatabase({ url: env('SUPABASE_DB_URL'), ca: env('SUPABASE_DB_CA') })
-  return db ? withFallback(sqlStore(db), blobs) : blobs
+  return db ? { store: withFallback(sqlStore(db), blobs), choices: sqlChoices(db) } : { store: blobs }
 }
 
 let handle
@@ -50,7 +52,7 @@ function app(origin) {
   const appUrl = env('URL') || origin // Netlify sets URL to the site's main address
   handle = createApp({
     client: problem ? null : createClient({ appId: env('EB_APP_ID'), privateKey: privateKey() }),
-    store: store(),
+    ...storage(),
     appUrl,
     redirectUrl: `${appUrl}/api/callback`, // register this at Enable Banking
     auth: netlifyIdentity(),

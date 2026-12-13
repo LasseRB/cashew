@@ -16,6 +16,9 @@ Read README.md for structure and the data shape.
   the SQL adapter in `server/db/` once `SUPABASE_DB_URL` is set; until then Netlify Blobs.
   Keep routes on the store's get/set/del; another SQL database only needs a new driver.
   Backend-only: no Supabase in the frontend, no publishable key, RLS on with no policies.
+  Choices (sorting, notes, names, colours, goals) sync per entry via /api/choices into the
+  `choices` table (13 Dec 2026); the browser copy stays as a cache. Backend state stays as
+  JSON per key; payment history is the candidate for its own table if it grows.
   Netlify Database driver kept for later; its creation was refused ("Forbidden", likely
   plan) and any deploy with `@netlify/database` installed tries to create it. Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.

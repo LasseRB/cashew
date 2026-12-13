@@ -20,6 +20,7 @@ import SortSuggestions from './components/SortSuggestions.vue'
 import StatsView from './components/StatsView.vue'
 import { provideColorMenu } from './composables/useColorMenu.js'
 import { providePaymentMenu } from './composables/usePaymentMenu.js'
+import { useChoicesSync } from './composables/useChoicesSync.js'
 import { useLedger } from './composables/useLedger.js'
 import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
@@ -51,7 +52,16 @@ const updated = computed(() =>
 // Storage keys keep the old name (lebank) so saved choices survive the rename. Each
 // signed-in person has their own (the first keeps the original key).
 const storageKey = props.source === 'demo' ? 'lebank-vue-v1' : props.user === '1' ? 'lebank-live-v1' : `lebank-live-u${props.user}-v1`
+const hadLocalChoices = (() => {
+  try {
+    return localStorage.getItem(storageKey) !== null
+  } catch {
+    return false
+  }
+})()
 const ledger = useLedger(props.data, storageKey)
+// Your real choices are also kept on the server, so your other devices see them.
+if (props.source === 'live') useChoicesSync(ledger.choices, { hadLocal: hadLocalChoices, onRemote: ledger.refreshCategories })
 const {
   view, months, accounts, account, accountName, asOf,
   summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, comingUp, outlook,

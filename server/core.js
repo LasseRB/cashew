@@ -2,6 +2,8 @@
 // Netlify Function (netlify/functions/api.mjs). It takes a plain request and
 // returns a plain response, so it can run anywhere and be tested without a network.
 import { randomBytes } from 'node:crypto'
+import { checkChanges, entryKey } from '../src/lib/choiceEntries.js'
+import { storeChoices } from './choices.js'
 import { accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
@@ -23,13 +25,16 @@ const PENDING_MINUTES = 30 // how long a bank login may take
 //                moved to `auth` to the data they already have, on their first sign-in
 //   timeZone     for "today" and the months fetched
 //   problem      a setup problem to report instead of working (e.g. a missing setting)
+//   choices      where people's choices in the app are kept (server/choices.js); by
+//                default under one key per person in `store`
 //
 // Each person's bank connection and data live under an account id. The first account,
 // '1', keeps the old store keys ('session', 'cache', 'history'); others are prefixed
 // ('u2-session'). The app keeps its saved choices per account id too.
-export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null }) {
+export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null, choices = null }) {
   if (!auth) throw new Error('createApp needs an auth adapter (server/auth/).')
   const keyFor = (account, name) => (account === '1' ? name : `u${account}-${name}`)
+  const choiceStore = choices ?? storeChoices(store, keyFor)
   const legacy = Object.fromEntries(
     Object.entries(legacyAccounts).filter(([email, id]) => email && id).map(([email, id]) => [email.trim().toLowerCase(), String(id)]),
   )
@@ -217,6 +222,19 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       return result
     },
 
+    // Your choices in the app (sorting, notes, names, colours …), shared by your devices.
+    // They stay when you disconnect the bank. See src/lib/choiceEntries.js.
+    'GET /api/choices': async (req) => ({ entries: await choiceStore.list(userOf(req)) }),
+    'POST /api/choices': async (req) => {
+      const { changes } = parse(req.body)
+      const wrong = checkChanges(changes)
+      if (wrong) throw fail(400, wrong)
+      // The same choice twice in one request: the last one counts.
+      const latest = new Map(changes.map((c) => [entryKey(c.field, c.item), c]))
+      await choiceStore.apply(userOf(req), [...latest.values()])
+      return { saved: latest.size }
+    },
+
     'POST /api/disconnect': async (req) => {
       const user = userOf(req)
       const session = await store.get(keyFor(user, 'session'))
@@ -230,6 +248,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
   routes['GET /callback'] = routes['GET /api/callback'] // the address registered for local use
 
   const open = new Set(['GET /api/status'])
+  const noBankNeeded = new Set([...open, 'GET /api/choices', 'POST /api/choices'])
 
   // req: { method, path, query: URLSearchParams, headers: { lower-case name: value }, body: string, ip }
   return async function handle(req) {
@@ -256,7 +275,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       if (name.endsWith('/callback')) return redirect(backToApp({ connect_error: 'Please sign in, then connect your bank again.' }))
       return json(401, { error: 'Please sign in.', login: true })
     }
-    if (!client && !open.has(name)) return json(503, { error: 'No Enable Banking key is set up on the server.' })
+    if (!client && !noBankNeeded.has(name)) return json(503, { error: 'No Enable Banking key is set up on the server.' })
     try {
       const result = await route(req)
       return result && typeof result.status === 'number' && 'body' in result ? result : json(200, result)

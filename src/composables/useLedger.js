@@ -17,6 +17,15 @@ export function useLedger(data, storageKey) {
   const transactions = ref(
     data.transactions.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category, planned: finance.isPlanned(t, today) })),
   )
+  // After choices came in from another device (useChoicesSync.js): sort the payments
+  // the way they say, and back to the bank's category where they say nothing.
+  const fromBank = new Map(data.transactions.map((t) => [t.id, t.category]))
+  function refreshCategories() {
+    for (const t of transactions.value) {
+      const category = choices.edits[t.id] ?? fromBank.get(t.id)
+      if (t.category !== category) t.category = category
+    }
+  }
 
   // The months you can pick: from the first one with payments up to this month (earlier
   // ones would be empty, as the bank gave nothing that far back). dataMonths have payments.
@@ -358,6 +367,7 @@ export function useLedger(data, storageKey) {
   const removeGoal = (id) => delete choices.goals[id]
 
   return {
+    choices, refreshCategories,
     asOf: data.asOf, view, months, dataMonths, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
     comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,

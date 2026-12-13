@@ -3,6 +3,8 @@ import { onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import ConnectBank from './components/ConnectBank.vue'
 import SignIn from './components/SignIn.vue'
 import LedgerApp from './LedgerApp.vue'
+import WarpBackground from './components/WarpBackground.vue'
+import { BRAND_WARP } from './lib/warp.js'
 import SettingsSheet from './components/SettingsSheet.vue'
 import { auth } from './auth/index.js'
 import * as source from './data/source.js'
@@ -78,7 +80,11 @@ onUnmounted(() => stopWatching?.())
 </script>
 
 <template>
-  <p v-if="state.status === 'loading'" class="loading" role="status">Getting your accounts…</p>
+  <div v-if="state.status === 'loading'" class="loading" role="status">
+    <div class="loading-orb"><WarpBackground :colors="BRAND_WARP" :scale="0.6" :octaves="4" :swirl="0.6" :contrast="1.25" :speed="0.9" :seed="1" /></div>
+    <p class="loading-title">Getting your accounts…</p>
+    <p class="loading-sub">When there are new payments at your bank, this can take a little while.</p>
+  </div>
   <SignIn
     v-else-if="state.status === 'login'"
     :mode="state.mode" :token="state.token" :email="state.email" :problem="state.problem"

@@ -102,6 +102,19 @@ month's marker stay at the top while you scroll. The arrows, and ⌘← and ⌘�
 and Linux), move the month or the whole range one month back or on, except while typing in
 a field or with the details panel or a menu open.
 
+The warp pattern (the moving blue, purple and pink of the sign-in screen, `WarpBackground.vue`,
+shader in `src/lib/warpShader.js`) shows up in a few more places. It's behind the balance on
+Payments, in the account's colour (`warpPalette` in `src/lib/warp.js`; no colour or All accounts
+use the sign-in colours). Small still squares of it mark accounts in the switcher (`AccountMark.vue`,
+`src/lib/warpStill.js`: one shared canvas, as browsers allow only a few live ones). It's a breathing
+ball on the loading screen (`App.vue`). Month review (`MonthStory.vue`, `monthReview` in
+`src/lib/review.js`): "How November went" on the balance card of a finished month, and on Latest in the
+first 10 days of a month until you open or hide it (`<storage key>-review`). It's three pages: in and
+out, where the money went, and the month before. Blues when more came in than went out, warmer
+colours when more went out. Savings goal (`SavingsGoal.vue`): one per account, kept in your choices
+(`goals`). The account's balance fills a jar, and the date is a guess from how much the account grew a
+month over the last three whole months (`savingPace`, `goalOutlook`).
+
 Accounts: right-click one (in the switcher, or the circle on its page) to rename it or colour
 it. "Use the bank's name" undoes a rename.
 

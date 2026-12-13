@@ -348,6 +348,15 @@ export function useLedger(data, storageKey) {
     view.categories = []
   }
 
+  // Savings goals: a name and an amount per account; the account's balance is the progress.
+  const goalFor = (id) => choices.goals[id] ?? null
+  function setGoal(id, { name, target }) {
+    const amount = Math.round(Number(target))
+    if (!data.accounts.some((a) => a.id === id) || !(amount > 0)) return
+    choices.goals[id] = { name: String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), target: amount }
+  }
+  const removeGoal = (id) => delete choices.goals[id]
+
   return {
     asOf: data.asOf, view, months, dataMonths, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
@@ -358,6 +367,7 @@ export function useLedger(data, storageKey) {
     savedList, savedIds, isSaved, savePayment, unsavePayment, forgetSaved, restoreSaved,
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
+    goalFor, setGoal, removeGoal,
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),
   }

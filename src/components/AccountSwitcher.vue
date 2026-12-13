@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { accountLabels, balanceText } from '../lib/format.js'
 import AccountLabel from './AccountLabel.vue'
-import AppAvatar from './AppAvatar.vue'
+import AccountMark from './AccountMark.vue'
 import AppIcon from './AppIcon.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
 
@@ -81,7 +81,7 @@ onUnmounted(() => {
 
 <template>
   <button id="switch" ref="trigger" aria-haspopup="true" :aria-expanded="open" @click="setOpen(!open)" @contextmenu="chooseColor($event, selected)">
-    <AppAvatar :name="selected.name" :color="accountColor(selected.id)" /><AccountLabel class="switch-name" :label="labels.get(selected.id) ?? selected.name" /><AppIcon name="switcher" />
+    <AccountMark :id="selected.id" :color="accountColor(selected.id)" /><AccountLabel class="switch-name" :label="labels.get(selected.id) ?? selected.name" /><AppIcon name="switcher" />
   </button>
   <div v-if="open" id="pop" ref="popup" :style="{ top: `${top}px` }">
     <label class="search">
@@ -97,7 +97,7 @@ onUnmounted(() => {
     <div class="heading">Accounts</div>
     <div id="list">
       <button v-for="(a, i) in shown" :key="a.id" class="acct" :class="{ sel: i === highlight }" @click="pick(a.id)" @contextmenu="chooseColor($event, a)">
-        <AppAvatar :name="a.name" :color="accountColor(a.id)" />
+        <AccountMark :id="a.id" :color="accountColor(a.id)" :size="28" />
         <span class="acct-text"><span class="acct-name">{{ a.name }}</span><small v-if="a.number" class="acctno">{{ a.number }}</small></span>
         <small class="acct-bal">{{ balanceText(a.balance) }}</small>
         <span class="tick"><AppIcon v-if="a.id === selected.id" name="check" /></span>

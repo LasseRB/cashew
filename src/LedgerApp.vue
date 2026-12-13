@@ -10,6 +10,9 @@ import ColorMenu from './components/ColorMenu.vue'
 import ComingUp from './components/ComingUp.vue'
 import LatestMovements from './components/LatestMovements.vue'
 import MonthOverview from './components/MonthOverview.vue'
+import MonthStory from './components/MonthStory.vue'
+import ReviewBanner from './components/ReviewBanner.vue'
+import SavingsGoal from './components/SavingsGoal.vue'
 import PaymentList from './components/PaymentList.vue'
 import PaymentSheet from './components/PaymentSheet.vue'
 import SavedView from './components/SavedView.vue'
@@ -25,6 +28,7 @@ import { markFor, matchMarks, newSince, nextVisits, reviewAtLogin, withoutMark }
 import { useAppSettings } from './composables/useAppSettings.js'
 import { localToday } from './lib/format.js'
 import { calcPeriod } from './lib/calcCard.js'
+import { goalOutlook, monthReview, savingPace } from './lib/review.js'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -163,6 +167,49 @@ function openPaymentMenu(event, id) {
     actions: [action],
   })
 }
+
+// The month review (MonthStory.vue): a finished month for the account shown. Early in a
+// month (the first 10 days) Latest offers last month's, until you open or hide it.
+const storyMonth = ref(null)
+const story = computed(() =>
+  storyMonth.value
+    ? monthReview(ledger.allPayments.value, {
+        month: storyMonth.value,
+        previousMonth: months[months.indexOf(storyMonth.value) - 1] ?? null,
+        account: view.account,
+        categories: ledger.categories,
+      })
+    : null,
+)
+const storyKey = `${storageKey}-review`
+const lastMonth = months.at(-2)
+const bannerSeen = ref((() => { try { return localStorage.getItem(storyKey) } catch { return null } })())
+const showBanner = computed(() =>
+  Boolean(lastMonth) && ledger.dataMonths.includes(lastMonth) && +today.slice(8, 10) <= 10 && bannerSeen.value !== lastMonth,
+)
+const bannerMood = computed(() => (showBanner.value ? monthReview(ledger.allPayments.value, { month: lastMonth, account: view.account }).mood : 'calm'))
+function hideBanner() {
+  bannerSeen.value = lastMonth
+  try { localStorage.setItem(storyKey, lastMonth) } catch { /* works, just won't remember */ }
+}
+function openStory(month) {
+  if (month === lastMonth) hideBanner()
+  storyMonth.value = month
+}
+function showStoryMonth(month) {
+  storyMonth.value = null
+  view.mode = 'payments'
+  ledger.setRange(month)
+}
+
+// Savings goals (SavingsGoal.vue): one per account, its balance is the progress. The pace
+// is how much the account grew a month, on average, over the last three whole months.
+const goal = computed(() => (account.value.id === 'all' ? null : ledger.goalFor(account.value.id)))
+const goalState = computed(() => {
+  if (!goal.value) return null
+  const pace = savingPace(ledger.allPayments.value, account.value.id, asOf)
+  return { pace, ...goalOutlook({ balance: account.value.balance, target: goal.value.target, pace, asOf }) }
+})
 
 // The calculator drawer: every account and payment (all months) can go in a sum.
 const calcOpen = ref(false)
@@ -309,12 +356,14 @@ function dismissSuggestion(g) {
       <MotionConfig reduced-motion="user">
       <AnimatePresence mode="wait" :initial="false">
       <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page">
+      <div v-if="view.mode === 'latest'">
+      <ReviewBanner v-if="showBanner" :month="lastMonth" :mood="bannerMood" @open="openStory(lastMonth)" @dismiss="hideBanner" />
       <LatestMovements
-        v-if="view.mode === 'latest'"
         :transactions="ledger.allPayments.value" :account="account" :account-name="accountName" :as-of="asOf" :visits="visits" :saved-ids="ledger.savedIds.value" :is-new="isNew" :kept-ids="keptIds" :seen-ids="seenIds" :name="profile?.firstName || profile?.name"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :open-id="openId"
         @open="openId = $event" @show-unsorted="showUnsorted" @shown="latestIds = $event" @mark-seen="markSeen"
       />
+      </div>
       <SavedView
         v-else-if="view.mode === 'saved'"
         :items="savedShown" :elsewhere="ledger.savedList.value.length - savedShown.length" :account="account" :account-name="accountName"
@@ -331,8 +380,13 @@ function dismissSuggestion(g) {
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"
         :month="view.month" :from="view.from" :account="account" :unsorted="unsorted.length" :color="ledger.accountColor(account.id)" :show-stats="showExtras"
+        :can-review="!ledger.isRange.value && !soFar" @review="openStory(view.month)"
         @show-unsorted="showUnsorted" @set-color="ledger.setAccountColor(account.id, $event)" @rename="ledger.setAccountName(account.id, $event)"
       ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></MonthOverview>
+      <SavingsGoal
+        v-if="account.id !== 'all'" :account="account" :goal="goal" :state="goalState" :color="ledger.accountColor(account.id)"
+        @save="ledger.setGoal(account.id, $event)" @remove="ledger.removeGoal(account.id)"
+      />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
       <SortSuggestions
         :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor" :options-for="suggestionOptions"
@@ -377,5 +431,6 @@ function dismissSuggestion(g) {
     @add-custom="ledger.addCustomColor" @remove-custom="ledger.removeCustomColor"
   />
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
+  <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyMonth = null" @show-month="showStoryMonth" />
   <AppToast :toast="toast" @dismiss="dismiss" />
 </template>

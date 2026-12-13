@@ -5,6 +5,8 @@ import { colorName, colorVar } from '../lib/colors.js'
 import { useColorMenu } from '../composables/useColorMenu.js'
 import { kr, monthName, periodName, signed } from '../lib/format.js'
 import { calcAccount, calcPeriod, calcValue } from '../lib/calcCard.js'
+import { warpPalette } from '../lib/warp.js'
+import WarpBackground from './WarpBackground.vue'
 
 const props = defineProps({
   summary: { type: Object, required: true },
@@ -17,8 +19,9 @@ const props = defineProps({
   unsorted: { type: Number, default: 0 }, // payments this month that need a category
   color: { type: String, default: null },
   showStats: { type: Boolean, default: true },
+  canReview: { type: Boolean, default: false }, // a finished month is shown: offer its review
 })
-const emit = defineEmits(['show-unsorted', 'set-color', 'rename'])
+const emit = defineEmits(['show-unsorted', 'set-color', 'rename', 'review'])
 const openColorMenu = useColorMenu()
 const chooseColor = (e) =>
   openColorMenu(e, {
@@ -57,11 +60,15 @@ const comparison = computed(() => {
 })
 const net = computed(() => props.summary.inMinusOut)
 const calcName = (what) => `${what}, ${calcPeriod(props.from ?? props.month, props.month, props.account)}`
+// The card behind the balance moves in the account's colour (see WarpBackground.vue).
+const palette = computed(() => warpPalette(props.color))
+const seed = computed(() => [...props.account.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 10)
 const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.account.balance)}` : kr(props.account.balance)))
 </script>
 
 <template>
-  <div class="balance" v-bind="calcAccount(account.id)">
+  <div class="balance hero" v-bind="calcAccount(account.id)">
+    <WarpBackground :colors="palette" :seed="seed" :scale="0.9" :octaves="4" :swirl="0.35" :contrast="1.2" :speed="0.25" />
     <div class="blabel">
       <button v-if="!isAll" type="button" class="swatchbtn" :aria-label="`Colour for ${account.name}: ${colorName(color)}`" title="Rename or choose a colour (or right-click the account)" @click="chooseColor" @contextmenu="chooseColor">
         <i class="dot" :class="{ none: !color }" :style="{ background: colorVar(color) }"></i>
@@ -74,6 +81,9 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
     </div>
     <h1 :class="{ short: account.balance < 0 }" :data-calc-acct="account.id">{{ balance }}</h1>
     <p>{{ headline }}{{ comparison }}</p>
+    <div v-if="canReview" class="hero-actions">
+      <button type="button" class="glass" @click="$emit('review')">How {{ monthName(month) }} went</button>
+    </div>
   </div>
   <dl v-if="showStats" class="stats" :aria-label="`${monthName(month)} in numbers`">
     <div title="From outside your accounts" v-bind="calcValue(calcName('Money in'), summary.moneyIn, 'in')"><dt>Money in</dt><dd class="in">{{ kr(summary.moneyIn) }}</dd></div>

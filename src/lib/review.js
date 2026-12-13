@@ -1,0 +1,73 @@
+// The month review (MonthStory.vue) and savings goals (SavingsGoal.vue): plain
+// calculations on the same numbers as the rest of the app.
+import { addMonth, categoryTotals, counted, select, summarise, UNSORTED } from './finance.js'
+
+const monthBefore = (month) => {
+  const [y, m] = month.split('-').map(Number)
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}
+
+// One finished month for one account ('all' for every account together): how it went,
+// where the money went, and how it compares with the month before (when there is one).
+export function monthReview(transactions, { month, previousMonth = null, account = 'all', categories = [] }) {
+  const list = counted(select(transactions, month, account))
+  const summary = summarise(list)
+  const spending = categoryTotals(list, categories, 'out').filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
+  const payments = list.filter((t) => !t.transferTo)
+  const sorted = payments.filter((t) => t.category !== UNSORTED).length
+
+  let compare = null
+  if (previousMonth) {
+    const before = counted(select(transactions, previousMonth, account))
+    if (before.length) {
+      const was = summarise(before)
+      const wasByName = new Map(categoryTotals(before, categories, 'out').map((r) => [r.name, r.value]))
+      // The category whose spending changed the most, up or down
+      const changes = [...new Set([...wasByName.keys(), ...spending.map((r) => r.name)])]
+        .filter((name) => name !== UNSORTED)
+        .map((name) => ({ name, diff: (spending.find((r) => r.name === name)?.value ?? 0) - (wasByName.get(name) ?? 0) }))
+        .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
+      compare = { month: previousMonth, moneyOut: was.moneyOut, diff: summary.moneyOut - was.moneyOut, biggest: changes[0]?.diff ? changes[0] : null }
+    }
+  }
+  return {
+    month,
+    summary,
+    mood: summary.change >= 0 ? 'calm' : 'busy',
+    top: spending.slice(0, 3).map((r) => ({ ...r, share: summary.moneyOut ? r.value / summary.moneyOut : 0 })),
+    payments: payments.length,
+    sorted,
+    compare,
+  }
+}
+
+// How much an account grew on average a month over the last `count` whole months before
+// asOf's month (money in, out and moves between your accounts). null with no payments then.
+export function savingPace(transactions, account, asOf, count = 3) {
+  let month = asOf.slice(0, 7)
+  const changes = []
+  for (let i = 0; i < count; i++) {
+    month = monthBefore(month)
+    const list = counted(select(transactions, month, account))
+    if (list.length) changes.push(summarise(list).change)
+  }
+  if (!changes.length) return null
+  return { perMonth: changes.reduce((s, c) => s + c, 0) / changes.length, months: changes.length }
+}
+
+// Where a goal stands: how far (0–1), what is left, and at the pace above, the month it
+// is reached (null when the account has not been growing).
+export function goalOutlook({ balance, target, pace, asOf }) {
+  const progress = target > 0 ? Math.min(1, Math.max(0, balance / target)) : 0
+  const left = Math.max(0, target - balance)
+  if (!left) return { progress: 1, left: 0, reached: true, by: null }
+  let by = null
+  if (pace && pace.perMonth > 0) {
+    const months = Math.ceil(left / pace.perMonth)
+    if (months <= 600) {
+      by = asOf.slice(0, 7)
+      for (let i = 0; i < months; i++) by = addMonth(by)
+    }
+  }
+  return { progress, left, reached: false, by }
+}

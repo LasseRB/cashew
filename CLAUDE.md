@@ -15,8 +15,9 @@ Read README.md for structure and the data shape.
   a Netlify Function with Netlify Blobs. A SQL adapter for Netlify Database (Postgres) is in
   `server/db/` (13 Dec 2026), so another SQL database only needs a new driver; keep routes on
   the store's get/set/del. Not switched on: creating the database on deploy was refused
-  ("Forbidden", likely needs a credit-based plan), so the migrations sit in
-  `server/db/migrations/` until the database exists (steps in README, "The database"). Privacy policy and
+  ("Forbidden", likely needs a credit-based plan). Any deploy with `@netlify/database`
+  installed tries to create it, so the package stays out until the database exists
+  (steps in README, "The database"). Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the

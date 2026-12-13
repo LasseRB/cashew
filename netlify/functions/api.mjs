@@ -1,8 +1,6 @@
 // The backend on Netlify: the same routes as the local server (server/core.js),
 // with the bank key from the site's environment variables, people signing in with
-// Netlify Identity, and the bank connection kept in Netlify Blobs. When the site has a
-// Netlify Database it is used instead (server/db/), and Blobs data is copied over the
-// first time it is read. Set these in Netlify
+// Netlify Identity, and the bank connection kept in Netlify Blobs. Set these in Netlify
 // (Site configuration → Environment variables), never in the repo:
 //   EB_APP_ID       your Enable Banking application id
 //   EB_PRIVATE_KEY  the whole .pem file (or EB_PRIVATE_KEY_BASE64: the file in base64)
@@ -13,8 +11,6 @@ import { getStore } from '@netlify/blobs'
 import { netlifyIdentity } from '../../server/auth/netlify-identity.js'
 import { createApp } from '../../server/core.js'
 import { createClient } from '../../server/enablebanking.js'
-import { sqlStore, withFallback } from '../../server/db/index.js'
-import { netlifyDatabase } from '../../server/db/netlify-database.js'
 import { blobStore } from '../../server/stores.js'
 
 const env = (name) => (globalThis.Netlify?.env?.get(name) ?? process.env[name] ?? '').trim()
@@ -33,10 +29,12 @@ function setupProblem() {
   return null
 }
 
+// To keep the state in Netlify Database instead (README, "The database"), return
+//   withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)
+// with getDatabase from '@netlify/database' and the rest from server/db/.
 function store() {
   const blobs = blobStore(getStore('cashew', { consistency: 'strong' }))
-  const db = netlifyDatabase()
-  return db ? withFallback(sqlStore(db), blobs) : blobs
+  return blobs
 }
 
 let handle

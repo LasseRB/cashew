@@ -264,23 +264,26 @@ POSTs are only accepted from the site itself, as JSON.
 ### The database (Netlify Database)
 The backend is ready to keep its state in Netlify Database, a Postgres database run by
 Netlify, in one table, `store_entries`, with one JSON value per key. **It is not switched on
-yet:** the first try (13 Dec 2026) failed because Netlify answered "Forbidden" when the deploy
-tried to create the database. Netlify Database needs a credit-based Netlify plan. Until it
-exists, the backend uses Netlify Blobs as before.
+yet.** The first try (13 Dec 2026) failed: when a deploy tried to create the database,
+Netlify answered "Forbidden". Netlify Database needs a credit-based Netlify plan. A deploy
+tries to create it whenever `@netlify/database` is installed, so the package is left out
+until the database exists. Until then the backend uses Netlify Blobs.
 
 To switch it on:
 1. In Netlify → Data & Storage → Database, create the database (change plan if asked).
-2. Move `server/db/migrations/` to `netlify/database/migrations/` and point `MIGRATIONS` in
+2. `npm install @netlify/database`.
+3. Move `server/db/migrations/` to `netlify/database/migrations/` and point `MIGRATIONS` in
    `server/db/migrate.js` there. Netlify applies the files in that folder on every deploy,
-   before the deploy goes live, and a failing migration stops the deploy. While the folder
-   exists, Netlify also tries to create the database on deploy, which is what failed.
-3. Push. The function sees the database (`NETLIFY_DB_URL`) and uses it.
+   before the deploy goes live, and a failing migration stops the deploy.
+4. In `store()` in `netlify/functions/api.mjs`, return
+   `withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)`, as its comment says.
+5. Push.
 
 Add a table with a new numbered file (`0002_…sql`); never edit one that has already run.
 
-Data in Netlify Blobs is copied into the database the first time it is read, and deleting
-removes both copies. Once everyone has signed in after the move, the Blobs fallback can go
-(`withFallback` in `netlify/functions/api.mjs`).
+`withFallback` copies data from Netlify Blobs into the database the first time it is read,
+and deleting removes both copies. Once everyone has signed in after the move, the Blobs
+fallback can go.
 
 `npm run server` saves to files in `config/`. `netlify dev` starts a local database; apply
 the migrations there with `netlify database migrations apply`.
@@ -290,34 +293,13 @@ The routes only see a store with `get`, `set` and `del` (`server/stores.js`). `s
 that store on SQL:
 - `index.js`: `sqlStore(driver)`, written in SQL that both Postgres and SQLite accept. A
   driver is `{ query(text, params) }` returning rows as objects, with `?` for each parameter.
-- `netlify-database.js` is the driver for Netlify Database.
+- `postgres.js` is the driver for Postgres. It takes any `pg`-style pool, Netlify Database's
+  included, so it needs no database package itself.
 - `migrate.js` applies the migration files to a database Netlify does not manage.
-- To move: write a driver for the new database, run `migrate(driver)` once, and pass
-  `sqlStore(driver)` in `netlify/functions/api.mjs`. Copy the data over with the same
-  `withFallback`, the new store first and the old one second. MySQL needs its own upsert
+- To move: write a driver for the new database, run `migrate(driver)` once, and use
+  `sqlStore(driver)` in `store()` in `netlify/functions/api.mjs`. Copy the data over with the
+  same `withFallback`, the new store first and the old one second. MySQL needs its own upsert
   in `sqlStore`.
-
-### Sign-in (Netlify Identity)
-Set up once, in Netlify → Project configuration → Identity:
-1. Enable Identity.
-2. Registration: **Invite only**. Anyone who can make an account can connect a bank through
-   your Enable Banking application. (If you open it, the sign-in screen offers "Make an
-   account" by itself.)
-3. Identity → Invite users: invite yourself and anyone else. The email links to the site,
-   where they choose a password. The emails (invite, confirm, password reset, email change)
-   can be reworded under Identity → Emails.
-
-Each person has their own bank connection and data; their categories, notes and colours are
-kept apart in the browser too. A new person's data is kept under their Identity id.
-
-Moving over from the old passwords: keep `APP_EMAIL` (and `APP_EMAIL_2`) set until each
-person has signed in once with Identity using that email. Their first sign-in links them to
-the data they already had (stored as `account-<identity id>`; an old account is only
-ever taken over once). Then delete `APP_EMAIL`, `APP_EMAIL_2`, `APP_PASSWORD`,
-`APP_PASSWORD_2` and `SESSION_SECRET` from Netlify; nothing reads the last three any more.
-
-To try sign-in on your own computer, run the site with the Netlify CLI linked to the site
-(`netlify dev`), which serves `/.netlify/identity`. `npm run server` has sign-in off.
 
 ### Swapping the sign-in service
 Sign-in is built from adapters, so Netlify Identity can be replaced without touching the

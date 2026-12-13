@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { numberedParams, sqlStore, withFallback } from '../server/db/index.js'
 import { MIGRATIONS, migrate } from '../server/db/migrate.js'
+import { postgresDriver } from '../server/db/postgres.js'
 import { memoryStore } from '../server/stores.js'
 
 // Stands in for a database: understands just the statements the SQL layer sends,
@@ -91,4 +92,12 @@ test('the real migrations create the table sqlStore uses', async () => {
   const db = fakeDb()
   assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql'])
   assert.ok(db.sent.some((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS store_entries (')))
+})
+
+test('postgresDriver numbers the parameters and returns the rows', async () => {
+  const seen = []
+  const pool = { query: async (text, params) => (seen.push([text, params]), { rows: [{ data: '{"a":1}' }] }) }
+  const store = sqlStore(postgresDriver(pool))
+  assert.deepEqual(await store.get('k'), { a: 1 })
+  assert.deepEqual(seen[0], ['SELECT data FROM store_entries WHERE id = $1', ['k']])
 })

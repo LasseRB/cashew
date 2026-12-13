@@ -6,7 +6,7 @@
 //   query(text, params) → Promise<array of row objects>
 // `text` uses `?` for each parameter, in order. A driver for a database that numbers
 // its parameters (Postgres: $1, $2 …) converts them with numberedParams below.
-// Drivers live next to this file: netlify-database.js for Netlify Database (Postgres).
+// Drivers live next to this file: postgres.js for Postgres, Netlify Database included.
 // To switch to another SQL database, write a driver for it and pass it to sqlStore.
 //
 // The SQL here sticks to what Postgres and SQLite both accept, including the

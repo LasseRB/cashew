@@ -12,8 +12,9 @@
 // The SQL here sticks to what Postgres and SQLite both accept, including the
 // `ON CONFLICT … DO UPDATE` upsert. MySQL would need its own upsert statement.
 //
-// The tables come from the migrations in netlify/database/migrations, which Netlify
-// applies on every deploy; on other databases run them with migrate() from migrate.js.
+// The tables come from the migrations in ./migrations. Run them with migrate() from
+// migrate.js, or let Netlify apply them on deploy by moving them to
+// netlify/database/migrations (see README, "The database").
 
 const TABLE = 'store_entries'
 

@@ -245,7 +245,7 @@ production access at Enable Banking.
 The site at https://cashew-bank.netlify.app is built from GitHub (`netlify.toml`). The backend
 runs there as a Netlify Function at `/api/*` (`netlify/functions/api.mjs`, same routes as the
 local server via `server/core.js`). The bank connection and a 6-hour copy of the data are kept
-in Netlify Database (see "The database" below). Because it is on the internet, people sign in with
+in Netlify Blobs, or in Netlify Database once the site has one (see "The database" below). Because it is on the internet, people sign in with
 [Netlify Identity](https://docs.netlify.com/security/secure-access-to-sites/identity/); the
 local server has no sign-in.
 
@@ -262,20 +262,28 @@ Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, an
 POSTs are only accepted from the site itself, as JSON.
 
 ### The database (Netlify Database)
-The backend's saved state lives in Netlify Database, a Postgres database run by Netlify,
-in one table, `store_entries`, with one JSON value per key. It uses the site's free monthly
-credits. Nothing to set: installing `@netlify/database` and having a migration makes Netlify
-create the database on the next deploy and apply `netlify/database/migrations/*.sql`, before
-the deploy goes live. A failing migration stops the deploy. Add a table with a new numbered
-file there (`0002_…sql`); never edit one that has already run.
+The backend is ready to keep its state in Netlify Database, a Postgres database run by
+Netlify, in one table, `store_entries`, with one JSON value per key. **It is not switched on
+yet:** the first try (13 Dec 2026) failed because Netlify answered "Forbidden" when the deploy
+tried to create the database. Netlify Database needs a credit-based Netlify plan. Until it
+exists, the backend uses Netlify Blobs as before.
 
-Data from before the move, in Netlify Blobs, is copied into the database the first time it
-is read, and deleting removes both copies. If the site has no database, the backend keeps
-using Blobs. Once everyone has signed in after the move, the Blobs fallback can go
+To switch it on:
+1. In Netlify → Data & Storage → Database, create the database (change plan if asked).
+2. Move `server/db/migrations/` to `netlify/database/migrations/` and point `MIGRATIONS` in
+   `server/db/migrate.js` there. Netlify applies the files in that folder on every deploy,
+   before the deploy goes live, and a failing migration stops the deploy. While the folder
+   exists, Netlify also tries to create the database on deploy, which is what failed.
+3. Push. The function sees the database (`NETLIFY_DB_URL`) and uses it.
+
+Add a table with a new numbered file (`0002_…sql`); never edit one that has already run.
+
+Data in Netlify Blobs is copied into the database the first time it is read, and deleting
+removes both copies. Once everyone has signed in after the move, the Blobs fallback can go
 (`withFallback` in `netlify/functions/api.mjs`).
 
-`npm run server` still saves to files in `config/`. `netlify dev` starts a local database;
-apply the migrations there with `netlify database migrations apply`.
+`npm run server` saves to files in `config/`. `netlify dev` starts a local database; apply
+the migrations there with `netlify database migrations apply`.
 
 ### Swapping the database
 The routes only see a store with `get`, `set` and `del` (`server/stores.js`). `server/db/` builds
@@ -283,7 +291,7 @@ that store on SQL:
 - `index.js`: `sqlStore(driver)`, written in SQL that both Postgres and SQLite accept. A
   driver is `{ query(text, params) }` returning rows as objects, with `?` for each parameter.
 - `netlify-database.js` is the driver for Netlify Database.
-- `migrate.js` applies the same migration files to a database Netlify does not manage.
+- `migrate.js` applies the migration files to a database Netlify does not manage.
 - To move: write a driver for the new database, run `migrate(driver)` once, and pass
   `sqlStore(driver)` in `netlify/functions/api.mjs`. Copy the data over with the same
   `withFallback`, the new store first and the old one second. MySQL needs its own upsert
@@ -322,7 +330,7 @@ routes or the screens:
   the adapters by name. `/api/status` says which `provider` to load.
 - To move: write both halves under a new name, use it in `netlify/functions/api.mjs`, and add
   it to `adapters` in `src/auth/index.js`. People's data is keyed by the service's user id, so
-  link the old ids to the new ones (the `account-<id>` records in the database, as `accountOf` in
+  link the old ids to the new ones (the `account-<id>` records in the store, as `accountOf` in
   `server/core.js` does for the old passwords).
 
 `loadData()` (via the backend, or demo) gives:

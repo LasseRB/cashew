@@ -1,8 +1,8 @@
 // The backend on Netlify: the same routes as the local server (server/core.js),
 // with the bank key from the site's environment variables, people signing in with
-// Netlify Identity, and the bank connection kept in Netlify Database (server/db/). Data
-// saved earlier in Netlify Blobs is copied over the first time it is read; without a
-// database the backend keeps using Blobs. Set these in Netlify
+// Netlify Identity, and the bank connection kept in Netlify Blobs. When the site has a
+// Netlify Database it is used instead (server/db/), and Blobs data is copied over the
+// first time it is read. Set these in Netlify
 // (Site configuration → Environment variables), never in the repo:
 //   EB_APP_ID       your Enable Banking application id
 //   EB_PRIVATE_KEY  the whole .pem file (or EB_PRIVATE_KEY_BASE64: the file in base64)

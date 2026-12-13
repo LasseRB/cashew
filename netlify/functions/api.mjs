@@ -1,6 +1,8 @@
 // The backend on Netlify: the same routes as the local server (server/core.js),
 // with the bank key from the site's environment variables, people signing in with
-// Netlify Identity, and the bank connection kept in Netlify Blobs. Set these in Netlify
+// Netlify Identity, and the bank connection kept in Netlify Database (server/db/). Data
+// saved earlier in Netlify Blobs is copied over the first time it is read; without a
+// database the backend keeps using Blobs. Set these in Netlify
 // (Site configuration → Environment variables), never in the repo:
 //   EB_APP_ID       your Enable Banking application id
 //   EB_PRIVATE_KEY  the whole .pem file (or EB_PRIVATE_KEY_BASE64: the file in base64)
@@ -11,6 +13,8 @@ import { getStore } from '@netlify/blobs'
 import { netlifyIdentity } from '../../server/auth/netlify-identity.js'
 import { createApp } from '../../server/core.js'
 import { createClient } from '../../server/enablebanking.js'
+import { sqlStore, withFallback } from '../../server/db/index.js'
+import { netlifyDatabase } from '../../server/db/netlify-database.js'
 import { blobStore } from '../../server/stores.js'
 
 const env = (name) => (globalThis.Netlify?.env?.get(name) ?? process.env[name] ?? '').trim()
@@ -29,6 +33,12 @@ function setupProblem() {
   return null
 }
 
+function store() {
+  const blobs = blobStore(getStore('cashew', { consistency: 'strong' }))
+  const db = netlifyDatabase()
+  return db ? withFallback(sqlStore(db), blobs) : blobs
+}
+
 let handle
 function app(origin) {
   if (handle) return handle
@@ -36,7 +46,7 @@ function app(origin) {
   const appUrl = env('URL') || origin // Netlify sets URL to the site's main address
   handle = createApp({
     client: problem ? null : createClient({ appId: env('EB_APP_ID'), privateKey: privateKey() }),
-    store: blobStore(getStore('cashew', { consistency: 'strong' })),
+    store: store(),
     appUrl,
     redirectUrl: `${appUrl}/api/callback`, // register this at Enable Banking
     auth: netlifyIdentity(),

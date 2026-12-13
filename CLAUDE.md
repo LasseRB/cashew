@@ -12,7 +12,10 @@ Read README.md for structure and the data shape.
   Local backend in `server/` (`npm run server`, port 8000, redirect
   `http://localhost:8000/callback`). App falls back to demo data on request.
 - Deployed at https://cashew-bank.netlify.app (built from GitHub LasseRB/cashew). Backend runs as
-  a Netlify Function with Netlify Blobs. Privacy policy and
+  a Netlify Function. State is in Netlify Database (Postgres) through the SQL adapter in
+  `server/db/` (13 Dec 2026), so another SQL database only needs a new driver; keep routes on
+  the store's get/set/del. Old Blobs data is copied over on first read; remove that fallback
+  once everyone has signed in after the move. Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the

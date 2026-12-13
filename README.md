@@ -245,7 +245,7 @@ production access at Enable Banking.
 The site at https://cashew-bank.netlify.app is built from GitHub (`netlify.toml`). The backend
 runs there as a Netlify Function at `/api/*` (`netlify/functions/api.mjs`, same routes as the
 local server via `server/core.js`). The bank connection and a 6-hour copy of the data are kept
-in Netlify Blobs. Because it is on the internet, people sign in with
+in Netlify Database (see "The database" below). Because it is on the internet, people sign in with
 [Netlify Identity](https://docs.netlify.com/security/secure-access-to-sites/identity/); the
 local server has no sign-in.
 
@@ -260,6 +260,34 @@ Without them the function refuses to work and says what is missing. Then, at Ena
 Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, and use
 `https://cashew-bank.netlify.app/privacy.html` and `/terms.html` as the privacy and terms URLs.
 POSTs are only accepted from the site itself, as JSON.
+
+### The database (Netlify Database)
+The backend's saved state lives in Netlify Database, a Postgres database run by Netlify,
+in one table, `store_entries`, with one JSON value per key. It uses the site's free monthly
+credits. Nothing to set: installing `@netlify/database` and having a migration makes Netlify
+create the database on the next deploy and apply `netlify/database/migrations/*.sql`, before
+the deploy goes live. A failing migration stops the deploy. Add a table with a new numbered
+file there (`0002_…sql`); never edit one that has already run.
+
+Data from before the move, in Netlify Blobs, is copied into the database the first time it
+is read, and deleting removes both copies. If the site has no database, the backend keeps
+using Blobs. Once everyone has signed in after the move, the Blobs fallback can go
+(`withFallback` in `netlify/functions/api.mjs`).
+
+`npm run server` still saves to files in `config/`. `netlify dev` starts a local database;
+apply the migrations there with `netlify database migrations apply`.
+
+### Swapping the database
+The routes only see a store with `get`, `set` and `del` (`server/stores.js`). `server/db/` builds
+that store on SQL:
+- `index.js`: `sqlStore(driver)`, written in SQL that both Postgres and SQLite accept. A
+  driver is `{ query(text, params) }` returning rows as objects, with `?` for each parameter.
+- `netlify-database.js` is the driver for Netlify Database.
+- `migrate.js` applies the same migration files to a database Netlify does not manage.
+- To move: write a driver for the new database, run `migrate(driver)` once, and pass
+  `sqlStore(driver)` in `netlify/functions/api.mjs`. Copy the data over with the same
+  `withFallback`, the new store first and the old one second. MySQL needs its own upsert
+  in `sqlStore`.
 
 ### Sign-in (Netlify Identity)
 Set up once, in Netlify → Project configuration → Identity:
@@ -276,7 +304,7 @@ kept apart in the browser too. A new person's data is kept under their Identity 
 
 Moving over from the old passwords: keep `APP_EMAIL` (and `APP_EMAIL_2`) set until each
 person has signed in once with Identity using that email. Their first sign-in links them to
-the data they already had (stored in Blobs as `account-<identity id>`; an old account is only
+the data they already had (stored as `account-<identity id>`; an old account is only
 ever taken over once). Then delete `APP_EMAIL`, `APP_EMAIL_2`, `APP_PASSWORD`,
 `APP_PASSWORD_2` and `SESSION_SECRET` from Netlify; nothing reads the last three any more.
 
@@ -294,7 +322,7 @@ routes or the screens:
   the adapters by name. `/api/status` says which `provider` to load.
 - To move: write both halves under a new name, use it in `netlify/functions/api.mjs`, and add
   it to `adapters` in `src/auth/index.js`. People's data is keyed by the service's user id, so
-  link the old ids to the new ones (the `account-<id>` records in Blobs, as `accountOf` in
+  link the old ids to the new ones (the `account-<id>` records in the database, as `accountOf` in
   `server/core.js` does for the old passwords).
 
 `loadData()` (via the backend, or demo) gives:

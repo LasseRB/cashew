@@ -1,6 +1,7 @@
 // Where the backend keeps its state: the bank connection, a short-lived copy of
 // the data, login attempts in progress and failed sign-ins. Locally that is JSON
-// files in the git-ignored config/ folder; on Netlify it is Netlify Blobs.
+// files in the git-ignored config/ folder; on Netlify it is Netlify Database through the
+// SQL layer in server/db/, with Netlify Blobs (blobStore) as the older store it replaced.
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

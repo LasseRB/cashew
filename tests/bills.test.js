@@ -103,3 +103,43 @@ test('typed amounts and bills are read the Danish way', () => {
   assert.match(cleanBill({ name: 'X', amount: '0', due: '2026-12-20' }, { today: '2026-12-14' }).error, /amount/)
   assert.match(cleanBill({ name: 'X', amount: '10', due: '' }, { today: '2026-12-14' }).error, /date/)
 })
+
+test('a utility\'s next amount is marked as one that may differ', () => {
+  const list = [pay('2024-09-04', 'BS HOFOR A/S', -489.63), pay('2025-09-04', 'BS HOFOR A/S', -489.63)]
+  const [bill] = regularBills(list, { asOf: '2026-12-14' })
+  assert.equal(bill.every, 12)
+  assert.equal(bill.status, 'late')
+  assert.equal(bill.varies, true)
+  const [rent] = regularBills([pay('2026-09-01', 'Rent', -9200), pay('2026-10-01', 'Rent', -9200), pay('2026-11-01', 'Rent', -9200)], { asOf: '2026-11-30' })
+  assert.equal(rent.varies, false)
+})
+
+test('a payment for a different amount still pays the round, and the pattern stays', () => {
+  const hofor = [pay('2024-09-04', 'BS HOFOR A/S', -489.63), pay('2025-09-04', 'BS HOFOR A/S', -489.63)]
+  const settled = [...hofor, pay('2026-11-03', 'BS HOFOR A/S', -3664.38)]
+  const [bill] = regularBills(settled, { asOf: '2026-12-14' })
+  assert.equal(bill.round, '2027-09-04')
+  assert.equal(bill.status, 'later')
+  assert.equal(bill.lastPaid.amount, 3664.38)
+  // Paid by hand under another name (no "BS"): that counts too.
+  const [other] = regularBills([...hofor, pay('2026-11-04', 'HOFOR', -3664.38)], { asOf: '2026-12-14' })
+  assert.equal(other.round, '2027-09-04')
+  // A price rise on a monthly bill: the new price is the one expected.
+  const netflix = [pay('2026-08-15', 'Netflix', -129), pay('2026-09-15', 'Netflix', -129), pay('2026-10-15', 'Netflix', -129), pay('2026-11-15', 'Netflix', -199)]
+  const [nf] = regularBills(netflix, { asOf: '2026-11-30' })
+  assert.equal(nf.due, '2026-12-15')
+  assert.equal(nf.amount, 199)
+})
+
+test('the real bill\'s amount and date replace the guess until it is paid', () => {
+  const hofor = [pay('2024-09-04', 'BS HOFOR A/S', -489.63), pay('2025-09-04', 'BS HOFOR A/S', -489.63)]
+  const fixes = { 'a|BS HOFOR A/S|2026-09-04': { amount: 3664.38, due: '2026-11-04' } }
+  const [bill] = regularBills(hofor, { asOf: '2026-12-14', fixes })
+  assert.deepEqual([bill.amount, bill.due, bill.round, bill.fixed, bill.varies, bill.status], [3664.38, '2026-11-04', '2026-09-04', true, false, 'late'])
+  // Paid, under any name, for that amount: on to next year's.
+  const [paid] = regularBills([...hofor, pay('2026-12-10', 'Betaling FIK 71', -3664.38)], { asOf: '2026-12-14', fixes })
+  assert.equal(paid.round, '2027-09-04')
+  assert.equal(paid.fixed, false)
+  // Updated from the real bill, it stays even when long overdue.
+  assert.equal(regularBills(hofor, { asOf: '2027-08-01', fixes }).length, 1)
+})

@@ -66,6 +66,9 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     // another way ("account|name|due"; see regularBills in src/lib/bills.js).
     notBills: Array.isArray(saved.notBills) ? [...saved.notBills] : [],
     billsHandled: Array.isArray(saved.billsHandled) ? [...saved.billsHandled] : [],
+    // The real amount and pay-by date of a regular bill's round, from the bill itself:
+    // { "account|name|round": { amount, due } }.
+    billFixes: saved.billFixes && typeof saved.billFixes === 'object' ? { ...saved.billFixes } : {},
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.
     statsLayout: Array.isArray(saved.statsLayout) ? saved.statsLayout : null,
   })

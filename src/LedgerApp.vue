@@ -196,8 +196,15 @@ function notBillPayment(b) {
 function notABill(b) {
   show(`"${b.name}" is no longer listed as a bill`, [{ label: 'Undo', run: ledger.notABill(b.id) }])
 }
+// From the real bill (or back to our guess, with null). Returns an error message or null.
+function fixBill(b, input) {
+  const { error, undo } = ledger.fixRegularBill(b.id, b.round, input)
+  if (error) return error
+  show(input ? `"${b.name}" updated from the bill` : `"${b.name}" uses our guess again`, [{ label: 'Undo', run: undo }])
+  return null
+}
 function regularPaid(b) {
-  show(`"${b.name}" marked as paid for ${monthName(b.due)}`, [{ label: 'Undo', run: ledger.regularPaid(b.id, b.due) }])
+  show(`"${b.name}" marked as paid`, [{ label: 'Undo', run: ledger.regularPaid(b.id, b.round) }])
 }
 
 // The review (MonthStory.vue): a finished month, or several, for the account shown. Early
@@ -414,7 +421,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
       <BillsView
         v-else-if="view.mode === 'bills'"
         :bills="ledger.bills.value" :account="account" :accounts="accounts" :account-name="accountName" :account-color="ledger.accountColor" :today="today"
-        :save-bill="ledger.saveBill" @open="openId = $event"
+        :save-bill="ledger.saveBill" :fix-bill="fixBill" @open="openId = $event"
         @remove="removeBill" @paid="billPaid" @unpaid="billUnpaid" @not-payment="notBillPayment" @not-bill="notABill" @regular-paid="regularPaid"
       />
       <StatsView

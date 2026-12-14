@@ -16,6 +16,7 @@ const props = defineProps({
   accountColor: { type: Function, required: true },
   today: { type: String, required: true },
   saveBill: { type: Function, required: true }, // (fields, id?) → { error? }
+  fixBill: { type: Function, required: true }, // (regular bill, { amount, due } or null) → error message or null
 })
 const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'not-bill', 'regular-paid'])
 
@@ -60,6 +61,23 @@ function save() {
   if (error) return (problem.value = error)
   editing.value = null
 }
+// "Update from the bill": the real amount and pay-by date for a regular bill's round.
+const fixing = ref(null) // the regular bill's id
+const fixForm = ref({})
+const fixProblem = ref('')
+async function startFix(b) {
+  fixForm.value = { amount: b.fixed ? String(b.amount).replace('.', ',') : '', due: b.fixed ? b.due : '' }
+  fixProblem.value = ''
+  fixing.value = b.id
+  await nextTick()
+  document.getElementById('fix-amount')?.focus()
+}
+function saveFix(b) {
+  const error = props.fixBill(b, { ...fixForm.value })
+  if (error) return (fixProblem.value = error)
+  fixing.value = null
+}
+
 const empty = computed(() => !props.bills.attention.length && !props.bills.coming.length && !props.bills.paid.length)
 const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`)
 </script>
@@ -124,16 +142,24 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
                 <template v-else><span :class="{ todo: b.status === 'late' }">{{ when(b) }}</span></template>
                 <template v-if="b.payment?.account ?? b.account"> · <i v-if="accountColor(b.payment?.account ?? b.account)" class="dot" :style="{ background: colorVar(accountColor(b.payment?.account ?? b.account)) }"></i><AccountLabel :label="accountName(b.payment?.account ?? b.account)" /></template>
               </small>
-              <small v-if="b.kind === 'regular' && b.status === 'late'">
-                Usually paid around the {{ day(b.lastPaid.date) }}. We haven't seen this one yet, so check that it went through.
+              <small v-if="b.kind === 'regular' && b.fixed">
+                Amount and date from the bill. {{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}
               </small>
-              <small v-else-if="b.kind === 'regular'">{{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}</small>
+              <small v-else-if="b.kind === 'regular' && b.status === 'late'">
+                Usually paid around the {{ day(b.lastPaid.date) }}. We haven't seen this one yet, so check that it went through.
+                <template v-if="b.varies"> The amount and date may be different this time: find the bill in your digital post and choose "Update from the bill".</template>
+              </small>
+              <small v-else-if="b.kind === 'regular'">
+                {{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}<template v-if="b.varies"> · last time {{ money(b.lastPaid.amount) }}, the next one may differ</template>
+              </small>
               <small v-if="b.note" class="savednote"><AppIcon name="note" />{{ b.note }}</small>
               <small class="bill-acts">
-                <span v-if="b.kind === 'regular'" class="badge plain">Found in your payments</span>
+                <span v-if="b.kind === 'regular'" class="badge plain">{{ b.fixed ? 'Updated from the bill' : 'Found in your payments' }}</span>
                 <span v-else class="badge plain">Added by you</span>
                 <template v-if="b.kind === 'regular'">
                   <button v-if="b.status === 'late'" type="button" class="link" @click="emit('regular-paid', b)">I paid it</button>
+                  <button v-if="fixing !== b.id" type="button" class="link" @click="startFix(b)">{{ b.fixed ? 'Change' : 'Update from the bill' }}</button>
+                  <button v-if="b.fixed" type="button" class="link" @click="fixBill(b, null)">Use our guess</button>
                   <button type="button" class="link" @click="emit('open', b.lastPaid.id)">Last payment</button>
                   <button type="button" class="link" @click="emit('not-bill', b)">Not a bill</button>
                 </template>
@@ -146,11 +172,20 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
                   <button type="button" class="link" @click="emit('remove', b)">Remove</button>
                 </template>
               </small>
+              <form v-if="fixing === b.id" class="bill-fix" @submit.prevent="saveFix(b)">
+                <span class="help">Copy the amount and pay-by date from the bill. It counts as paid when a payment for that amount shows up.</span>
+                <div class="bill-pair">
+                  <div><label for="fix-amount">Amount</label><input id="fix-amount" v-model="fixForm.amount" inputmode="decimal" :placeholder="String(b.amount).replace('.', ',')" /></div>
+                  <div><label for="fix-due">Pay by</label><input id="fix-due" v-model="fixForm.due" type="date" /></div>
+                </div>
+                <p v-if="fixProblem" class="goal-problem" role="alert">{{ fixProblem }}</p>
+                <div class="goal-buttons"><button class="primary">Save</button><button type="button" @click="fixing = null">Cancel</button></div>
+              </form>
             </span>
             </div>
             <!-- The torn-off stub: the amount and where the bill stands. -->
             <div class="stub-tear">
-              <span class="amt">{{ money(b.amount) }}</span>
+              <span class="amt" :aria-label="b.varies ? `about ${money(b.amount)}` : null" :title="b.varies ? 'Last time\'s amount. The next one may differ.' : null">{{ b.varies ? '≈ ' : '' }}{{ money(b.amount) }}</span>
               <span class="stub-state">{{ STATE[b.status] }}</span>
             </div>
           </article>

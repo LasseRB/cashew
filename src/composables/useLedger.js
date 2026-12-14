@@ -397,6 +397,7 @@ export function useLedger(data, storageKey) {
       today,
       added: Object.entries(choices.bills).map(([id, b]) => ({ ...b, id })),
       handled: choices.billsHandled,
+      fixes: choices.billFixes,
       notBills: choices.notBills,
       account,
     })
@@ -441,7 +442,19 @@ export function useLedger(data, storageKey) {
     }
   }
   const notABill = (key) => toggleIn(choices.notBills, key)
-  const regularPaid = (key, due) => toggleIn(choices.billsHandled, `${key}|${due}`)
+  const regularPaid = (key, round) => toggleIn(choices.billsHandled, `${key}|${round}`)
+  // The real amount and pay-by date of a regular bill, from the bill itself. Null goes back
+  // to our guess. Returns { error } when they can't be used, else { undo }.
+  function fixRegularBill(key, round, input) {
+    const mark = `${key}|${round}`
+    const before = choices.billFixes[mark] ?? null
+    if (input) {
+      const { bill, error } = cleanBill({ name: 'bill', ...input }, { today })
+      if (error) return { error }
+      choices.billFixes[mark] = { amount: bill.amount, due: bill.due }
+    } else delete choices.billFixes[mark]
+    return { undo: () => (before ? (choices.billFixes[mark] = before) : delete choices.billFixes[mark]) }
+  }
 
   return {
     choices, refreshCategories,
@@ -455,7 +468,7 @@ export function useLedger(data, storageKey) {
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     goalFor, setGoal, removeGoal,
-    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, regularPaid,
+    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, regularPaid, fixRegularBill,
     sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

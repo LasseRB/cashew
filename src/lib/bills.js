@@ -34,21 +34,36 @@ export function addMonths(day, n) {
 export const billKey = (t) => `${t.account}|${t.name}`
 const isBillLike = (t) => !t.transferTo && t.amount < 0
 
+// Water, heating, power and gas: they bill on account and then settle up, so the next
+// amount and date often differ from the last ones.
+const UTILITY = /hofor|ørsted|orsted|norlys|andel|radius|evida|nrgi|ewii|verdo|seas|forsyning|vandværk|fjernvarme|varmeværk|energi|elselskab|naturgas|electricity|heating|water\b/i
+// Words too common to tell one company from another.
+const COMMON = new Set(['energi', 'forsyning', 'service', 'betaling', 'betalingsservice', 'danmark', 'kommune', 'dankort', 'visa', 'mobilepay', 'nota', 'card'])
+
 // Bills you pay regularly: the same name from the same account, once every 1, 3, 6 or 12
-// months, on about the same day (within 5 days) and for about the same amount (the biggest at most 1.5 times the smallest,
-// as electricity and the like change with the season).
+// months, on about the same day (within 5 days) and for about the same amount (the biggest
+// at most 1.5 times the smallest, as electricity and the like change with the season).
+// Up to two newer payments that break the pattern (a settlement, a new price) each pay
+// one round, and the bill keeps its pattern.
 // `asOf` is the newest day in your bank's data. Each bill says when the next one is due
 // and whether it is late (its day passed by more than GRACE days with no payment).
+// A late round is also paid by a payment from 15 days before its due date to a name that
+// shares a distinctive word (BS HOFOR A/S and HOFOR), or, once you typed in the real bill,
+// by one of that amount (within 1 kr).
 // A bill late by more than an interval (or 40 days for monthly ones) is left out: it
-// most likely stopped, like a subscription you cancelled.
-// `scheduled` are payments the bank already plans; `handled` are "key|due" marks for
-// bills you paid another way; `notBills` are keys you said are not bills.
-export function regularBills(transactions, { asOf, scheduled = [], handled = [], notBills = [] }) {
+// most likely stopped, like a subscription you cancelled. One you updated from the real
+// bill stays.
+// `scheduled` are payments the bank already plans; `handled` are "key|round" marks for
+// bills you paid another way; `fixes` are { "key|round": { amount, due } } from the real
+// bill; `notBills` are keys you said are not bills. A round is the due date we guessed,
+// which these marks hang on.
+export function regularBills(transactions, { asOf, scheduled = [], handled = [], fixes = {}, notBills = [] }) {
   const skip = new Set(notBills)
   const done = new Set(handled)
   const groups = new Map()
-  for (const t of transactions) {
-    if (!isBillLike(t) || t.planned || t.date > asOf || SPENDING.has(t.category)) continue
+  const pool = transactions.filter((t) => isBillLike(t) && !t.planned && t.date <= asOf)
+  for (const t of pool) {
+    if (SPENDING.has(t.category)) continue
     const key = billKey(t)
     if (skip.has(key)) continue
     if (!groups.has(key)) groups.set(key, [])
@@ -57,33 +72,79 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
   const result = []
   for (const [key, list] of groups) {
     list.sort((a, b) => a.date.localeCompare(b.date))
-    // More than one in a month: a shop, not a bill.
-    if (new Set(list.map((t) => monthIndex(t.date))).size !== list.length) continue
-    const every = howOften(list)
-    if (!every) continue
-    const last = list.at(-1)
-    let due = addMonths(last.date, every)
-    while (done.has(`${key}|${due}`)) due = addMonths(due, every)
-    const planned = scheduled.find((s) => billKey(s) === key && isBillLike(s) && Math.abs(daysBetween(due, s.date)) <= 10)
-    if (planned) due = planned.date
+    const found = pattern(list)
+    if (!found) continue
+    const { every, base, extra } = found
+    let last = base.at(-1)
+    let round = addMonths(last.date, every)
+    // Newer payments that broke the pattern each pay one round.
+    for (const t of extra) {
+      last = t
+      round = addMonths(round, every)
+    }
+    const used = new Set(list.map((t) => t.id))
+    for (;;) {
+      if (done.has(`${key}|${round}`)) {
+        round = addMonths(round, every)
+        continue
+      }
+      // Paid under another name, or for the amount on the real bill.
+      const fix = fixes[`${key}|${round}`]
+      const elsewhere = pool.find((t) => !used.has(t.id) && t.date >= addDays(fix?.due && fix.due < round ? fix.due : round, -15) &&
+        ((fix && Math.abs(-t.amount - fix.amount) <= 1) || sharesName(last.name, t)))
+      if (!elsewhere) break
+      used.add(elsewhere.id)
+      last = elsewhere
+      round = addMonths(round, every)
+    }
+    const fix = fixes[`${key}|${round}`] ?? null
+    const planned = !fix && scheduled.find((s) => billKey(s) === key && isBillLike(s) && Math.abs(daysBetween(round, s.date)) <= 10)
+    const due = fix?.due ?? (planned ? planned.date : round)
     const late = daysBetween(due, asOf)
-    if (!planned && late > (every === 1 ? 40 : every * 30)) continue
+    if (!planned && !fix && late > (every === 1 ? 40 : every * 30)) continue
+    const sizes = list.map((t) => -t.amount)
     result.push({
       kind: 'regular',
       id: key,
-      name: last.name,
-      account: last.account,
-      category: last.category,
-      amount: planned ? -planned.amount : -last.amount,
+      name: list.at(-1).name,
+      account: list.at(-1).account,
+      category: list.at(-1).category,
+      amount: fix ? fix.amount : planned ? -planned.amount : -last.amount,
       every,
+      round,
       due,
       lastPaid: { id: last.id, date: last.date, amount: -last.amount },
       scheduled: Boolean(planned),
+      fixed: Boolean(fix),
+      // The next amount may well differ: a utility, or amounts that moved by more than 10%.
+      varies: !fix && (UTILITY.test(list.at(-1).name) || extra.length > 0 || Math.max(...sizes) > Math.min(...sizes) * 1.1),
       status: planned ? 'scheduled' : late > GRACE ? 'late' : -late <= SOON ? 'soon' : 'later',
       days: late, // days past due (negative: days left)
     })
   }
   return result
+}
+
+// The pattern in a payee's payments: { every, base, extra }, where `base` follows it and
+// `extra` are up to two newer payments that don't. More than one payment a month (among
+// those that follow it) is a shop, not a bill.
+function pattern(list) {
+  for (let k = 0; k <= 2 && list.length - k >= 2; k++) {
+    const base = list.slice(0, list.length - k)
+    if (new Set(base.map((t) => monthIndex(t.date))).size !== base.length) continue
+    const every = howOften(base)
+    if (every) return { every, base, extra: list.slice(list.length - k) }
+  }
+  return null
+}
+
+const distinct = (name) => (String(name).toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []).filter((w) => !COMMON.has(w))
+// Whether a payment is to the same company under another name: it shares a word of four
+// letters or more that isn't a common one.
+function sharesName(name, t) {
+  if (t.name === name) return false
+  const theirs = new Set(distinct(`${t.name} ${t.bankText ?? ''}`))
+  return distinct(name).some((w) => theirs.has(w))
 }
 
 // How often the latest payments came, in months, or null when they don't follow a pattern.
@@ -154,8 +215,8 @@ export function addedBillState(bill, transactions, today, taken = new Set()) {
 //   paid       bills you added that were paid in the last 45 days, newest first
 //   regular    how many regular bills were found
 // Bills you added with no account show on every account.
-export function billsOverview({ transactions, scheduled = [], asOf, today, added = [], handled = [], notBills = [], account = 'all' }) {
-  const regular = regularBills(transactions, { asOf, scheduled: [...scheduled, ...transactions.filter((t) => t.planned)], handled, notBills })
+export function billsOverview({ transactions, scheduled = [], asOf, today, added = [], handled = [], fixes = {}, notBills = [], account = 'all' }) {
+  const regular = regularBills(transactions, { asOf, scheduled: [...scheduled, ...transactions.filter((t) => t.planned)], handled, fixes, notBills })
   const taken = new Set()
   const mine = [...added]
     .sort((a, b) => a.due.localeCompare(b.due))

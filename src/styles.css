@@ -704,6 +704,11 @@ strong.named>svg{flex:none}
 .bill-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .bill-pair>div{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bill-pair label{margin-top:6px}
+.bill-fix{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--input);white-space:normal}
+.bill-fix .help{color:var(--muted-fg);font-size:12px}
+.bill-fix label{font-weight:500;font-size:12px;color:var(--fg)}
+.bill-fix input{height:34px;width:100%}
+.bill-fix .goal-buttons{padding-top:6px}
 .bill-foot{margin:14px 2px 0;color:var(--muted-fg);font-size:12px}
 .tabcount.warn,.on>.tabcount.warn{background:var(--warn);color:#fff}
 .viewtabs .tabicon{display:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}

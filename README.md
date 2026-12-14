@@ -64,8 +64,16 @@ your accounts, or the categories Groceries, Eating out, Fun and Shopping rule a 
 is due an interval after the last; a payment the bank has planned within 10 days of that shows as
 Scheduled. Regular bills are judged by the newest day of your bank's data: 3 days past due is late,
 and one late by more than an interval (40 days for monthly ones) has most likely stopped and is left
-out. "Not a bill" hides one (`notBills`); "I paid it" on a late one moves it to the next due date
-(`billsHandled`, "account|name|due"). Bills you add (company, amount, pay-by date, optionally the
+out. Up to two newer payments that break the pattern (a settlement, a new price) each pay one
+round and the pattern stays, so a utility's settlement for a different amount clears it. A late
+round is also paid by a payment from 15 days before its due date to a name sharing a distinctive
+word (BS HOFOR A/S and HOFOR). Water, heat, power and gas companies, and bills whose amounts moved
+more than 10%, show "≈" and "the next one may differ": their real amount and date are on the bill.
+"Update from the bill" takes the bill's amount and pay-by date for that round (`billFixes`,
+"account|name|round", where the round is our guessed due date); it then counts as paid by a payment
+of that amount under any name, and is kept even when long overdue. "Use our guess" undoes it.
+"Not a bill" hides one (`notBills`); "I paid it" on a late one moves it to the next round
+(`billsHandled`, "account|name|round"). Bills you add (company, amount, pay-by date, optionally the
 account and a note; `bills`, by id) count from today. One is paid when a payment of the same amount
 (within 1 kr) shows up from 30 days before you added it (or its due date) up to 90 days after the due
 date; one naming the company wins, then one from the account you chose, then the closest to the due

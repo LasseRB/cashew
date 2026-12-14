@@ -7,7 +7,7 @@
 // Used by the app (src/composables/useChoicesSync.js) and the server (server/choices.js).
 
 // One entry per key: { [item]: value }.
-const MAPS = ['edits', 'names', 'notes', 'showFor', 'goals', 'bills', 'cardDigits', 'colors.accounts', 'colors.categories']
+const MAPS = ['edits', 'names', 'notes', 'showFor', 'goals', 'bills', 'billFixes', 'cardDigits', 'colors.accounts', 'colors.categories']
 // One entry per list member, no value of its own.
 const SETS = ['dismissed', 'notBills', 'billsHandled']
 // The whole value in one entry.

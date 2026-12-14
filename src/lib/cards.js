@@ -6,6 +6,17 @@
 // Methods that are a card or a phone wallet (Betalingsservice is a direct debit, not a card).
 export const CARD_METHODS = ['Visa/Dankort', 'Dankort', 'Visa', 'Mastercard', 'Maestro', 'Apple Pay', 'Google Pay', 'MobilePay']
 
+// Whether a payment made as `method` can be from a card of kind `card`. A Danish
+// Visa/Dankort shows as "Dankort" in shops at home and as "Visa" abroad and online.
+const fits = (method, card) => method === card || (card === 'Visa/Dankort' && (method === 'Visa' || method === 'Dankort'))
+
+// Moves card `from`'s payments into card `to` and drops `from` from the list.
+function fold(cards, from, to) {
+  to.count += from.count
+  if (from.last > to.last) to.last = from.last
+  cards.splice(cards.indexOf(from), 1)
+}
+
 const isCard = (t) => t.amount < 0 && !t.transferTo && CARD_METHODS.includes(t.method)
 
 // { [accountId]: [{ method, card, count, last }] }; `card` is the last four digits or null.
@@ -23,18 +34,45 @@ export function cardsByAccount(transactions) {
   const out = {}
   for (const [account, list] of Object.entries(found)) {
     const cards = [...list.values()]
-    // A card seen without digits is the same card as one with them when the method matches
-    // and it is the only one of that kind on the account: fold it in.
+    // The same digits on the same account are one card ("Visa ··4417" is the Visa side of
+    // "Visa/Dankort ··4417").
+    for (const c of cards.filter((c) => c.card)) {
+      if (!cards.includes(c)) continue
+      const same = cards.find((o) => o !== c && o.card === c.card && fits(c.method, o.method))
+      if (same) fold(cards, c, same)
+    }
+    // A payment without digits belongs to the one numbered card it fits on the account.
+    // With two that fit, it is left on its own rather than guessed.
     for (const bare of cards.filter((c) => !c.card)) {
-      const numbered = cards.filter((c) => c.card && c.method === bare.method)
-      if (numbered.length !== 1) continue
-      numbered[0].count += bare.count
-      if (bare.last > numbered[0].last) numbered[0].last = bare.last
-      cards.splice(cards.indexOf(bare), 1)
+      const numbered = cards.filter((c) => c.card && fits(bare.method, c.method))
+      if (numbered.length === 1) fold(cards, bare, numbered[0])
     }
     out[account] = cards.sort((a, b) => b.last.localeCompare(a.last) || b.count - a.count)
   }
   return out
+}
+
+// When a card was last used: "today", "12 December" in the same year as `asOf`, else "March 2025".
+export function usedLabel(iso, asOf, { dayLabel, monthLabel }) {
+  if (iso === asOf) return 'today'
+  return iso.slice(0, 4) === asOf.slice(0, 4) ? dayLabel(iso) : monthLabel(iso)
+}
+
+// Every card once, with the accounts it has paid from, newest use first.
+// `accounts` are [{ id, cards }] as useLedger gives them.
+export function allCards(accounts) {
+  const merged = new Map()
+  for (const a of accounts) {
+    for (const c of a.cards ?? []) {
+      const key = `${c.method}|${c.card ?? ''}`
+      const m = merged.get(key) ?? { ...c, count: 0, accounts: [] }
+      m.count += c.count
+      if (c.last > m.last) m.last = c.last
+      m.accounts.push(a.id)
+      merged.set(key, m)
+    }
+  }
+  return [...merged.values()].sort((a, b) => b.last.localeCompare(a.last))
 }
 
 // "Visa/Dankort ··1234" or "Visa/Dankort".

@@ -344,6 +344,9 @@ function dismissSuggestion(g) {
   const undo = ledger.dismissSuggestion(g.key)
   show(`We won't suggest ${g.category} for "${g.name}" again`, [{ label: 'Undo', run: undo }])
 }
+
+// For Settings → Bank connection ("Your cards"), which App.vue shows outside this component.
+defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'all')), asOf, accountName, accountColor: ledger.accountColor })
 </script>
 
 <template>
@@ -402,7 +405,7 @@ function dismissSuggestion(g) {
         v-if="account.id !== 'all'" :account="account" :goal="goal" :state="goalState" :color="ledger.accountColor(account.id)"
         @save="ledger.setGoal(account.id, $event)" @remove="ledger.removeGoal(account.id)"
       />
-      <AccountCards :account="account" :accounts="accounts" :as-of="asOf" :account-name="accountName" :account-color="ledger.accountColor" />
+      <AccountCards v-if="account.id !== 'all'" :account="account" :as-of="asOf" />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
       <SortSuggestions
         :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor" :options-for="suggestionOptions"

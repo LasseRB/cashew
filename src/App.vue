@@ -6,12 +6,14 @@ import LedgerApp from './LedgerApp.vue'
 import WarpBackground from './components/WarpBackground.vue'
 import { BRAND_WARP } from './lib/warp.js'
 import SettingsSheet from './components/SettingsSheet.vue'
+import YourCards from './components/YourCards.vue'
 import { auth } from './auth/index.js'
 import * as source from './data/source.js'
 
 // Decides what to show: loading, sign-in, the "connect your bank" screen, or your accounts.
 const state = ref({ status: 'loading' })
 const settingsOpen = ref(false)
+const ledgerApp = ref(null) // LedgerApp, for the cards in Settings
 const settingsTab = ref('account') // which tab the settings open on
 function openSettings(tab) {
   settingsTab.value = tab
@@ -97,7 +99,7 @@ onUnmounted(() => stopWatching?.())
     @demo="showDemo" @retry="load()" @disconnect="disconnect" @sign-out="signOut"
   />
   <LedgerApp
-    v-else
+    v-else ref="ledgerApp"
     :key="`${state.source}-${state.user}-${state.fetchedAt}`"
     :data="state.data" :source="state.source" :bank="state.bank"
     :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user" :profile="state.profile"
@@ -107,5 +109,5 @@ onUnmounted(() => stopWatching?.())
     :open="settingsOpen && state.status === 'ready' && state.source !== 'demo'" :tab="settingsTab" :account="state.auth === 'ok'"
     :profile="state.profile" :bank="state.bank" :fetched-at="state.fetchedAt" :currencies="state.currencies"
     @close="settingsOpen = false" @updated="setProfile" @refresh="refresh" @disconnect="disconnect"
-  />
+  ><template #bank><YourCards v-if="ledgerApp" :accounts="ledgerApp.accounts" :as-of="ledgerApp.asOf" :account-name="ledgerApp.accountName" :account-color="ledgerApp.accountColor" /></template></SettingsSheet>
 </template>

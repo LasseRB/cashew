@@ -1,7 +1,8 @@
 <script setup>
 // Settings: a side panel like the payment details; opens from the user menu on one of its tabs.
 // "Your account": name, email and password, kept by the sign-in service (src/auth/).
-// "Bank connection": where the payments come from, getting new ones, and disconnecting.
+// "Bank connection": where the payments come from, your cards (the `bank` slot), getting new
+// ones, and disconnecting.
 // "App settings": how cashew behaves, kept in this browser (useAppSettings).
 import { computed, nextTick, ref, watch } from 'vue'
 import { auth } from '../auth/index.js'
@@ -147,6 +148,7 @@ function onKey(e) {
               Your bank reports {{ otherCurrency.join(' and ') }}, but amounts are shown as kr.
             </p>
           </section>
+          <slot name="bank" />
           <section class="settings-form">
             <span class="settings-label">Get new payments</span>
             <p class="settings-hint">Asks your bank for anything new since the last update.</p>

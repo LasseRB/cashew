@@ -225,9 +225,11 @@ What the mapping does (`server/map.js`):
   is read from the bank's text into `method`, shown under the payment and in its details,
   and searchable. The code after "DK-NOTA" is that payment's own reference, not a shop id.
 - Banks don't list the cards on an account, so `src/lib/cards.js` reads them from card and
-  wallet payments: each account gets `cards` (method, last digits, how often, last used). The
-  account page shows them under "About this account" with the bank's details; "All accounts"
-  shows "Your cards", each with the account it takes money from; the switcher shows the logos.
+  wallet payments: each account gets `cards` (method, last digits, how often, last used).
+  Payments without digits join the one numbered card they fit on that account; a Visa/Dankort
+  takes in "Dankort" (shops at home) and "Visa" (abroad, online) payments. The account page
+  shows them under "About this account" with the bank's details; Settings → Bank connection
+  lists every card with the account it takes money from; the switcher shows the logos.
   Connections made before details were kept ask the bank's details endpoint once.
 - Logos come from card-logo.com (the `card-logo` MCP server in `.mcp.json`), saved as SVG:
   card and wallet logos in `src/assets/pay/`, service logos in `src/assets/brands/`

@@ -57,9 +57,11 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);display:grid;grid-te
 .shell{display:flex;align-items:flex-start}
 aside{position:sticky;top:var(--top,53px);height:calc(100vh - var(--top,53px));height:calc(100dvh - var(--top,53px));width:290px;flex:none;display:flex;flex-direction:column;background:var(--frame);border-right:1px solid var(--border)}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 14px 8px}
-/* On the Latest page the sidebar slides out to the left and the page takes its room. */
-@media(min-width:861px){aside{transition:margin-left .28s cubic-bezier(.22,1,.36,1),transform .28s cubic-bezier(.22,1,.36,1),visibility .28s}
-aside.away{margin-left:-291px;transform:translateX(-24px);visibility:hidden}}
+/* Pages without categories: the sidebar moves out with the old page, the way the tabs sit
+   (--side-x, set in LedgerApp.vue), and gives its room to the page once that page is gone. */
+@media(min-width:861px){aside{transition:opacity .24s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),visibility .24s}
+aside.away{opacity:0;transform:translateX(var(--side-x,-24px));visibility:hidden;transition:opacity .14s ease-in,transform .14s ease-in,visibility .14s}
+aside.gone{margin-left:-291px}}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
 aside .tools{padding:0 14px 10px}aside .tools button{flex:1;height:28px;font-size:13px}
 .sfoot{padding:0 14px 12px;color:var(--muted-fg);font-size:12px}

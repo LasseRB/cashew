@@ -16,7 +16,8 @@ const props = defineProps({
   selected: { type: Array, default: () => [] }, // the categories the payment list is filtered to
   totalAmount: { type: Number, required: true },
   open: Boolean,
-  away: Boolean, // slid out of view (the Latest page doesn't use categories)
+  away: Boolean, // faded out of view (only Payments and Statistics use categories)
+  gone: Boolean, // takes no room, so the page gets the full width
   addCategory: { type: Function, required: true },
   categoryColor: { type: Function, required: true },
   categoryUse: { type: Function, required: true }, // how many payments have a category
@@ -76,7 +77,7 @@ function drop(event, category) {
 </script>
 
 <template>
-  <aside id="side" :class="{ open, away }" aria-labelledby="cattitle">
+  <aside id="side" :class="{ open, away, gone }" aria-labelledby="cattitle">
     <div class="sidebrand"><strong>cashew</strong><span v-if="demo" class="badge">Demo data, not your bank</span></div>
     <div class="shead">
       <h2 id="cattitle">{{ direction === 'out' ? 'Where it went' : 'Where it came from' }}</h2>

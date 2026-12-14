@@ -300,6 +300,22 @@ const showExtras = false
 const sidebarOpen = ref(false)
 // Latest, Bills and Saved have no months and no category sidebar.
 const monthly = computed(() => view.mode === 'payments' || view.mode === 'stats')
+
+// On wide screens the category sidebar moves with the page, the way the tabs sit: it leaves
+// with the old page, and once that page is gone it takes or gives back its room (sideGone)
+// and comes in with the new one. That way the main area never shifts while you can see it.
+const sideAway = ref(!monthly.value) // faded out
+const sideGone = ref(!monthly.value) // takes no room
+const sideShift = ref(-24) // px: where it goes to, or comes in from
+watch(monthly, (on) => {
+  const step = pageStep.value || -1
+  sideShift.value = (on ? step : -step) * 24
+  if (!on) sideAway.value = true
+}, { flush: 'sync' })
+function pageSwapped() {
+  sideGone.value = !monthly.value
+  sideAway.value = !monthly.value
+}
 const narrow = window.matchMedia('(max-width: 860px)')
 const closeSidebar = () => (sidebarOpen.value = false)
 // ⌘← / ⌘→ (Ctrl on Windows and Linux) step to the previous or next month,
@@ -421,7 +437,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
   />
   <div class="shell">
     <CategorySidebar
-      :inert="sheetOpen || !monthly" :away="!monthly"
+      :inert="sheetOpen || !monthly" :away="sideAway" :gone="sideGone" :style="{ '--side-x': `${sideShift}px` }"
       :open="sidebarOpen" :demo="source === 'demo'" :rows="categoryRows" :categories="ledger.categories"
       :direction="view.direction" :selected="view.categories"
       :total-amount="view.direction === 'out' ? summary.moneyOut : summary.moneyIn"
@@ -432,7 +448,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
     />
     <main :inert="sidebarOpen || sheetOpen">
       <MotionConfig reduced-motion="user">
-      <AnimatePresence mode="wait" :initial="false" :custom="pageStep">
+      <AnimatePresence mode="wait" :initial="false" :custom="pageStep" :on-exit-complete="pageSwapped">
       <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page" :custom="pageStep">
       <div v-if="view.mode === 'latest'">
       <ReviewBanner

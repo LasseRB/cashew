@@ -25,6 +25,7 @@ import { providePaymentMenu } from './composables/usePaymentMenu.js'
 import { useChoicesSync } from './composables/useChoicesSync.js'
 import { useLedger } from './composables/useLedger.js'
 import { glide } from './lib/glide.js'
+import { viewStep } from './lib/views.js'
 import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
@@ -73,12 +74,22 @@ const {
 } = ledger
 const { toast, show, dismiss } = useToast()
 
-// Switching pages: the old one fades out and the new one fades and slides in. Off when
-// your system asks for less motion (MotionConfig reducedMotion="user").
+// Switching pages slides the way the tabs sit: going to a tab on the right, the old page
+// leaves to the left and the new one comes in from the right (and the other way round).
+// The step is set synchronously so it's ready before the pages swap; the leaving page reads
+// it through AnimatePresence's custom. Off when your system asks for less motion
+// (MotionConfig reducedMotion="user").
+const pageStep = ref(0)
+watch(() => view.mode, (to, from) => { pageStep.value = viewStep(from, to) }, { flush: 'sync' })
 const page = {
-  initial: { opacity: 0, y: 8 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } },
-  exit: { opacity: 0, y: -4, transition: { duration: 0.12, ease: 'easeIn' } },
+  variants: {
+    enter: (step) => ({ opacity: 0, x: step * 32, y: step ? 0 : 8 }),
+    center: { opacity: 1, x: 0, y: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } },
+    leave: (step) => ({ opacity: 0, x: step * -32, y: step ? 0 : -4, transition: { duration: 0.14, ease: 'easeIn' } }),
+  },
+  initial: 'enter',
+  animate: 'center',
+  exit: 'leave',
 }
 
 // Your visits, for "What's happened since your last visit" (kept in this browser).
@@ -421,8 +432,8 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
     />
     <main :inert="sidebarOpen || sheetOpen">
       <MotionConfig reduced-motion="user">
-      <AnimatePresence mode="wait" :initial="false">
-      <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page">
+      <AnimatePresence mode="wait" :initial="false" :custom="pageStep">
+      <motion.div :key="view.mode" class="page" :class="{ roomy: monthly }" v-bind="page" :custom="pageStep">
       <div v-if="view.mode === 'latest'">
       <ReviewBanner
         v-if="showBanner" :title="`Your ${monthName(lastMonth)} in review`" text="What came in, what went out, and where it went." :mood="bannerMood" dismissible

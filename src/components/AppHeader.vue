@@ -4,6 +4,7 @@ import AccountSwitcher from './AccountSwitcher.vue'
 import AppIcon from './AppIcon.vue'
 import MonthNav from './MonthNav.vue'
 import UserMenu from './UserMenu.vue'
+import { VIEW_GROUPS } from '../lib/views.js'
 
 const props = defineProps({
   accounts: { type: Array, required: true },
@@ -25,18 +26,8 @@ const emit = defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-acco
 
 // The sidebar sits under the header, so publish the header's real height.
 const header = ref(null)
-// Two groups: the everyday views, then Statistics and Saved set apart.
-const GROUPS = [
-  [
-    { mode: 'latest', label: 'Latest', icon: 'clock' },
-    { mode: 'payments', label: 'Payments', icon: 'list' },
-    { mode: 'bills', label: 'Bills', icon: 'bill' },
-  ],
-  [
-    { mode: 'stats', label: 'Statistics', icon: 'chart' },
-    { mode: 'saved', label: 'Saved', icon: 'bookmark' },
-  ],
-]
+// Two groups: the everyday views, then Statistics and Saved set apart (lib/views.js).
+const GROUPS = VIEW_GROUPS
 // Latest, Bills and Saved have no months and no categories.
 // On phones the second group sits behind a "More" button in the bottom bar.
 const more = ref(false)

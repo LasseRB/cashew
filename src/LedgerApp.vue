@@ -203,6 +203,12 @@ function fixBill(b, input) {
   show(input ? `"${b.name}" updated from the bill` : `"${b.name}" uses our guess again`, [{ label: 'Undo', run: undo }])
   return null
 }
+function stopBill(b) {
+  show(`"${b.name}" marked as stopped. It comes back if you pay it regularly again.`, [{ label: 'Undo', run: ledger.stopBill(b.id) }])
+}
+function unhideBill(h) {
+  show(`"${h.name}" is back on your bills`, [{ label: 'Undo', run: ledger.unhideBill(h.key) }])
+}
 function regularPaid(b) {
   show(`"${b.name}" marked as paid`, [{ label: 'Undo', run: ledger.regularPaid(b.id, b.round) }])
 }
@@ -422,7 +428,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
         v-else-if="view.mode === 'bills'"
         :bills="ledger.bills.value" :account="account" :accounts="accounts" :account-name="accountName" :account-color="ledger.accountColor" :today="today"
         :save-bill="ledger.saveBill" :fix-bill="fixBill" @open="openId = $event"
-        @remove="removeBill" @paid="billPaid" @unpaid="billUnpaid" @not-payment="notBillPayment" @not-bill="notABill" @regular-paid="regularPaid"
+        @remove="removeBill" @paid="billPaid" @unpaid="billUnpaid" @not-payment="notBillPayment" @not-bill="notABill" @stop="stopBill" @unhide="unhideBill" :hidden="ledger.hiddenBills.value" @regular-paid="regularPaid"
       />
       <StatsView
         v-else-if="view.mode === 'stats'"

@@ -17,9 +17,10 @@ const props = defineProps({
   accountColor: { type: Function, required: true },
   today: { type: String, required: true },
   saveBill: { type: Function, required: true }, // (fields, id?) → { error? }
+  hidden: { type: Array, default: () => [] }, // [{ key, account, name, reason: 'not' | 'stopped', since }]
   fixBill: { type: Function, required: true }, // (regular bill, { amount, due } or null) → error message or null
 })
-const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'not-bill', 'regular-paid'])
+const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'not-bill', 'stop', 'unhide', 'regular-paid'])
 
 const STATE = { late: 'Late', soon: 'Due soon', later: 'Due', scheduled: 'Scheduled', paid: 'Paid' }
 const EVERY = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Every year' }
@@ -72,6 +73,7 @@ function actionsFor(b) {
     add(true, b.fixed ? 'Change the amount and date' : 'Update from the bill', 'pencil', () => startFix(b))
     add(b.fixed, 'Use our guess', 'undo', () => props.fixBill(b, null))
     add(true, 'See the last payment', 'list', () => emit('open', b.lastPaid.id))
+    add(true, 'Stopped (cancelled or ended)', 'stop', () => emit('stop', b))
     add(true, 'Not a bill', 'close', () => emit('not-bill', b))
   } else {
     add(b.status !== 'paid' && b.status !== 'scheduled', 'I paid it', 'check', () => emit('paid', b))
@@ -213,7 +215,21 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
     </div>
     <p v-else-if="bills.regular" class="help bill-foot">
       {{ plural(bills.regular, 'regular bill') }} found in your payments. Is one of them not a bill, like a shop
-      you visit every month? Choose "Not a bill" in its ⋯ menu.
+      you visit every month? Choose "Not a bill" in its ⋯ menu. Cancelled one? Choose "Stopped".
     </p>
+
+    <details v-if="hidden.length" class="bill-hidden">
+      <summary>Hidden bills <small>{{ hidden.length }}</small></summary>
+      <div class="panel tl-items">
+        <div v-for="h in hidden" :key="h.key" class="lrow">
+          <AppAvatar :name="h.name" brand />
+          <span class="lwhat">
+            <strong>{{ h.name }}</strong>
+            <small>{{ h.reason === 'stopped' ? `Stopped ${dayLabel(h.since)}. It comes back if you pay it regularly again.` : 'You said this is not a bill.' }} · <AccountLabel :label="accountName(h.account)" /></small>
+          </span>
+          <button type="button" @click="emit('unhide', h)">Show again</button>
+        </div>
+      </div>
+    </details>
   </section>
 </template>

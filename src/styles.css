@@ -716,6 +716,11 @@ strong.named>svg{flex:none}
 .bill-fix label{font-weight:500;font-size:12px;color:var(--fg)}
 .bill-fix input{height:34px;width:100%}
 .bill-fix .goal-buttons{padding-top:6px}
+.bill-hidden{margin-top:18px}
+.bill-hidden summary{cursor:pointer;width:max-content;font-size:13px;font-weight:500;color:var(--muted-fg)}
+.bill-hidden summary small{margin-left:4px;font-variant-numeric:tabular-nums}
+.bill-hidden .tl-items{margin-top:8px}
+.bill-hidden .lrow button{flex:none}
 .bill-foot{margin:14px 2px 0;color:var(--muted-fg);font-size:12px}
 .tabcount.warn,.on>.tabcount.warn{background:var(--warn);color:#fff}
 .viewtabs .tabicon{display:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}

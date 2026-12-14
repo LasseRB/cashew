@@ -23,6 +23,7 @@ const choices = () => ({
   bills: { b1: { name: 'Ørsted', amount: 612.5, due: '2026-12-20', account: null, note: '', addedOn: '2026-12-14', paidOn: null, notIds: [] } },
   notBills: ['a1|Cinema'],
   billsHandled: ['a1|Loan|2026-11-20'],
+  billsStopped: { 'a1|Spotify': '2026-11-30' },
   billFixes: { 'a1|BS HOFOR A/S|2026-09-04': { amount: 3664.38, due: '2026-11-04' } },
   statsLayout: null,
 })

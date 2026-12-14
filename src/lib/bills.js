@@ -53,11 +53,13 @@ const COMMON = new Set(['energi', 'forsyning', 'service', 'betaling', 'betalings
 // A bill late by more than an interval (or 40 days for monthly ones) is left out: it
 // most likely stopped, like a subscription you cancelled. One you updated from the real
 // bill stays.
+// `stopped` are { key: date } for bills you stopped (cancelled, ended): only payments after
+// that date count, so one comes back only once you pay it regularly again.
 // `scheduled` are payments the bank already plans; `handled` are "key|round" marks for
 // bills you paid another way; `fixes` are { "key|round": { amount, due } } from the real
 // bill; `notBills` are keys you said are not bills. A round is the due date we guessed,
 // which these marks hang on.
-export function regularBills(transactions, { asOf, scheduled = [], handled = [], fixes = {}, notBills = [] }) {
+export function regularBills(transactions, { asOf, scheduled = [], handled = [], fixes = {}, notBills = [], stopped = {} }) {
   const skip = new Set(notBills)
   const done = new Set(handled)
   const groups = new Map()
@@ -70,8 +72,11 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
     groups.get(key).push(t)
   }
   const result = []
-  for (const [key, list] of groups) {
+  for (let [key, list] of groups) {
     list.sort((a, b) => a.date.localeCompare(b.date))
+    // Stopped: only payments since then count, so it comes back like a new bill.
+    if (stopped[key]) list = list.filter((t) => t.date > stopped[key])
+    if (!list.length) continue
     const found = pattern(list)
     if (!found) continue
     const { every, base, extra } = found
@@ -215,8 +220,8 @@ export function addedBillState(bill, transactions, today, taken = new Set()) {
 //   paid       bills you added that were paid in the last 45 days, newest first
 //   regular    how many regular bills were found
 // Bills you added with no account show on every account.
-export function billsOverview({ transactions, scheduled = [], asOf, today, added = [], handled = [], fixes = {}, notBills = [], account = 'all' }) {
-  const regular = regularBills(transactions, { asOf, scheduled: [...scheduled, ...transactions.filter((t) => t.planned)], handled, fixes, notBills })
+export function billsOverview({ transactions, scheduled = [], asOf, today, added = [], handled = [], fixes = {}, notBills = [], stopped = {}, account = 'all' }) {
+  const regular = regularBills(transactions, { asOf, scheduled: [...scheduled, ...transactions.filter((t) => t.planned)], handled, fixes, notBills, stopped })
   const taken = new Set()
   const mine = [...added]
     .sort((a, b) => a.due.localeCompare(b.due))

@@ -398,6 +398,7 @@ export function useLedger(data, storageKey) {
       added: Object.entries(choices.bills).map(([id, b]) => ({ ...b, id })),
       handled: choices.billsHandled,
       fixes: choices.billFixes,
+      stopped: choices.billsStopped,
       notBills: choices.notBills,
       account,
     })
@@ -442,6 +443,32 @@ export function useLedger(data, storageKey) {
     }
   }
   const notABill = (key) => toggleIn(choices.notBills, key)
+  // Stopped (cancelled, ended): gone until you pay it regularly again (see regularBills).
+  function stopBill(key) {
+    const before = choices.billsStopped[key]
+    choices.billsStopped[key] = data.asOf
+    return () => (before ? (choices.billsStopped[key] = before) : delete choices.billsStopped[key])
+  }
+  // Bills you hid (Not a bill or Stopped) on the account shown, to bring back.
+  const hiddenBills = computed(() =>
+    [
+      ...choices.notBills.map((key) => ({ key, reason: 'not' })),
+      ...Object.entries(choices.billsStopped).map(([key, since]) => ({ key, reason: 'stopped', since })),
+    ]
+      .map((h) => ({ ...h, account: h.key.slice(0, h.key.indexOf('|')), name: h.key.slice(h.key.indexOf('|') + 1) }))
+      .filter((h) => view.account === 'all' || h.account === view.account)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  )
+  function unhideBill(key) {
+    const wasNot = choices.notBills.includes(key)
+    const since = choices.billsStopped[key]
+    choices.notBills = choices.notBills.filter((k) => k !== key)
+    delete choices.billsStopped[key]
+    return () => {
+      if (wasNot && !choices.notBills.includes(key)) choices.notBills.push(key)
+      if (since) choices.billsStopped[key] = since
+    }
+  }
   const regularPaid = (key, round) => toggleIn(choices.billsHandled, `${key}|${round}`)
   // The real amount and pay-by date of a regular bill, from the bill itself. Null goes back
   // to our guess. Returns { error } when they can't be used, else { undo }.
@@ -468,7 +495,7 @@ export function useLedger(data, storageKey) {
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     goalFor, setGoal, removeGoal,
-    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, regularPaid, fixRegularBill,
+    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, stopBill, hiddenBills, unhideBill, regularPaid, fixRegularBill,
     sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

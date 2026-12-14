@@ -68,6 +68,8 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     billsHandled: Array.isArray(saved.billsHandled) ? [...saved.billsHandled] : [],
     // The real amount and pay-by date of a regular bill's round, from the bill itself:
     // { "account|name|round": { amount, due } }.
+    // Regular bills you stopped (cancelled, ended), by "account|name": the day you did.
+    billsStopped: saved.billsStopped && typeof saved.billsStopped === 'object' ? { ...saved.billsStopped } : {},
     billFixes: saved.billFixes && typeof saved.billFixes === 'object' ? { ...saved.billFixes } : {},
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.
     statsLayout: Array.isArray(saved.statsLayout) ? saved.statsLayout : null,

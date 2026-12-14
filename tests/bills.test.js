@@ -143,3 +143,14 @@ test('the real bill\'s amount and date replace the guess until it is paid', () =
   // Updated from the real bill, it stays even when long overdue.
   assert.equal(regularBills(hofor, { asOf: '2027-08-01', fixes }).length, 1)
 })
+
+test('a bill you stopped stays away until you pay it again', () => {
+  const list = [pay('2026-09-12', 'Spotify', -109), pay('2026-10-12', 'Spotify', -109), pay('2026-11-12', 'Spotify', -109)]
+  assert.equal(regularBills(list, { asOf: '2026-11-30', stopped: { 'a|Spotify': '2026-11-12' } }).length, 0)
+  // One payment again is not regular yet; three months in a row are.
+  const once = [...list, pay('2027-03-12', 'Spotify', -119)]
+  assert.equal(regularBills(once, { asOf: '2027-03-20', stopped: { 'a|Spotify': '2026-11-12' } }).length, 0)
+  const again = [...once, pay('2027-04-12', 'Spotify', -119), pay('2027-05-12', 'Spotify', -119)]
+  const [bill] = regularBills(again, { asOf: '2027-05-20', stopped: { 'a|Spotify': '2026-11-12' } })
+  assert.equal(bill.due, '2027-06-12')
+})

@@ -74,7 +74,9 @@ more than 10%, show "≈" and "the next one may differ": their real amount and d
 "Update from the bill" takes the bill's amount and pay-by date for that round (`billFixes`,
 "account|name|round", where the round is our guessed due date); it then counts as paid by a payment
 of that amount under any name, and is kept even when long overdue. "Use our guess" undoes it.
-"Not a bill" hides one (`notBills`); "I paid it" on a late one moves it to the next round
+"Stopped (cancelled or ended)" hides one you no longer pay (`billsStopped`, "account|name" → the
+newest day of your bank's data then); only later payments count, so it comes back once you pay it regularly
+again. "Not a bill" hides one for good (`notBills`). Both are listed under "Hidden bills" with Show again; "I paid it" on a late one moves it to the next round
 (`billsHandled`, "account|name|round"). Bills you add (company, amount, pay-by date, optionally the
 account and a note; `bills`, by id) count from today. One is paid when a payment of the same amount
 (within 1 kr) shows up from 30 days before you added it (or its due date) up to 90 days after the due

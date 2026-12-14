@@ -19,6 +19,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'not-bill', 'regular-paid'])
 
+const STATE = { late: 'Late', soon: 'Due soon', later: 'Due', scheduled: 'Scheduled', paid: 'Paid' }
 const EVERY = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Every year' }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 function when(b) {
@@ -112,8 +113,9 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
     ]" :key="part.key">
       <section v-if="part.list.length" class="bill-part" :class="part.key" :aria-label="part.title">
         <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}</small></h2>
-        <div class="panel tl-items">
-          <div v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="lrow bill" :class="b.status">
+        <div class="stubs">
+          <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="b.status">
+            <div class="stub-main">
             <AppAvatar :name="b.name" brand />
             <span class="lwhat">
               <strong>{{ b.name }}</strong>
@@ -130,7 +132,6 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
               <small class="bill-acts">
                 <span v-if="b.kind === 'regular'" class="badge plain">Found in your payments</span>
                 <span v-else class="badge plain">Added by you</span>
-                <span v-if="b.scheduled || b.status === 'scheduled'" class="badge info">Scheduled</span>
                 <template v-if="b.kind === 'regular'">
                   <button v-if="b.status === 'late'" type="button" class="link" @click="emit('regular-paid', b)">I paid it</button>
                   <button type="button" class="link" @click="emit('open', b.lastPaid.id)">Last payment</button>
@@ -146,8 +147,13 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
                 </template>
               </small>
             </span>
-            <span class="amt" :class="{ dim: b.status === 'paid' }">{{ money(b.amount) }}</span>
-          </div>
+            </div>
+            <!-- The torn-off stub: the amount and where the bill stands. -->
+            <div class="stub-tear">
+              <span class="amt">{{ money(b.amount) }}</span>
+              <span class="stub-state">{{ STATE[b.status] }}</span>
+            </div>
+          </article>
         </div>
       </section>
     </template>

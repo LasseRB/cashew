@@ -673,10 +673,24 @@ strong.named>svg{flex:none}
 .bill-part h2{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin:0 0 8px}
 .bill-part h2 small{font-weight:400;font-variant-numeric:tabular-nums}
 .bill-part.attention h2{color:var(--warn-fg)}
-.bill-part.attention .tl-items{border-color:color-mix(in oklch,var(--warn) 35%,var(--border))}
-.lrow.bill{align-items:flex-start;padding-top:12px;padding-bottom:10px}
-.lrow.bill .amt{padding-top:1px}
-.lrow.bill.paid .lwhat strong{color:var(--muted-fg)}
+/* Each bill is a ticket: the details, a dashed tear line with notches, and a stub with
+   the amount and where the bill stands (late, due, scheduled, paid). */
+.stubs{display:flex;flex-direction:column;gap:8px}
+.stub{display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--xs)}
+.stub-main{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:12px 14px 10px}
+.stub-tear{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:118px;padding:10px 16px;border-left:1.5px dashed var(--input)}
+.stub-tear::before,.stub-tear::after{content:"";position:absolute;left:-8px;width:14px;height:14px;border-radius:99px;background:var(--bg);border:1px solid var(--border)}
+.stub-tear::before{top:-8px;clip-path:inset(50% 0 0 0)}
+.stub-tear::after{bottom:-8px;clip-path:inset(0 0 50% 0)}
+.stub-tear .amt{font-size:15px;white-space:nowrap}
+.stub-state{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg)}
+.stub.late{border-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+.stub.late .stub-state{color:var(--warn-fg)}
+.stub.soon .stub-state{color:var(--fg)}
+.stub.scheduled .stub-state{color:light-dark(#1d4ed8,#93b4ff)}
+.stub.paid .stub-state{color:var(--ok-fg)}
+.stub.paid .lwhat strong,.stub.paid .amt{color:var(--muted-fg)}
+@media(max-width:560px){.stub-tear{min-width:96px;padding:10px 12px}.stub-main{padding-right:12px}.stub-main .ava{display:none}}
 .bill-acts{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px}
 .bill-acts .badge{height:18px;font-size:11px;font-weight:500}
 .bill-acts .badge+.link,.bill-acts .badge+.badge+.link{margin-left:2px}

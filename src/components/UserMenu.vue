@@ -123,20 +123,20 @@ onUnmounted(() => {
       <template v-if="auth === 'ok' || auth === 'off' || demo">
         <div class="usersep" role="separator"></div>
         <button v-if="demo" type="button" role="menuitem" class="useritem" @click="choose('leave-demo')">
-          <AppIcon name="logout" />Leave the demo
+          <span>Leave the demo</span><AppIcon name="logout" />
         </button>
         <template v-else>
           <button v-if="auth === 'ok'" type="button" role="menuitem" class="useritem" @click="choose('settings', 'account')">
-            <AppIcon name="user" />Your account
+            <span>Your account</span><AppIcon name="user" />
           </button>
           <button type="button" role="menuitem" class="useritem" @click="choose('settings', 'bank')">
-            <AppIcon name="bank" />Bank connection
+            <span>Bank connection</span><AppIcon name="bank" />
           </button>
           <button type="button" role="menuitem" class="useritem" @click="choose('settings', 'app')">
-            <AppIcon name="sliders" />App settings
+            <span>App settings</span><AppIcon name="sliders" />
           </button>
           <button v-if="auth === 'ok'" type="button" role="menuitem" class="useritem danger" @click="choose('sign-out')">
-            <AppIcon name="logout" />Sign out
+            <span>Sign out</span><AppIcon name="logout" />
           </button>
         </template>
       </template>

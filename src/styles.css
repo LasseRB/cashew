@@ -239,7 +239,8 @@ button.link:hover{background:none}
 .bright input{height:auto;padding:0;border:0;box-shadow:none;background:none;accent-color:var(--primary)}
 .hexrow{display:flex;align-items:center;gap:8px}.hexrow .dot{width:20px;height:20px;margin:0}.hexrow input{flex:1;font-family:ui-monospace,monospace;font-size:13px}
 
-/* Payments | Statistics switch */
+/* The view tabs: Latest, Payments, Bills | Statistics, Saved */
+.viewtabs{display:flex;gap:8px;max-width:100%}
 .viewtabs button{height:28px;padding:0 12px;font-size:14px}
 
 /* Statistics view */
@@ -791,6 +792,17 @@ strong.named>svg{flex:none}
 .useritem.danger{color:var(--c-red);background:none;border:0}
 .useritem.danger svg{opacity:1}
 .useritem.danger:hover,.useritem.danger:focus-visible{background:color-mix(in oklab,var(--c-red) 10%,transparent)}
+/* Menu rows, as Apple lays them out: the words on the left, the icon pushed to the right edge,
+   a hairline between neighbouring rows. */
+.useritem,.cmaction{position:relative;justify-content:space-between;gap:12px;height:auto;min-height:40px;padding:8px 10px;line-height:1.3}
+.useritem>span:first-child,.cmaction>span:first-child{flex:1;min-width:0;white-space:normal;text-align:left}
+.useritem svg,.cmaction svg{flex:none;width:18px;height:18px;opacity:.85}
+.useritem+.useritem::before,.cmaction+.cmaction::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:var(--border)}
+.useritem:hover::before,.useritem:focus-visible::before,.useritem:hover+.useritem::before,.useritem:focus-visible+.useritem::before,
+.cmaction:hover::before,.cmaction:focus-visible::before,.cmaction:hover+.cmaction::before,.cmaction:focus-visible+.cmaction::before{opacity:0}
+.cmaction.danger{color:var(--c-red)}
+.cmaction.danger svg{opacity:1}
+.cmaction.danger:hover,.cmaction.danger:focus-visible{background:color-mix(in oklab,var(--c-red) 10%,transparent)}
 @media(max-width:860px){header{display:flex;flex-wrap:wrap;justify-content:center}.hleft{flex:0 0 100%;flex-wrap:wrap;justify-content:center;padding-inline:36px}#sidetoggle{position:absolute;top:10px;left:14px}.hright{display:contents}.usermenu{position:absolute;top:10px;right:14px}}
 
 /* Pages: Payments and Statistics get some room at the sides (Latest is a narrow column) */
@@ -832,6 +844,14 @@ strong.named>svg{flex:none}
 .bottomnav button svg{width:20px;height:20px}
 .bottomnav button.on{background:var(--muted);color:var(--fg)}
 .bottomnav button{position:relative}
+.navmore{position:relative;display:flex;flex:1}
+.navmore>button{flex:1}
+.navpop{position:absolute;right:0;bottom:calc(100% + 10px);width:200px}
+.bottomnav .navpop .useritem{flex:none;flex-direction:row;gap:12px;height:40px;padding:0 10px;border-radius:5px;font-size:14px;font-weight:400;color:var(--fg)}
+.bottomnav .navpop .useritem svg{width:18px;height:18px}
+.bottomnav .navpop .useritem.on{background:var(--muted)}
+.navpop .tabcount{margin:0}
+.navsep{flex:none;align-self:center;width:1px;height:28px;margin:0 3px;background:var(--border)}
 .navdot{position:absolute;top:7px;left:calc(50% + 7px);width:8px;height:8px;border-radius:99px;background:var(--warn);box-shadow:0 0 0 2px var(--pop)}
 .calctoggle{width:58px;height:58px}
 main{padding-bottom:calc(var(--calc-space,0px) + 100px)}

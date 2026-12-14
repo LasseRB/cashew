@@ -121,8 +121,8 @@ function addDraft() {
       <div class="cmsub">Colour</div>
     </form>
     <template v-if="state.actions.length">
-      <button v-for="a in state.actions" :key="a.label" type="button" class="cmaction" @click="emit('act', a)">
-        <AppIcon :name="a.icon" />{{ a.label }}
+      <button v-for="a in state.actions" :key="a.label" type="button" class="cmaction" :class="{ danger: a.icon === 'trash' }" @click="emit('act', a)">
+        <span>{{ a.label }}</span><AppIcon :name="a.icon" />
       </button>
       <template v-if="state.colors">
         <div class="cmsep" role="separator"></div>

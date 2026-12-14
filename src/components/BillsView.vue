@@ -7,6 +7,7 @@ import { colorVar } from '../lib/colors.js'
 import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
+import { useColorMenu } from '../composables/useColorMenu.js'
 
 const props = defineProps({
   bills: { type: Object, required: true }, // { attention, coming, paid, regular } (billsOverview)
@@ -61,6 +62,29 @@ function save() {
   if (error) return (problem.value = error)
   editing.value = null
 }
+// Each bill's actions, in the menu under its ⋯ button (the page's shared menu, ColorMenu.vue).
+const menu = useColorMenu()
+function actionsFor(b) {
+  const list = []
+  const add = (when, label, icon, run) => when && list.push({ label, icon, run })
+  if (b.kind === 'regular') {
+    add(b.status === 'late', 'I paid it', 'check', () => emit('regular-paid', b))
+    add(true, b.fixed ? 'Change the amount and date' : 'Update from the bill', 'pencil', () => startFix(b))
+    add(b.fixed, 'Use our guess', 'undo', () => props.fixBill(b, null))
+    add(true, 'See the last payment', 'list', () => emit('open', b.lastPaid.id))
+    add(true, 'Not a bill', 'close', () => emit('not-bill', b))
+  } else {
+    add(b.status !== 'paid' && b.status !== 'scheduled', 'I paid it', 'check', () => emit('paid', b))
+    add(Boolean(b.payment), 'See the payment', 'list', () => emit('open', b.payment.id))
+    add(Boolean(b.payment), 'Not this payment', 'close', () => emit('not-payment', b))
+    add(b.status === 'paid' && !b.payment, 'Not paid after all', 'undo', () => emit('unpaid', b))
+    add(true, 'Change', 'pencil', () => startEdit(b))
+    add(true, 'Remove', 'trash', () => emit('remove', b))
+  }
+  return list
+}
+const openMenu = (event, b) => menu(event, { label: b.name, colors: false, actions: actionsFor(b) })
+
 // "Update from the bill": the real amount and pay-by date for a regular bill's round.
 const fixing = ref(null) // the regular bill's id
 const fixForm = ref({})
@@ -132,7 +156,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
       <section v-if="part.list.length" class="bill-part" :class="part.key" :aria-label="part.title">
         <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}</small></h2>
         <div class="stubs">
-          <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="b.status">
+          <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="b.status" @contextmenu="openMenu($event, b)">
             <div class="stub-main">
             <AppAvatar :name="b.name" brand />
             <span class="lwhat">
@@ -147,7 +171,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
               </small>
               <small v-else-if="b.kind === 'regular' && b.status === 'late'">
                 Usually paid around the {{ day(b.lastPaid.date) }}. We haven't seen this one yet, so check that it went through.
-                <template v-if="b.varies"> The amount and date may be different this time: find the bill in your digital post and choose "Update from the bill".</template>
+                <template v-if="b.varies"> The amount and date may be different this time: find the bill in your digital post and choose "Update from the bill" in its ⋯ menu.</template>
               </small>
               <small v-else-if="b.kind === 'regular'">
                 {{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}<template v-if="b.varies"> · last time {{ money(b.lastPaid.amount) }}, the next one may differ</template>
@@ -156,21 +180,6 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
               <small class="bill-acts">
                 <span v-if="b.kind === 'regular'" class="badge plain">{{ b.fixed ? 'Updated from the bill' : 'Found in your payments' }}</span>
                 <span v-else class="badge plain">Added by you</span>
-                <template v-if="b.kind === 'regular'">
-                  <button v-if="b.status === 'late'" type="button" class="link" @click="emit('regular-paid', b)">I paid it</button>
-                  <button v-if="fixing !== b.id" type="button" class="link" @click="startFix(b)">{{ b.fixed ? 'Change' : 'Update from the bill' }}</button>
-                  <button v-if="b.fixed" type="button" class="link" @click="fixBill(b, null)">Use our guess</button>
-                  <button type="button" class="link" @click="emit('open', b.lastPaid.id)">Last payment</button>
-                  <button type="button" class="link" @click="emit('not-bill', b)">Not a bill</button>
-                </template>
-                <template v-else>
-                  <button v-if="b.payment" type="button" class="link" @click="emit('open', b.payment.id)">See the payment</button>
-                  <button v-if="b.payment" type="button" class="link" @click="emit('not-payment', b)">Not this payment</button>
-                  <button v-if="b.status !== 'paid' && b.status !== 'scheduled'" type="button" class="link" @click="emit('paid', b)">I paid it</button>
-                  <button v-if="b.status === 'paid' && !b.payment" type="button" class="link" @click="emit('unpaid', b)">Not paid after all</button>
-                  <button type="button" class="link" @click="startEdit(b)">Change</button>
-                  <button type="button" class="link" @click="emit('remove', b)">Remove</button>
-                </template>
               </small>
               <form v-if="fixing === b.id" class="bill-fix" @submit.prevent="saveFix(b)">
                 <span class="help">Copy the amount and pay-by date from the bill. It counts as paid when a payment for that amount shows up.</span>
@@ -182,6 +191,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
                 <div class="goal-buttons"><button class="primary">Save</button><button type="button" @click="fixing = null">Cancel</button></div>
               </form>
             </span>
+            <button type="button" class="stub-more" :aria-label="`Actions for ${b.name}`" title="Actions" aria-haspopup="menu" @click="openMenu($event, b)"><AppIcon name="dots" /></button>
             </div>
             <!-- The torn-off stub: the amount and where the bill stands. -->
             <div class="stub-tear">
@@ -203,7 +213,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
     </div>
     <p v-else-if="bills.regular" class="help bill-foot">
       {{ plural(bills.regular, 'regular bill') }} found in your payments. Is one of them not a bill, like a shop
-      you visit every month? Choose "Not a bill" on it.
+      you visit every month? Choose "Not a bill" in its ⋯ menu.
     </p>
   </section>
 </template>

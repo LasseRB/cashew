@@ -56,7 +56,9 @@ mark finds its payment by id, or by account, amount and name if the bank changed
 
 Bills (`BillsView.vue`, `src/lib/bills.js`, the fourth tab): bills you pay regularly and bills you add
 yourself, in three parts: "Needs a look" (late), "Coming up" and "Paid recently". Each bill is a ticket with a
-torn-off stub for its amount and where it stands (late, due soon, due, scheduled, paid) (bills you added that
+torn-off stub for its amount and where it stands (late, due soon, due, scheduled, paid). Its actions
+(I paid it, Update from the bill, Not a bill …) are in its ⋯ menu, which right-clicking the ticket also opens
+(the shared menu, ColorMenu.vue) (bills you added that
 were paid in the last 45 days). Regular bills are found in your payments: the same name from the same
 account once every 1, 3, 6 or 12 months (3, 3, 2 and 2 payments in a row), within 5 days of the same
 day and with the biggest amount at most 1.5 times the smallest. More than one a month, a move between

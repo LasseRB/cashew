@@ -699,6 +699,9 @@ strong.named>svg{flex:none}
 .bill-acts .badge{height:18px;font-size:11px;font-weight:500}
 .bill-acts .badge+.link,.bill-acts .badge+.badge+.link{margin-left:2px}
 .bill-acts .link{height:auto;padding:0;border:0;background:none;box-shadow:none}
+.stub-more{flex:none;width:30px;height:30px;margin:-4px -6px 0 auto;padding:0;border-color:transparent;background:none;box-shadow:none;color:var(--muted-fg)}
+.stub-more:hover,.stub-more:focus-visible{border-color:var(--input);background:var(--card);box-shadow:var(--xs);color:var(--fg)}
+.stub-more svg{stroke-width:3.2}
 .bill-form{display:flex;flex-direction:column;gap:6px;margin-top:16px}
 .bill-form h2{font-size:16px;margin:0}
 .bill-form .help{margin:0 0 6px;color:var(--muted-fg);font-size:13px}

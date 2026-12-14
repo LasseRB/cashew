@@ -111,7 +111,8 @@ User menu: your picture in the top right corner (`UserMenu.vue`, after ReUI's
 c-dropdown-menu-15). It is the picture from your sign-in account if it has one, else your
 Gravatar picture (the browser asks gravatar.com by the SHA-256 of your email), else the first
 letter of your name or email, else an outline. The menu shows your name and email, and has
-Your account, Bank connection, App settings and Sign out (Leave the demo with demo data). Locally sign-in is off,
+a Theme switch (light, dark, or the same as your device; `theme` in `lebank-app-settings`, put on
+`<html data-theme>` before the app shows, which styles.css reads), and Your account, Bank connection, App settings and Sign out (Leave the demo with demo data). Locally sign-in is off,
 so the menu only has Bank connection and App settings.
 
 Settings (`SettingsSheet.vue`, a side panel with tabs). App settings: how cashew behaves, kept in this browser. Bank connection: which bank, when it

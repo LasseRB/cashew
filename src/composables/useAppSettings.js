@@ -16,7 +16,11 @@ export function useAppSettings() {
     // Latest: keep payments that need a category until you sort them or mark them as seen,
     // instead of forgetting them at your next login like the rest.
     keepUnsorted: saved.keepUnsorted === true,
+    // Light or dark: 'light', 'dark' or 'system' (follow your computer or phone).
+    theme: ['light', 'dark'].includes(saved.theme) ? saved.theme : 'system',
   })
+  applyTheme(settings.theme)
+  watch(() => settings.theme, applyTheme)
   watch(settings, (value) => {
     try {
       localStorage.setItem(KEY, JSON.stringify(value))
@@ -25,4 +29,11 @@ export function useAppSettings() {
     }
   })
   return settings
+}
+
+// Sets the theme on <html> (styles.css reads data-theme); none follows your system.
+export function applyTheme(theme) {
+  const root = document.documentElement
+  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme
+  else delete root.dataset.theme
 }

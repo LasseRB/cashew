@@ -1,8 +1,9 @@
 <script setup>
 // Your picture in the top right corner (from the sign-in service, else Gravatar by your
-// email) with a menu: who is signed in, your account, the bank connection, app settings, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
+// email) with a menu: who is signed in, light or dark, your account, the bank connection, app settings, and signing out. After ReUI's c-dropdown-menu-15 (the account menu).
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
+import { useAppSettings } from '../composables/useAppSettings.js'
 
 const props = defineProps({
   profile: { type: Object, default: null }, // { email, name, pictureUrl } from the sign-in service
@@ -37,11 +38,19 @@ const subtitle = computed(() => {
   return props.auth === 'off' ? 'Sign-in is off here' : 'No email set'
 })
 
+// Light, dark or your system's; the menu stays open so you can see the change.
+const settings = useAppSettings()
+const THEMES = [
+  { value: 'light', label: 'Light', icon: 'sun' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
+  { value: 'system', label: 'Same as your device', icon: 'monitor' },
+]
+
 const open = ref(false)
 const pos = ref({ top: 48, right: 16 })
 const trigger = ref(null)
 const popup = ref(null)
-const items = () => [...(popup.value?.querySelectorAll('[role="menuitem"]') ?? [])]
+const items = () => [...(popup.value?.querySelectorAll('[role="menuitem"], [role="menuitemradio"]') ?? [])]
 
 async function setOpen(value) {
   open.value = value
@@ -100,6 +109,16 @@ onUnmounted(() => {
       <div class="userlabel">
         <span>{{ title }}</span>
         <small>{{ subtitle }}</small>
+      </div>
+      <div class="usersep" role="separator"></div>
+      <div class="usertheme" role="group" aria-label="Theme">
+        <span>Theme</span>
+        <div class="themeseg">
+          <button
+            v-for="t in THEMES" :key="t.value" type="button" role="menuitemradio" :aria-checked="settings.theme === t.value"
+            :aria-label="t.label" :title="t.label" @click="settings.theme = t.value"
+          ><AppIcon :name="t.icon" /></button>
+        </div>
       </div>
       <template v-if="auth === 'ok' || auth === 'off' || demo">
         <div class="usersep" role="separator"></div>

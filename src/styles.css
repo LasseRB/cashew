@@ -2,9 +2,12 @@
    Copyright (c) 2025 Keenthemes Inc.
    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+/* Light or dark: your system's, unless you picked one in the account menu (data-theme on <html>). */
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{--mono:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,monospace;--c-red:oklch(.637 .237 25.3);--c-orange:oklch(.705 .213 47.6);--c-amber:oklch(.769 .188 70.1);--c-green:oklch(.723 .219 149.6);--c-teal:oklch(.704 .14 182.5);--c-blue:oklch(.623 .214 259.8);--c-violet:oklch(.606 .25 292.7);--c-pink:oklch(.656 .241 354.3);--bg:oklch(1 0 0);--fg:oklch(.145 0 0);--card:oklch(1 0 0);--pop:oklch(1 0 0);--primary:oklch(.205 0 0);--primary-fg:oklch(.985 0 0);--muted:oklch(.97 0 0);--muted-fg:oklch(.52 0 0);--frame:oklch(.985 0 0);--border:oklch(.922 0 0);--input:oklch(.922 0 0);--ring:oklch(.708 0 0);
 --ok:oklch(.696 .17 162);--ok-fg:oklch(.43 .095 166);--warn:oklch(.795 .184 86);--warn-fg:oklch(.47 .114 61);--xs:0 1px 2px #0000000d;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:oklch(.145 0 0);--fg:oklch(.985 0 0);--card:oklch(.205 0 0);--pop:oklch(.235 0 0);--primary:oklch(.922 0 0);--primary-fg:oklch(.205 0 0);--muted:oklch(.269 0 0);--muted-fg:oklch(.708 0 0);--frame:oklch(.178 0 0);--border:oklch(1 0 0/10%);--input:oklch(1 0 0/15%);--ring:oklch(.556 0 0);--ok-fg:oklch(.765 .177 163);--warn-fg:oklch(.852 .17 88)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:oklch(.145 0 0);--fg:oklch(.985 0 0);--card:oklch(.205 0 0);--pop:oklch(.235 0 0);--primary:oklch(.922 0 0);--primary-fg:oklch(.205 0 0);--muted:oklch(.269 0 0);--muted-fg:oklch(.708 0 0);--frame:oklch(.178 0 0);--border:oklch(1 0 0/10%);--input:oklch(1 0 0/15%);--ring:oklch(.556 0 0);--ok-fg:oklch(.765 .177 163);--warn-fg:oklch(.852 .17 88)}}
+:root[data-theme=dark]{--bg:oklch(.145 0 0);--fg:oklch(.985 0 0);--card:oklch(.205 0 0);--pop:oklch(.235 0 0);--primary:oklch(.922 0 0);--primary-fg:oklch(.205 0 0);--muted:oklch(.269 0 0);--muted-fg:oklch(.708 0 0);--frame:oklch(.178 0 0);--border:oklch(1 0 0/10%);--input:oklch(1 0 0/15%);--ring:oklch(.556 0 0);--ok-fg:oklch(.765 .177 163);--warn-fg:oklch(.852 .17 88)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Inter Variable",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -507,7 +510,8 @@ button.danger:hover{background:color-mix(in oklch,var(--c-red) 88%,#000)}
 /* Calculator drawer: pulls up from the bottom edge across the whole width (room for long sums);
    folded, only its bar shows. */
 :root{--calc-acct:oklch(.62 .17 255);--calc-num:oklch(.65 .13 75);--calc-in:oklch(.62 .15 160);--calc-out:oklch(.6 .02 260);--calc-bad:oklch(.58 .2 27);--calc-lh:30px}
-@media(prefers-color-scheme:dark){:root{--calc-acct:oklch(.72 .14 255);--calc-num:oklch(.76 .12 75);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--calc-acct:oklch(.72 .14 255);--calc-num:oklch(.76 .12 75);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}}
+:root[data-theme=dark]{--calc-acct:oklch(.72 .14 255);--calc-num:oklch(.76 .12 75);--calc-in:oklch(.72 .13 160);--calc-out:oklch(.7 .02 260);--calc-bad:oklch(.72 .16 27)}
 main{padding-bottom:calc(var(--calc-space,0px) + 48px)}
 #toast{bottom:calc(var(--calc-space,0px) + 16px)}
 .calc{position:fixed;left:16px;right:16px;bottom:16px;z-index:5;height:var(--calc-h,50vh);max-height:calc(100dvh - 88px);display:flex;flex-direction:column;overflow:hidden;background:var(--pop);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 30px -8px #0000003d;transition:transform .26s cubic-bezier(.2,.7,.3,1);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -738,6 +742,12 @@ strong.named>svg{flex:none}
 .userlabel span{font-size:14px;font-weight:500}
 .userlabel small{font-size:12px;color:var(--muted-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usersep{height:1px;background:var(--border);margin:4px -4px}
+.usertheme{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 4px 0 8px;font-size:14px}
+.themeseg{display:flex;gap:2px;padding:2px;border-radius:7px;background:var(--muted)}
+.themeseg button{width:30px;height:26px;padding:0;border:0;border-radius:5px;background:none;box-shadow:none;color:var(--muted-fg)}
+.themeseg button:hover{color:var(--fg);background:none}
+.themeseg button[aria-checked=true]{background:var(--card);color:var(--fg);box-shadow:var(--xs)}
+.themeseg svg{width:15px;height:15px}
 .useritem{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:5px;background:none;box-shadow:none;font-weight:400;font-size:14px;text-align:left}
 .useritem:hover,.useritem:focus-visible{background:var(--muted);outline:none}
 .useritem svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}

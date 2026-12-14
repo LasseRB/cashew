@@ -713,6 +713,21 @@ strong.named>svg{flex:none}
 .bill-acts .badge{height:18px;font-size:11px;font-weight:500}
 .bill-acts .badge+.link,.bill-acts .badge+.badge+.link{margin-left:2px}
 .bill-acts .link{height:auto;padding:0;border:0;background:none;box-shadow:none}
+.stub{cursor:pointer}
+.stub:hover :is(.stub-main,.stub-tear),.stub.open :is(.stub-main,.stub-tear){background:color-mix(in oklab,var(--muted) 45%,var(--card))}
+.stub-name{all:unset;cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.stub-name:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:3px}
+.bill-sheet-state{display:flex;align-items:baseline;gap:8px;margin:4px 0 12px;color:var(--muted-fg);font-size:13px}
+.bill-sheet-state.late,.bill-sheet-state.late .stub-state{color:var(--warn-fg)}
+.bill-sheet-state.paid .stub-state{color:var(--ok-fg)}
+.bill-sheet-state.scheduled .stub-state{color:light-dark(#1d4ed8,#93b4ff)}
+.bill-sheet .help{margin:0 0 12px;color:var(--muted-fg);font-size:13px}
+.bill-sheet .facts{margin-bottom:20px}
+.bill-sheet-foot{justify-content:stretch;gap:6px}
+.bill-sheet-foot button{flex:1 1 0;min-width:0;padding:0 8px;overflow:hidden;text-overflow:ellipsis}
+.bill-sheet-foot button svg{width:15px;height:15px;opacity:.7}
+.bill-sheet-foot .bill-sheet-more{flex:0 0 32px;padding:0}
+.bill-sheet-more svg{stroke-width:3.2;opacity:1}
 .stub-more{flex:none;width:30px;height:30px;margin:-4px -6px 0 auto;padding:0;border-color:transparent;background:none;box-shadow:none;color:var(--muted-fg)}
 .stub-more:hover,.stub-more:focus-visible{border-color:var(--input);background:var(--card);box-shadow:var(--xs);color:var(--fg)}
 .stub-more svg{stroke-width:3.2}

@@ -1,8 +1,8 @@
 <script setup>
 // Bills: the ones you pay regularly (found in your payments) and the ones you add
 // yourself, for example from your digital post (src/lib/bills.js). Late ones first.
-import { computed, nextTick, ref } from 'vue'
-import { dayLabel, kr } from '../lib/format.js'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { dayLabel, kr, signed } from '../lib/format.js'
 import { colorVar } from '../lib/colors.js'
 import AccountLabel from './AccountLabel.vue'
 import AppAvatar from './AppAvatar.vue'
@@ -19,6 +19,7 @@ const props = defineProps({
   saveBill: { type: Function, required: true }, // (fields, id?) → { error? }
   hidden: { type: Array, default: () => [] }, // [{ key, account, name, reason: 'not' | 'stopped', since }]
   fixBill: { type: Function, required: true }, // (regular bill, { amount, due } or null) → error message or null
+  paymentById: { type: Function, required: true },
 })
 const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'not-bill', 'stop', 'unhide', 'regular-paid'])
 
@@ -67,27 +68,81 @@ function save() {
 }
 // Each bill's actions, in the menu under its ⋯ button (the page's shared menu, ColorMenu.vue).
 const menu = useColorMenu()
+// `short` is the label on the panel's footer buttons (the full one is their tooltip).
 function actionsFor(b) {
   const list = []
-  const add = (when, label, icon, run) => when && list.push({ label, icon, run })
+  const add = (when, label, icon, run, short = label) => when && list.push({ label, icon, run, short })
   if (b.kind === 'regular') {
     add(b.status === 'late', 'I paid it', 'check', () => emit('regular-paid', b))
-    add(true, b.fixed ? 'Change the amount and date' : 'Update from the bill', 'pencil', () => startFix(b))
-    add(b.fixed, 'Use our guess', 'undo', () => props.fixBill(b, null))
+    add(true, b.fixed ? 'Change the amount and date' : 'Update from the bill', 'pencil', () => startFix(b), 'Update')
     add(true, 'See the last payment', 'list', () => emit('open', b.lastPaid.id))
-    add(true, 'Stopped (cancelled or ended)', 'stop', () => emit('stop', b))
+    add(true, 'Stopped (cancelled or ended)', 'stop', () => emit('stop', b), 'Stopped')
     add(true, 'Not a bill', 'close', () => emit('not-bill', b))
+    add(b.fixed, 'Use our guess', 'undo', () => props.fixBill(b, null))
   } else {
     add(b.status !== 'paid' && b.status !== 'scheduled', 'I paid it', 'check', () => emit('paid', b))
     add(Boolean(b.payment), 'See the payment', 'list', () => emit('open', b.payment.id))
-    add(Boolean(b.payment), 'Not this payment', 'close', () => emit('not-payment', b))
-    add(b.status === 'paid' && !b.payment, 'Not paid after all', 'undo', () => emit('unpaid', b))
+    add(Boolean(b.payment), 'Not this payment', 'close', () => emit('not-payment', b), 'Wrong payment')
+    add(b.status === 'paid' && !b.payment, 'Not paid after all', 'undo', () => emit('unpaid', b), 'Not paid')
     add(true, 'Change', 'pencil', () => startEdit(b))
     add(true, 'Remove', 'trash', () => emit('remove', b))
   }
   return list
 }
 const openMenu = (event, b) => menu(event, { label: b.name, colors: false, actions: actionsFor(b) })
+
+// The bill's side panel: opened by clicking its ticket. It shows the bill, the payments it
+// was found from (click one for its details) and the same actions as the ⋯ menu.
+const openKey = ref(null) // "kind-id"
+const keyOf = (b) => `${b.kind}-${b.id}`
+const openBill = computed(() =>
+  openKey.value ? [...props.bills.attention, ...props.bills.coming, ...props.bills.paid, ...props.bills.ahead].find((b) => keyOf(b) === openKey.value) ?? null : null,
+)
+const SHOWN = 12
+const billPayments = computed(() => (openBill.value?.payments ?? []).map(props.paymentById).filter(Boolean))
+// The footer's buttons: the first three actions, the rest behind ⋯. "See the payment" is
+// the payment list itself, so it isn't repeated.
+const sheetActions = computed(() => (openBill.value ? actionsFor(openBill.value).filter((a) => a.icon !== 'list') : []))
+const footActions = computed(() => sheetActions.value.slice(0, 3))
+const moreActions = computed(() => sheetActions.value.slice(3).map((a) => ({ ...a, run: () => runAction(a) })))
+const openMore = (event) => menu(event, { label: openBill.value.name, colors: false, actions: moreActions.value })
+const sheetClose = ref(null)
+let returnTo = null
+async function openSheet(b) {
+  returnTo = document.activeElement
+  openKey.value = keyOf(b)
+  await nextTick()
+  sheetClose.value?.focus()
+}
+function closeSheet() {
+  openKey.value = null
+  returnTo?.focus?.()
+}
+// A click anywhere on a ticket opens it, except on its buttons and fields.
+function onTicketClick(e, b) {
+  if (e.target.closest('button, a, input, select, textarea, form')) return
+  openSheet(b)
+}
+// Changing it edits the ticket itself, so the panel closes first.
+function runAction(a) {
+  if (a.icon === 'pencil') openKey.value = null
+  a.run()
+}
+function showPayment(id) {
+  openKey.value = null
+  emit('open', id)
+}
+// The bill went (removed, hidden): the panel goes with it.
+watch(openBill, (b) => {
+  if (!b && openKey.value) openKey.value = null
+})
+function onSheetKey(e) {
+  if (e.key !== 'Escape') return
+  e.stopPropagation()
+  closeSheet()
+}
+watch(openKey, (key) => (document.body.style.overflow = key ? 'hidden' : ''))
+onUnmounted(() => (document.body.style.overflow = ''))
 
 // "Update from the bill": the real amount and pay-by date for a regular bill's round.
 const fixing = ref(null) // the regular bill's id
@@ -161,11 +216,11 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
       <section v-if="part.list.length" class="bill-part" :class="part.key" :aria-label="part.title">
         <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}<template v-if="part.hint"> · {{ part.hint }}</template></small></h2>
         <div class="stubs">
-          <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="b.status" @contextmenu="openMenu($event, b)">
+          <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="[b.status, { open: openKey === keyOf(b) }]" @contextmenu="openMenu($event, b)" @click="onTicketClick($event, b)">
             <div class="stub-main">
             <AppAvatar :name="b.name" brand />
             <span class="lwhat">
-              <strong>{{ b.name }}</strong>
+              <strong><button type="button" class="stub-name" :aria-label="`Details for ${b.name}`" @click="openSheet(b)">{{ b.name }}</button></strong>
               <small>
                 <template v-if="b.status === 'paid'">Paid {{ dayLabel(b.paidOn) }}</template>
                 <template v-else><span :class="{ todo: b.status === 'late' }">{{ when(b) }}</span></template>
@@ -235,4 +290,56 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
       </div>
     </details>
   </section>
+
+  <Teleport to="body">
+    <Transition name="fade"><div v-if="openBill" class="sheet-scrim" @click="closeSheet"></div></Transition>
+    <Transition name="sheet">
+      <!-- Not an <aside>: the app styles <aside> as the category drawer. -->
+      <div v-if="openBill" class="sheet bill-sheet" role="dialog" aria-modal="true" aria-labelledby="bill-sheet-title" @keydown="onSheetKey">
+        <header class="sheet-head">
+          <AppAvatar :name="openBill.name" brand />
+          <div class="sheet-titles">
+            <h2 id="bill-sheet-title">{{ openBill.name }}</h2>
+            <p>{{ openBill.kind === 'regular' ? `${EVERY[openBill.every]} · found in your payments` : 'Added by you' }}</p>
+          </div>
+          <button ref="sheetClose" type="button" class="sheet-close" aria-label="Close details" @click="closeSheet"><AppIcon name="close" /></button>
+        </header>
+        <div class="sheet-body">
+          <div class="sheet-amount">{{ openBill.varies ? '≈ ' : '' }}{{ money(openBill.amount) }}</div>
+          <p class="bill-sheet-state" :class="openBill.status">
+            <span class="stub-state">{{ STATE[openBill.status] }}</span>
+            {{ openBill.status === 'paid' ? `Paid ${dateLabel(openBill.paidOn)}` : when(openBill) }}
+          </p>
+          <p v-if="openBill.varies" class="help">Last time {{ money(openBill.lastPaid.amount) }}. The next one may differ: the real amount and date are on the bill.</p>
+
+          <dl class="facts">
+            <div v-if="openBill.payment?.account ?? openBill.account"><dt>Account</dt><dd><AccountLabel :label="accountName(openBill.payment?.account ?? openBill.account)" /></dd></div>
+            <div v-if="openBill.kind === 'regular'"><dt>How often</dt><dd>{{ EVERY[openBill.every] }}</dd></div>
+            <div v-if="openBill.kind === 'regular'"><dt>Last paid</dt><dd>{{ dateLabel(openBill.lastPaid.date) }} · {{ money(openBill.lastPaid.amount) }}</dd></div>
+            <div v-if="openBill.fixed"><dt>From the bill</dt><dd>{{ money(openBill.amount) }}, pay by {{ dateLabel(openBill.due) }}</dd></div>
+            <div v-if="openBill.note"><dt>Note</dt><dd>{{ openBill.note }}</dd></div>
+          </dl>
+
+          <section class="sheet-related" aria-labelledby="bill-sheet-payments">
+            <h3 id="bill-sheet-payments">{{ openBill.kind === 'regular' ? 'Payments' : 'Payment' }}</h3>
+            <p v-if="!billPayments.length">{{ openBill.status === 'paid' ? 'You marked it paid yourself.' : 'No payment for it yet. It counts as paid when one for the same amount shows up.' }}</p>
+            <p v-else-if="openBill.kind === 'regular'">{{ plural(billPayments.length, 'payment') }} this bill was found from. Click one for its details.</p>
+            <ul v-if="billPayments.length">
+              <li v-for="t in billPayments.slice(0, SHOWN)" :key="t.id">
+                <button type="button" @click="showPayment(t.id)">
+                  <span>{{ dateLabel(t.date) }}<small> · <AccountLabel :label="accountName(t.account)" /><template v-if="t.name !== openBill.name"> · {{ t.name }}</template></small></span>
+                  <span class="num">{{ signed(t.amount) }}</span>
+                </button>
+              </li>
+            </ul>
+            <p v-if="billPayments.length > SHOWN" class="help">And {{ billPayments.length - SHOWN }} earlier.</p>
+          </section>
+        </div>
+        <footer class="sheet-foot bill-sheet-foot">
+          <button v-for="a in footActions" :key="a.label" type="button" :title="a.label" @click="runAction(a)"><AppIcon :name="a.icon" />{{ a.short }}</button>
+          <button v-if="moreActions.length" type="button" class="bill-sheet-more" :aria-label="`More actions for ${openBill.name}`" title="More" @click="openMore"><AppIcon name="dots" /></button>
+        </footer>
+      </div>
+    </Transition>
+  </Teleport>
 </template>

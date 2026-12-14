@@ -168,3 +168,10 @@ test('a shared bank word like "Forretning" does not make two shops the same comp
   assert.equal(bill.lastPaid.date, '2026-11-03') // not the Westwing payment
   assert.equal(bill.due, '2026-12-03')
 })
+
+test('a bill lists the payments it was found from, newest first', () => {
+  const hofor = [pay('2024-09-04', 'BS HOFOR A/S', -489.63), pay('2025-09-04', 'BS HOFOR A/S', -489.63)]
+  const late = pay('2026-11-04', 'HOFOR', -3664.38)
+  const [bill] = regularBills([...hofor, late], { asOf: '2026-12-14' })
+  assert.deepEqual(bill.payments, [late.id, hofor[1].id, hofor[0].id])
+})

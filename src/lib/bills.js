@@ -100,6 +100,7 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
       round = addMonths(round, every)
     }
     const used = new Set(list.map((t) => t.id))
+    const paidBy = [...list] // every payment for it, for its details panel
     for (;;) {
       if (done.has(`${key}|${round}`)) {
         round = addMonths(round, every)
@@ -111,6 +112,7 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
         ((fix && Math.abs(-t.amount - fix.amount) <= 1) || sharesName(last.name, t, common)))
       if (!elsewhere) break
       used.add(elsewhere.id)
+      paidBy.push(elsewhere)
       last = elsewhere
       round = addMonths(round, every)
     }
@@ -131,6 +133,7 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
       round,
       due,
       lastPaid: { id: last.id, date: last.date, amount: -last.amount },
+      payments: paidBy.sort((a, b) => b.date.localeCompare(a.date)).map((t) => t.id), // newest first
       scheduled: Boolean(planned),
       fixed: Boolean(fix),
       // The next amount may well differ: a utility, or amounts that moved by more than 10%.
@@ -215,11 +218,12 @@ export function findPayment(bill, transactions, taken = new Set()) {
 //   soon       due within SOON days
 //   later      due after that
 export function addedBillState(bill, transactions, today, taken = new Set()) {
-  const base = { kind: 'added', ...bill }
+  const base = { kind: 'added', ...bill, payments: [] }
   if (bill.paidOn) return { ...base, status: 'paid', paidOn: bill.paidOn, payment: null }
   const payment = findPayment(bill, transactions, taken)
   if (payment) {
     taken.add(payment.id)
+    base.payments = [payment.id]
     if (payment.planned || payment.date > today) return { ...base, status: 'scheduled', payment }
     return { ...base, status: 'paid', paidOn: payment.date, payment }
   }

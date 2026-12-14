@@ -427,7 +427,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
       <BillsView
         v-else-if="view.mode === 'bills'"
         :bills="ledger.bills.value" :account="account" :accounts="accounts" :account-name="accountName" :account-color="ledger.accountColor" :today="today"
-        :save-bill="ledger.saveBill" :fix-bill="fixBill" @open="openId = $event"
+        :save-bill="ledger.saveBill" :payment-by-id="ledger.paymentById" :fix-bill="fixBill" @open="openId = $event"
         @remove="removeBill" @paid="billPaid" @unpaid="billUnpaid" @not-payment="notBillPayment" @not-bill="notABill" @stop="stopBill" @unhide="unhideBill" :hidden="ledger.hiddenBills.value" @regular-paid="regularPaid"
       />
       <StatsView

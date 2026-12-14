@@ -58,7 +58,9 @@ Bills (`BillsView.vue`, `src/lib/bills.js`, the fourth tab): bills you pay regul
 yourself, in three parts: "Needs a look" (late), "Coming up" (due within 31 days), "Paid recently" and "Further
 ahead" (due later; dates outside this year show the year). Each bill is a ticket with a
 torn-off stub for its amount and where it stands (late, due soon, due, scheduled, paid). Its actions
-(I paid it, Update from the bill, Not a bill …) are in its ⋯ menu, which right-clicking the ticket also opens
+(I paid it, Update from the bill, Not a bill …) are in its ⋯ menu, which right-clicking the ticket also opens.
+Clicking a ticket opens its side panel: the bill, the payments it was found from (click one for its details),
+and its actions as up to three footer buttons, with the rest behind ⋯
 (the shared menu, ColorMenu.vue) (bills you added that
 were paid in the last 45 days). Regular bills are found in your payments: the same name from the same
 account once every 1, 3, 6 or 12 months (3, 3, 2 and 2 payments in a row), within 5 days of the same

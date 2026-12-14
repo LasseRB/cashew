@@ -54,7 +54,27 @@ until you sort them or mark them as seen; switched off, they go at your next log
 this visit's seen marks are in `<storage key>-latest` (`reviewAtLogin` in `src/lib/movements.js`); a
 mark finds its payment by id, or by account, amount and name if the bank changed the id.
 
-Saved (`SavedView.vue`, the fourth tab): payments to come back to, for example one to ask the shop
+Bills (`BillsView.vue`, `src/lib/bills.js`, the fourth tab): bills you pay regularly and bills you add
+yourself, in three parts: "Needs a look" (late), "Coming up" and "Paid recently" (bills you added that
+were paid in the last 45 days). Regular bills are found in your payments: the same name from the same
+account once every 1, 3, 6 or 12 months (3, 3, 2 and 2 payments in a row), within 5 days of the same
+day and with the biggest amount at most 1.5 times the smallest. More than one a month, a move between
+your accounts, or the categories Groceries, Eating out, Fun and Shopping rule a payee out. The next one
+is due an interval after the last; a payment the bank has planned within 10 days of that shows as
+Scheduled. Regular bills are judged by the newest day of your bank's data: 3 days past due is late,
+and one late by more than an interval (40 days for monthly ones) has most likely stopped and is left
+out. "Not a bill" hides one (`notBills`); "I paid it" on a late one moves it to the next due date
+(`billsHandled`, "account|name|due"). Bills you add (company, amount, pay-by date, optionally the
+account and a note; `bills`, by id) count from today. One is paid when a payment of the same amount
+(within 1 kr) shows up from 30 days before you added it (or its due date) up to 90 days after the due
+date; one naming the company wins, then one from the account you chose, then the closest to the due
+date, and each payment pays one bill. "Not this payment" makes it look for another; "I paid it" marks
+it paid by hand. Bills you added with no account show on every account. The Bills tab shows how many
+are late on any account (a dot on phones). We'd like these to fill in from your digital post one day,
+but a personal app can't read it: only approved mailbox providers such as mit.dk and e-Boks can, and
+its messages carry no amount or due date anyway (only a title, PDFs and sometimes a pay link).
+
+Saved (`SavedView.vue`, the fifth tab): payments to come back to, for example one to ask the shop
 or the bank about. Right-click any payment (Latest, Payments, Saved) for a menu with Save for later
 (or Remove from saved) and, for sorted payments, its category's colour (`usePaymentMenu.js`, using the
 colour menu); the bookmark in a payment's details does the same, which also works on phones. Saving

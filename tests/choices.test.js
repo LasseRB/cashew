@@ -20,6 +20,9 @@ const choices = () => ({
     { id: 'p8', savedAt: '2026-12-01T10:00:00Z', name: 'Earlier' },
   ],
   goals: { a1: { name: 'Trip', target: 5000 } },
+  bills: { b1: { name: 'Ørsted', amount: 612.5, due: '2026-12-20', account: null, note: '', addedOn: '2026-12-14', paidOn: null, notIds: [] } },
+  notBills: ['a1|Cinema'],
+  billsHandled: ['a1|Loan|2026-11-20'],
   statsLayout: null,
 })
 

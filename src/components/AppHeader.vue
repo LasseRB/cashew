@@ -19,6 +19,7 @@ const props = defineProps({
   auth: { type: String, default: null },
   profile: { type: Object, default: null },
   savedCount: { type: Number, default: 0 }, // payments saved for later, shown on the Saved tab
+  billsLate: { type: Number, default: 0 }, // late bills, shown on the Bills tab
 })
 defineEmits(['set-range', 'pick', 'step', 'open-sidebar', 'set-account-color', 'rename-account', 'set-mode', 'sign-out', 'leave-demo', 'settings'])
 
@@ -28,9 +29,10 @@ const VIEWS = [
   { mode: 'latest', label: 'Latest', icon: 'clock' },
   { mode: 'payments', label: 'Payments', icon: 'list' },
   { mode: 'stats', label: 'Statistics', icon: 'chart' },
+  { mode: 'bills', label: 'Bills', icon: 'bill' },
   { mode: 'saved', label: 'Saved', icon: 'bookmark' },
 ]
-// Latest and Saved have no months and no categories.
+// Latest, Bills and Saved have no months and no categories.
 const monthly = computed(() => props.mode === 'payments' || props.mode === 'stats')
 let observer
 onMounted(() => {
@@ -53,15 +55,16 @@ onUnmounted(() => observer?.disconnect())
       <span v-if="demo" class="badge headbadge">Demo data, not your bank</span>
     </div>
     <nav class="tabs viewtabs" aria-label="View">
-      <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" :aria-label="t.mode === 'saved' ? `Saved (${savedCount})` : null" :title="t.mode === 'saved' ? 'Saved for later' : null" @click="$emit('set-mode', t.mode)">
+      <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" :aria-label="t.mode === 'saved' ? `Saved (${savedCount})` : t.mode === 'bills' && billsLate ? `Bills (${billsLate} late)` : null" :title="t.mode === 'saved' ? 'Saved for later' : null" @click="$emit('set-mode', t.mode)">
         <template v-if="t.mode === 'saved'"><AppIcon name="bookmark" class="tabicon" /><span class="tablabel">{{ t.label }}</span><span v-if="savedCount" class="tabcount">{{ savedCount }}</span></template>
+        <template v-else-if="t.mode === 'bills'">{{ t.label }}<span v-if="billsLate" class="tabcount warn" :title="`${billsLate} late`">{{ billsLate }}</span></template>
         <template v-else>{{ t.label }}</template>
       </button>
     </nav>
     <!-- On small screens the same views sit in a bar at the bottom instead. -->
     <nav class="bottomnav" aria-label="View">
-      <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" @click="$emit('set-mode', t.mode)">
-        <AppIcon :name="t.icon" /><span>{{ t.label }}</span>
+      <button v-for="t in VIEWS" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" :aria-label="t.mode === 'bills' && billsLate ? `Bills (${billsLate} late)` : null" @click="$emit('set-mode', t.mode)">
+        <AppIcon :name="t.icon" /><span>{{ t.label }}</span><i v-if="t.mode === 'bills' && billsLate" class="navdot" aria-hidden="true"></i>
       </button>
     </nav>
     <div class="hside hright">

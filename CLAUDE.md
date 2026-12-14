@@ -35,6 +35,10 @@ Read README.md for structure and the data shape.
   main grid; main area uses the full remaining width.
 
 ## Open
+- Bills tab (14 Dec 2026) finds regular bills and takes bills you type in. Digital Post
+  (test.digitalpost.dk/api) would fill it in, but reading a citizen's mailbox is likely only for
+  approved providers (mit.dk, e-Boks); not confirmed with Digitaliseringsstyrelsen. Its messages
+  have no amount or due date, only title, PDFs and sometimes a pay link.
 - "Coming up" subtracts all outgoing payments before incoming ones, so it can show an
   alarming shortfall. Proposed (not yet agreed): a date-by-date balance.
 - Real data: keys never in the frontend or the repo. The user's bank is not yet known;

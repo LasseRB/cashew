@@ -1,0 +1,198 @@
+// Bills (the Bills page, BillsView.vue): bills you pay regularly, found in your payments,
+// and bills you add yourself (for example from your digital post). Pure logic: no Vue
+// and no browser APIs, so it can be tested with plain Node.
+
+// Categories of everyday spending: a shop you visit every month is not a bill.
+const SPENDING = new Set(['Groceries', 'Eating out', 'Fun', 'Shopping'])
+// How often a regular bill comes (in months), and how many payments in a row it takes
+// before we call it regular.
+const NEEDED = [[1, 3], [3, 3], [6, 2], [12, 2]]
+// Days after its usual day before a regular bill counts as late.
+export const GRACE = 3
+// Days ahead that count as "soon".
+export const SOON = 7
+
+const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
+const iso = (d) => d.toISOString().slice(0, 10)
+export const daysBetween = (a, b) => Math.round((asDate(b) - asDate(a)) / 86400000)
+export const addDays = (day, n) => {
+  const d = asDate(day)
+  d.setUTCDate(d.getUTCDate() + n)
+  return iso(d)
+}
+const monthIndex = (day) => +day.slice(0, 4) * 12 + +day.slice(5, 7) - 1
+const daysIn = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+// The same day `n` months later, or the month's last day if it is shorter.
+export function addMonths(day, n) {
+  const i = monthIndex(day) + n
+  const y = Math.floor(i / 12)
+  const m = i % 12
+  const d = Math.min(+day.slice(8, 10), daysIn(y, m))
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+}
+
+export const billKey = (t) => `${t.account}|${t.name}`
+const isBillLike = (t) => !t.transferTo && t.amount < 0
+
+// Bills you pay regularly: the same name from the same account, once every 1, 3, 6 or 12
+// months, on about the same day (within 5 days) and for about the same amount (the biggest at most 1.5 times the smallest,
+// as electricity and the like change with the season).
+// `asOf` is the newest day in your bank's data. Each bill says when the next one is due
+// and whether it is late (its day passed by more than GRACE days with no payment).
+// A bill late by more than an interval (or 40 days for monthly ones) is left out: it
+// most likely stopped, like a subscription you cancelled.
+// `scheduled` are payments the bank already plans; `handled` are "key|due" marks for
+// bills you paid another way; `notBills` are keys you said are not bills.
+export function regularBills(transactions, { asOf, scheduled = [], handled = [], notBills = [] }) {
+  const skip = new Set(notBills)
+  const done = new Set(handled)
+  const groups = new Map()
+  for (const t of transactions) {
+    if (!isBillLike(t) || t.planned || t.date > asOf || SPENDING.has(t.category)) continue
+    const key = billKey(t)
+    if (skip.has(key)) continue
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(t)
+  }
+  const result = []
+  for (const [key, list] of groups) {
+    list.sort((a, b) => a.date.localeCompare(b.date))
+    // More than one in a month: a shop, not a bill.
+    if (new Set(list.map((t) => monthIndex(t.date))).size !== list.length) continue
+    const every = howOften(list)
+    if (!every) continue
+    const last = list.at(-1)
+    let due = addMonths(last.date, every)
+    while (done.has(`${key}|${due}`)) due = addMonths(due, every)
+    const planned = scheduled.find((s) => billKey(s) === key && isBillLike(s) && Math.abs(daysBetween(due, s.date)) <= 10)
+    if (planned) due = planned.date
+    const late = daysBetween(due, asOf)
+    if (!planned && late > (every === 1 ? 40 : every * 30)) continue
+    result.push({
+      kind: 'regular',
+      id: key,
+      name: last.name,
+      account: last.account,
+      category: last.category,
+      amount: planned ? -planned.amount : -last.amount,
+      every,
+      due,
+      lastPaid: { id: last.id, date: last.date, amount: -last.amount },
+      scheduled: Boolean(planned),
+      status: planned ? 'scheduled' : late > GRACE ? 'late' : -late <= SOON ? 'soon' : 'later',
+      days: late, // days past due (negative: days left)
+    })
+  }
+  return result
+}
+
+// How often the latest payments came, in months, or null when they don't follow a pattern.
+function howOften(list) {
+  for (const [every, count] of NEEDED) {
+    if (list.length < count) continue
+    const recent = list.slice(-count)
+    const gaps = recent.slice(1).map((t, i) => monthIndex(t.date) - monthIndex(recent[i].date))
+    if (!gaps.every((g) => g === every)) continue
+    // Days past the 28th count as the 28th, so the end of a short month still matches.
+    const days = recent.map((t) => Math.min(+t.date.slice(8, 10), 28))
+    if (Math.max(...days) - Math.min(...days) > 5) continue
+    const sizes = recent.map((t) => -t.amount)
+    if (Math.max(...sizes) > Math.min(...sizes) * 1.5) continue
+    return every
+  }
+  return null
+}
+
+const words = (text) => String(text ?? '').toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []
+// Whether a payment's text mentions the company on a bill (any word of three letters or more).
+export function sameCompany(bill, t) {
+  const text = `${t.name} ${t.bankText ?? ''}`.toLowerCase()
+  return words(bill.name).some((w) => text.includes(w))
+}
+
+// The payment that paid a bill you added: the same amount (within 1 kr), from at most 30
+// days before you added it or its due date, and not one you said it isn't. One that
+// names the company comes first, then one from the account you chose, then the one
+// closest to the due date. `taken` holds payments already matched to another bill.
+export function findPayment(bill, transactions, taken = new Set()) {
+  const from = addDays(bill.addedOn && bill.addedOn < bill.due ? bill.addedOn : bill.due, -30)
+  const until = addDays(bill.due, 90)
+  const not = new Set(bill.notIds ?? [])
+  const rank = (t) => [sameCompany(bill, t) ? 0 : 1, bill.account && t.account !== bill.account ? 1 : 0, Math.abs(daysBetween(bill.due, t.date))]
+  const byRank = (a, b) => {
+    const x = rank(a)
+    const y = rank(b)
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+  }
+  return transactions
+    .filter((t) => isBillLike(t) && Math.abs(-t.amount - bill.amount) <= 1 && t.date >= from && t.date <= until && !not.has(t.id) && !taken.has(t.id))
+    .sort(byRank)[0] ?? null
+}
+
+// Where a bill you added stands. `today` is today's date in your time zone.
+//   paid       you marked it paid, or a payment for it is in your bank's data
+//   scheduled  a payment for it is planned by the bank (dated after today)
+//   late       its due date has passed
+//   soon       due within SOON days
+//   later      due after that
+export function addedBillState(bill, transactions, today, taken = new Set()) {
+  const base = { kind: 'added', ...bill }
+  if (bill.paidOn) return { ...base, status: 'paid', paidOn: bill.paidOn, payment: null }
+  const payment = findPayment(bill, transactions, taken)
+  if (payment) {
+    taken.add(payment.id)
+    if (payment.planned || payment.date > today) return { ...base, status: 'scheduled', payment }
+    return { ...base, status: 'paid', paidOn: payment.date, payment }
+  }
+  const days = daysBetween(bill.due, today)
+  return { ...base, status: days > 0 ? 'late' : -days <= SOON ? 'soon' : 'later', days, payment: null }
+}
+
+// Everything the Bills page shows, for one account (or 'all'):
+//   attention  late bills, oldest first
+//   coming     the rest, by due date (bills the bank has scheduled too)
+//   paid       bills you added that were paid in the last 45 days, newest first
+//   regular    how many regular bills were found
+// Bills you added with no account show on every account.
+export function billsOverview({ transactions, scheduled = [], asOf, today, added = [], handled = [], notBills = [], account = 'all' }) {
+  const regular = regularBills(transactions, { asOf, scheduled: [...scheduled, ...transactions.filter((t) => t.planned)], handled, notBills })
+  const taken = new Set()
+  const mine = [...added]
+    .sort((a, b) => a.due.localeCompare(b.due))
+    .map((b) => addedBillState(b, transactions, today, taken))
+  const onAccount = (b) => account === 'all' || (b.payment?.account ?? b.account ?? account) === account
+  const all = [...regular, ...mine].filter(onAccount)
+  const byDue = (a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name)
+  const since = addDays(today, -45)
+  return {
+    attention: all.filter((b) => b.status === 'late').sort(byDue),
+    coming: all.filter((b) => ['soon', 'later', 'scheduled'].includes(b.status)).sort(byDue),
+    paid: all.filter((b) => b.status === 'paid' && b.paidOn >= since).sort((a, b) => b.paidOn.localeCompare(a.paidOn)),
+    regular: regular.filter(onAccount).length,
+  }
+}
+
+// A bill typed in by you, checked and tidied. Returns { bill } or { error } (plain words).
+// Amounts like "1.234,50", "1234.5" and "1 234 kr" are read as kroner.
+export function cleanBill(input, { today, accounts = [] }) {
+  const name = String(input.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  if (!name) return { error: 'Please write who the bill is from.' }
+  const amount = parseKroner(input.amount)
+  if (!(amount > 0)) return { error: 'Please write the amount, for example 1250 or 1.250,50.' }
+  const due = String(input.due ?? '')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(asDate(due).getTime())) return { error: 'Please pick the date it must be paid by.' }
+  const account = accounts.includes(input.account) ? input.account : null
+  const note = String(input.note ?? '').trim().slice(0, 500)
+  return { bill: { name, amount, due, account, note, addedOn: input.addedOn ?? today, paidOn: null, notIds: input.notIds ?? [] } }
+}
+
+export function parseKroner(text) {
+  let s = String(text ?? '').replace(/kr\.?|dkk/gi, '').replace(/\s/g, '')
+  if (!/^\d[\d.,]*$/.test(s)) return NaN
+  // Danish style: dots between thousands, a comma before øre. With only dots, a dot with
+  // one or two digits after it is the decimal point (1234.5), otherwise thousands (1.234).
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
+  else if (!/\.\d{1,2}$/.test(s)) s = s.replace(/\./g, '')
+  const n = Number(s)
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN
+}

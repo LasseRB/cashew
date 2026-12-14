@@ -4,6 +4,7 @@ import * as finance from '../lib/finance.js'
 import { accountLabels, localToday } from '../lib/format.js'
 import { cardsByAccount, withTypedDigits } from '../lib/cards.js'
 import { suggestCategories } from '../lib/suggest.js'
+import { billsOverview, cleanBill } from '../lib/bills.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
 
@@ -34,7 +35,7 @@ export function useLedger(data, storageKey) {
   const dataMonths = [...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort()
   const months = finance.monthsBetween(dataMonths[0] ?? thisMonth, thisMonth)
   const view = reactive({
-    mode: 'latest', // the front page; or 'payments', 'stats' or 'saved'
+    mode: 'latest', // the front page; or 'payments', 'stats', 'bills' or 'saved'
     account: 'all',
     month: months.at(-1),
     direction: 'out',
@@ -386,6 +387,62 @@ export function useLedger(data, storageKey) {
   }
   const removeGoal = (id) => delete choices.goals[id]
 
+  // Bills (the Bills page; src/lib/bills.js). Regular ones are found in your payments up
+  // to the newest day of your bank's data; the ones you add count from today.
+  const billsFor = (account) =>
+    billsOverview({
+      transactions: transactions.value,
+      scheduled: data.scheduled ?? [],
+      asOf: data.asOf,
+      today,
+      added: Object.entries(choices.bills).map(([id, b]) => ({ ...b, id })),
+      handled: choices.billsHandled,
+      notBills: choices.notBills,
+      account,
+    })
+  const bills = computed(() => billsFor(view.account))
+  // Late bills on any account, for the Bills tab.
+  const billsLate = computed(() => (view.account === 'all' ? bills.value : billsFor('all')).attention.length)
+  const billAccounts = () => data.accounts.map((a) => a.id)
+  // Adds a bill, or changes one (with `id`). Returns { error } when it can't be used.
+  function saveBill(input, id = null) {
+    const old = id ? choices.bills[id] : null
+    const { bill, error } = cleanBill({ ...old, ...input }, { today, accounts: billAccounts() })
+    if (error) return { error }
+    if (old) bill.paidOn = old.paidOn ?? null
+    choices.bills[id ?? `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`] = bill
+    return {}
+  }
+  // Each of these returns how to undo it.
+  function removeBill(id) {
+    const old = choices.bills[id]
+    delete choices.bills[id]
+    return () => old && (choices.bills[id] = old)
+  }
+  function setBillPaid(id, paidOn) {
+    const b = choices.bills[id]
+    if (!b) return () => {}
+    const before = b.paidOn ?? null
+    choices.bills[id] = { ...b, paidOn }
+    return () => choices.bills[id] && (choices.bills[id] = { ...choices.bills[id], paidOn: before })
+  }
+  // "Not this payment": the bill looks for another one (or counts as unpaid).
+  function notBillPayment(id, paymentId) {
+    const b = choices.bills[id]
+    if (!b) return () => {}
+    choices.bills[id] = { ...b, notIds: [...(b.notIds ?? []), paymentId] }
+    return () => choices.bills[id] && (choices.bills[id] = { ...choices.bills[id], notIds: (choices.bills[id].notIds ?? []).filter((p) => p !== paymentId) })
+  }
+  const toggleIn = (list, item) => {
+    if (!list.includes(item)) list.push(item)
+    return () => {
+      const i = list.indexOf(item)
+      if (i >= 0) list.splice(i, 1)
+    }
+  }
+  const notABill = (key) => toggleIn(choices.notBills, key)
+  const regularPaid = (key, due) => toggleIn(choices.billsHandled, `${key}|${due}`)
+
   return {
     choices, refreshCategories,
     asOf: data.asOf, view, months, dataMonths, accounts, account, accountName,
@@ -398,6 +455,7 @@ export function useLedger(data, storageKey) {
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     goalFor, setGoal, removeGoal,
+    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, regularPaid,
     sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

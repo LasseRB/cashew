@@ -668,6 +668,30 @@ strong.named>svg{flex:none}
 .savednote svg{width:12px;height:12px;margin-right:5px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2;opacity:.6}
 .savednote.dim{color:var(--muted-fg)!important}
 .lrow.gone{opacity:.7}
+/* Bills: late ones, coming up and paid recently, each a card of rows */
+.bill-part{margin-top:22px}
+.bill-part h2{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin:0 0 8px}
+.bill-part h2 small{font-weight:400;font-variant-numeric:tabular-nums}
+.bill-part.attention h2{color:var(--warn-fg)}
+.bill-part.attention .tl-items{border-color:color-mix(in oklch,var(--warn) 35%,var(--border))}
+.lrow.bill{align-items:flex-start;padding-top:12px;padding-bottom:10px}
+.lrow.bill .amt{padding-top:1px}
+.lrow.bill.paid .lwhat strong{color:var(--muted-fg)}
+.bill-acts{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px}
+.bill-acts .badge{height:18px;font-size:11px;font-weight:500}
+.bill-acts .badge+.link,.bill-acts .badge+.badge+.link{margin-left:2px}
+.bill-acts .link{height:auto;padding:0;border:0;background:none;box-shadow:none}
+.bill-form{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.bill-form h2{font-size:16px;margin:0}
+.bill-form .help{margin:0 0 6px;color:var(--muted-fg);font-size:13px}
+.bill-form label{font-weight:500;font-size:13px}
+.bill-form label:not(:first-of-type){margin-top:6px}
+.bill-form input,.bill-form select{height:36px;width:100%}
+.bill-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bill-pair>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bill-pair label{margin-top:6px}
+.bill-foot{margin:14px 2px 0;color:var(--muted-fg);font-size:12px}
+.tabcount.warn,.on>.tabcount.warn{background:var(--warn);color:#fff}
 .viewtabs .tabicon{display:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 /* Between phone and wide screens the header is tight: Saved shows as its icon, the tabs
    get narrower, a long account name ends in … rather than breaking letter by letter, and the demo
@@ -741,6 +765,8 @@ strong.named>svg{flex:none}
 .bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;padding:0;border:0;border-radius:99px;background:none;box-shadow:none;color:var(--muted-fg);font-size:11px;font-weight:500}
 .bottomnav button svg{width:20px;height:20px}
 .bottomnav button.on{background:var(--muted);color:var(--fg)}
+.bottomnav button{position:relative}
+.navdot{position:absolute;top:7px;left:calc(50% + 7px);width:8px;height:8px;border-radius:99px;background:var(--warn);box-shadow:0 0 0 2px var(--pop)}
 .calctoggle{width:58px;height:58px}
 main{padding-bottom:calc(var(--calc-space,0px) + 100px)}
 #toast{bottom:calc(var(--calc-space,0px) + 88px)}

@@ -1,0 +1,168 @@
+<script setup>
+// Bills: the ones you pay regularly (found in your payments) and the ones you add
+// yourself, for example from your digital post (src/lib/bills.js). Late ones first.
+import { computed, nextTick, ref } from 'vue'
+import { dayLabel, kr } from '../lib/format.js'
+import { colorVar } from '../lib/colors.js'
+import AccountLabel from './AccountLabel.vue'
+import AppAvatar from './AppAvatar.vue'
+import AppIcon from './AppIcon.vue'
+
+const props = defineProps({
+  bills: { type: Object, required: true }, // { attention, coming, paid, regular } (billsOverview)
+  account: { type: Object, required: true },
+  accounts: { type: Array, required: true }, // your accounts, for "Pay from"
+  accountName: { type: Function, required: true },
+  accountColor: { type: Function, required: true },
+  today: { type: String, required: true },
+  saveBill: { type: Function, required: true }, // (fields, id?) → { error? }
+})
+const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'not-bill', 'regular-paid'])
+
+const EVERY = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Every year' }
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+function when(b) {
+  if (b.status === 'late') return `Due ${dayLabel(b.due)} · ${plural(b.days, 'day')} ago`
+  if (b.status === 'scheduled') return `The bank will pay it ${dayLabel(b.payment?.date ?? b.due)}`
+  const left = -b.days
+  if (b.kind === 'added' && left === 0) return 'Due today'
+  if (b.kind === 'added' && left === 1) return 'Due tomorrow'
+  return `Due ${dayLabel(b.due)}${b.kind === 'added' && left <= 7 ? ` · in ${plural(left, 'day')}` : ''}`
+}
+const day = (d) => {
+  const n = +d.slice(8, 10)
+  return `${n}${[11, 12, 13].includes(n) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+}
+
+// Adding or changing a bill
+const editing = ref(null) // null, 'new' or a bill's id
+const form = ref({})
+const problem = ref('')
+const nameInput = ref(null)
+const choices = computed(() => props.accounts.filter((a) => a.id !== 'all'))
+async function startAdd() {
+  form.value = { name: '', amount: '', due: '', account: props.account.id === 'all' ? '' : props.account.id, note: '' }
+  problem.value = ''
+  editing.value = 'new'
+  await nextTick()
+  nameInput.value?.focus()
+}
+async function startEdit(b) {
+  form.value = { name: b.name, amount: String(b.amount).replace('.', ','), due: b.due, account: b.account ?? '', note: b.note ?? '' }
+  problem.value = ''
+  editing.value = b.id
+  await nextTick()
+  nameInput.value?.focus()
+}
+function save() {
+  const { error } = props.saveBill({ ...form.value }, editing.value === 'new' ? null : editing.value)
+  if (error) return (problem.value = error)
+  editing.value = null
+}
+const empty = computed(() => !props.bills.attention.length && !props.bills.coming.length && !props.bills.paid.length)
+const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`)
+</script>
+
+<template>
+  <section class="latest bills" aria-labelledby="bills-title">
+    <div class="latest-head">
+      <div>
+        <h1 id="bills-title">Bills</h1>
+        <p class="help">
+          Bills you pay regularly, found in your payments, and bills you add yourself, for example from your digital post.
+          When a payment for one shows up, it counts as paid.
+        </p>
+      </div>
+      <button v-if="!editing" type="button" class="primary" @click="startAdd"><AppIcon name="plus" />Add a bill</button>
+    </div>
+
+    <form v-if="editing" class="panel bill-form" @submit.prevent="save">
+      <h2>{{ editing === 'new' ? 'Add a bill' : 'Change the bill' }}</h2>
+      <p class="help">Copy what the bill says. We'll mark it paid when a payment for the same amount shows up.</p>
+      <label for="bill-name">Who is it from?</label>
+      <input id="bill-name" ref="nameInput" v-model="form.name" maxlength="80" placeholder="For example: Ørsted" autocomplete="off" />
+      <div class="bill-pair">
+        <div>
+          <label for="bill-amount">Amount</label>
+          <input id="bill-amount" v-model="form.amount" inputmode="decimal" placeholder="For example: 1250" />
+        </div>
+        <div>
+          <label for="bill-due">Pay by</label>
+          <input id="bill-due" v-model="form.due" type="date" />
+        </div>
+      </div>
+      <label for="bill-account">Pay from <small>(optional)</small></label>
+      <select id="bill-account" v-model="form.account">
+        <option value="">I don't know yet</option>
+        <option v-for="a in choices" :key="a.id" :value="a.id">{{ accountName(a.id) }}</option>
+      </select>
+      <label for="bill-note">Note <small>(optional)</small></label>
+      <input id="bill-note" v-model="form.note" maxlength="500" placeholder="For example: the payment ID, +71 …" />
+      <p v-if="problem" class="goal-problem" role="alert">{{ problem }}</p>
+      <div class="goal-buttons">
+        <button class="primary">{{ editing === 'new' ? 'Add bill' : 'Save' }}</button>
+        <button type="button" @click="editing = null">Cancel</button>
+      </div>
+    </form>
+
+    <template v-for="part in [
+      { key: 'attention', title: 'Needs a look', list: bills.attention },
+      { key: 'coming', title: 'Coming up', list: bills.coming },
+      { key: 'paid', title: 'Paid recently', list: bills.paid },
+    ]" :key="part.key">
+      <section v-if="part.list.length" class="bill-part" :class="part.key" :aria-label="part.title">
+        <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}</small></h2>
+        <div class="panel tl-items">
+          <div v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="lrow bill" :class="b.status">
+            <AppAvatar :name="b.name" brand />
+            <span class="lwhat">
+              <strong>{{ b.name }}</strong>
+              <small>
+                <template v-if="b.status === 'paid'">Paid {{ dayLabel(b.paidOn) }}</template>
+                <template v-else><span :class="{ todo: b.status === 'late' }">{{ when(b) }}</span></template>
+                <template v-if="b.payment?.account ?? b.account"> · <i v-if="accountColor(b.payment?.account ?? b.account)" class="dot" :style="{ background: colorVar(accountColor(b.payment?.account ?? b.account)) }"></i><AccountLabel :label="accountName(b.payment?.account ?? b.account)" /></template>
+              </small>
+              <small v-if="b.kind === 'regular' && b.status === 'late'">
+                Usually paid around the {{ day(b.lastPaid.date) }}. We haven't seen this one yet, so check that it went through.
+              </small>
+              <small v-else-if="b.kind === 'regular'">{{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}</small>
+              <small v-if="b.note" class="savednote"><AppIcon name="note" />{{ b.note }}</small>
+              <small class="bill-acts">
+                <span v-if="b.kind === 'regular'" class="badge plain">Found in your payments</span>
+                <span v-else class="badge plain">Added by you</span>
+                <span v-if="b.scheduled || b.status === 'scheduled'" class="badge info">Scheduled</span>
+                <template v-if="b.kind === 'regular'">
+                  <button v-if="b.status === 'late'" type="button" class="link" @click="emit('regular-paid', b)">I paid it</button>
+                  <button type="button" class="link" @click="emit('open', b.lastPaid.id)">Last payment</button>
+                  <button type="button" class="link" @click="emit('not-bill', b)">Not a bill</button>
+                </template>
+                <template v-else>
+                  <button v-if="b.payment" type="button" class="link" @click="emit('open', b.payment.id)">See the payment</button>
+                  <button v-if="b.payment" type="button" class="link" @click="emit('not-payment', b)">Not this payment</button>
+                  <button v-if="b.status !== 'paid' && b.status !== 'scheduled'" type="button" class="link" @click="emit('paid', b)">I paid it</button>
+                  <button v-if="b.status === 'paid' && !b.payment" type="button" class="link" @click="emit('unpaid', b)">Not paid after all</button>
+                  <button type="button" class="link" @click="startEdit(b)">Change</button>
+                  <button type="button" class="link" @click="emit('remove', b)">Remove</button>
+                </template>
+              </small>
+            </span>
+            <span class="amt" :class="{ dim: b.status === 'paid' }">{{ money(b.amount) }}</span>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <div v-if="empty && !editing" class="panel latest-empty">
+      <strong>No bills{{ account.id === 'all' ? '' : ` on ${account.name}` }} yet</strong>
+      <p>
+        We look for payments that come back every month, every few months or every year. None were found,
+        so add the bills you get, like the ones in your digital post.
+      </p>
+      <button type="button" class="primary" @click="startAdd"><AppIcon name="plus" />Add a bill</button>
+    </div>
+    <p v-else-if="bills.regular" class="help bill-foot">
+      {{ plural(bills.regular, 'regular bill') }} found in your payments. Is one of them not a bill, like a shop
+      you visit every month? Choose "Not a bill" on it.
+    </p>
+  </section>
+</template>

@@ -1,4 +1,4 @@
-// Your choices (categories, sorting, notes, names, colours, goals …; see
+// Your choices (categories, sorting, notes, names, colours, goals, bills …; see
 // useStoredChoices.js) as separate entries, so they can be kept on the server one row
 // each and shared between your devices. A change on one device then only touches the
 // entries it changed, instead of replacing everything another device saved.
@@ -7,9 +7,9 @@
 // Used by the app (src/composables/useChoicesSync.js) and the server (server/choices.js).
 
 // One entry per key: { [item]: value }.
-const MAPS = ['edits', 'names', 'notes', 'showFor', 'goals', 'cardDigits', 'colors.accounts', 'colors.categories']
+const MAPS = ['edits', 'names', 'notes', 'showFor', 'goals', 'bills', 'cardDigits', 'colors.accounts', 'colors.categories']
 // One entry per list member, no value of its own.
-const SETS = ['dismissed']
+const SETS = ['dismissed', 'notBills', 'billsHandled']
 // The whole value in one entry.
 const WHOLE = ['categories', 'colors.custom', 'statsLayout']
 // `saved`: one entry per saved payment, rebuilt in the order they were saved.

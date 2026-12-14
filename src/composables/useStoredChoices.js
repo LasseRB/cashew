@@ -59,6 +59,13 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     saved: Array.isArray(saved.saved) ? [...saved.saved] : [],
     // Savings goals, one per account id: { name, target } (see SavingsGoal.vue).
     goals: saved.goals && typeof saved.goals === 'object' ? { ...saved.goals } : {},
+    // Bills you added yourself, by id: { name, amount, due, account, note, addedOn, paidOn,
+    // notIds } (see cleanBill in src/lib/bills.js).
+    bills: saved.bills && typeof saved.bills === 'object' ? { ...saved.bills } : {},
+    // Regular bills you said are not bills ("account|name"), and late ones you paid
+    // another way ("account|name|due"; see regularBills in src/lib/bills.js).
+    notBills: Array.isArray(saved.notBills) ? [...saved.notBills] : [],
+    billsHandled: Array.isArray(saved.billsHandled) ? [...saved.billsHandled] : [],
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.
     statsLayout: Array.isArray(saved.statsLayout) ? saved.statsLayout : null,
   })

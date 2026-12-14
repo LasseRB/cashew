@@ -11,6 +11,7 @@ import ComingUp from './components/ComingUp.vue'
 import LatestMovements from './components/LatestMovements.vue'
 import MonthOverview from './components/MonthOverview.vue'
 import AccountCards from './components/AccountCards.vue'
+import BillsView from './components/BillsView.vue'
 import MonthStory from './components/MonthStory.vue'
 import ReviewBanner from './components/ReviewBanner.vue'
 import SavingsGoal from './components/SavingsGoal.vue'
@@ -179,6 +180,26 @@ function openPaymentMenu(event, id) {
   })
 }
 
+// Bills (BillsView.vue): each change says what happened, with Undo.
+function removeBill(b) {
+  show(`"${b.name}" removed`, [{ label: 'Undo', run: ledger.removeBill(b.id) }])
+}
+function billPaid(b) {
+  show(`"${b.name}" marked as paid`, [{ label: 'Undo', run: ledger.setBillPaid(b.id, today) }])
+}
+function billUnpaid(b) {
+  show(`"${b.name}" is unpaid again`, [{ label: 'Undo', run: ledger.setBillPaid(b.id, null) }])
+}
+function notBillPayment(b) {
+  show(`That payment no longer counts for "${b.name}"`, [{ label: 'Undo', run: ledger.notBillPayment(b.id, b.payment.id) }])
+}
+function notABill(b) {
+  show(`"${b.name}" is no longer listed as a bill`, [{ label: 'Undo', run: ledger.notABill(b.id) }])
+}
+function regularPaid(b) {
+  show(`"${b.name}" marked as paid for ${monthName(b.due)}`, [{ label: 'Undo', run: ledger.regularPaid(b.id, b.due) }])
+}
+
 // The review (MonthStory.vue): a finished month, or several, for the account shown. Early
 // in a month (the first 10 days) Latest offers last month's, until you open or hide it.
 const storyRange = ref(null) // { from, month, soFar }
@@ -237,7 +258,7 @@ const showExtras = false
 
 // Category sidebar: always visible on wide screens, a drawer on narrow ones.
 const sidebarOpen = ref(false)
-// Latest and Saved have no months and no category sidebar.
+// Latest, Bills and Saved have no months and no category sidebar.
 const monthly = computed(() => view.mode === 'payments' || view.mode === 'stats')
 const narrow = window.matchMedia('(max-width: 860px)')
 const closeSidebar = () => (sidebarOpen.value = false)
@@ -296,6 +317,7 @@ const openPayment = computed(() => (openId.value ? ledger.paymentById(openId.val
 const shownPayments = computed(() =>
   view.mode === 'latest' ? latestIds.value.map(ledger.paymentById).filter(Boolean)
     : view.mode === 'saved' ? savedShown.value.map((r) => r.payment).filter(Boolean)
+    : view.mode === 'bills' ? []
     : groups.value.flatMap((g) => g.items),
 )
 // The saved payments for the account shown (gone ones too, by the account they had).
@@ -354,7 +376,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
     :accounts="accounts" :account="account" :month="view.month" :from="view.from" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange"
     :sidebar-open="sidebarOpen" :inert="sidebarOpen || sheetOpen" :account-color="ledger.accountColor" @set-account-color="ledger.setAccountColor" @rename-account="ledger.setAccountName" :mode="view.mode" @set-mode="view.mode = $event" :demo="source === 'demo'"
     :auth="auth" :profile="profile" @sign-out="$emit('sign-out')" @leave-demo="$emit('connect')" @settings="$emit('settings', $event)"
-    :saved-count="ledger.savedList.value.length"
+    :saved-count="ledger.savedList.value.length" :bills-late="ledger.billsLate.value"
     @pick="ledger.pickAccount" @step="ledger.stepMonth" @open-sidebar="sidebarOpen = true"
   />
   <div class="shell">
@@ -388,6 +410,12 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
         :items="savedShown" :elsewhere="ledger.savedList.value.length - savedShown.length" :account="account" :account-name="accountName"
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :note-for="ledger.noteFor" :open-id="openId"
         @open="openId = $event" @unsave="unsave" @forget="forgetSaved"
+      />
+      <BillsView
+        v-else-if="view.mode === 'bills'"
+        :bills="ledger.bills.value" :account="account" :accounts="accounts" :account-name="accountName" :account-color="ledger.accountColor" :today="today"
+        :save-bill="ledger.saveBill" @open="openId = $event"
+        @remove="removeBill" @paid="billPaid" @unpaid="billUnpaid" @not-payment="notBillPayment" @not-bill="notABill" @regular-paid="regularPaid"
       />
       <StatsView
         v-else-if="view.mode === 'stats'"

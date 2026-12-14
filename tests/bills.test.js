@@ -81,10 +81,13 @@ test('the overview sorts bills by what needs doing', () => {
     { id: 'b2', name: 'Dentist', amount: 450, due: '2026-12-10', addedOn: '2026-12-01', account: 'a' },
     { id: 'b3', name: 'Parking fine', amount: 510, due: '2026-12-01', addedOn: '2026-11-20', account: null },
     { id: 'b4', name: 'Tax', amount: 300, due: '2026-12-30', addedOn: '2026-12-01', account: 'other' },
+    { id: 'b5', name: 'Car tax', amount: 1600, due: '2027-07-01', addedOn: '2026-12-01', account: null },
   ]
   const o = billsOverview({ transactions: list, asOf: '2026-12-04', today: '2026-12-06', added })
   assert.deepEqual(o.attention.map((b) => b.name), ['Loan', 'Parking fine'])
   assert.deepEqual(o.coming.map((b) => [b.name, b.status]), [['Dentist', 'soon'], ['Tax', 'later']])
+  // More than a month away: further ahead.
+  assert.deepEqual(o.ahead.map((b) => b.name), ['Car tax'])
   assert.deepEqual(o.paid.map((b) => [b.name, b.paidOn]), [['Water company', '2026-12-03']])
   assert.equal(o.regular, 1)
   // On account "a": bills for other accounts are left out; ones with no account stay.

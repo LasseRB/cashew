@@ -11,6 +11,8 @@ const NEEDED = [[1, 3], [3, 3], [6, 2], [12, 2]]
 export const GRACE = 3
 // Days ahead that count as "soon".
 export const SOON = 7
+// Days ahead that count as "coming up" on the Bills page; later ones are "further ahead".
+export const AHEAD = 31
 
 const asDate = (iso) => new Date(`${iso}T12:00:00Z`)
 const iso = (d) => d.toISOString().slice(0, 10)
@@ -216,7 +218,8 @@ export function addedBillState(bill, transactions, today, taken = new Set()) {
 
 // Everything the Bills page shows, for one account (or 'all'):
 //   attention  late bills, oldest first
-//   coming     the rest, by due date (bills the bank has scheduled too)
+//   coming     the rest due within AHEAD days of today, by due date (scheduled ones too)
+//   ahead      the rest due after that, by due date
 //   paid       bills you added that were paid in the last 45 days, newest first
 //   regular    how many regular bills were found
 // Bills you added with no account show on every account.
@@ -230,9 +233,12 @@ export function billsOverview({ transactions, scheduled = [], asOf, today, added
   const all = [...regular, ...mine].filter(onAccount)
   const byDue = (a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name)
   const since = addDays(today, -45)
+  const horizon = addDays(today, AHEAD)
+  const upcoming = all.filter((b) => ['soon', 'later', 'scheduled'].includes(b.status)).sort(byDue)
   return {
     attention: all.filter((b) => b.status === 'late').sort(byDue),
-    coming: all.filter((b) => ['soon', 'later', 'scheduled'].includes(b.status)).sort(byDue),
+    coming: upcoming.filter((b) => b.due <= horizon),
+    ahead: upcoming.filter((b) => b.due > horizon),
     paid: all.filter((b) => b.status === 'paid' && b.paidOn >= since).sort((a, b) => b.paidOn.localeCompare(a.paidOn)),
     regular: regular.filter(onAccount).length,
   }

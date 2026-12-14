@@ -55,7 +55,8 @@ this visit's seen marks are in `<storage key>-latest` (`reviewAtLogin` in `src/l
 mark finds its payment by id, or by account, amount and name if the bank changed the id.
 
 Bills (`BillsView.vue`, `src/lib/bills.js`, the fourth tab): bills you pay regularly and bills you add
-yourself, in three parts: "Needs a look" (late), "Coming up" and "Paid recently". Each bill is a ticket with a
+yourself, in three parts: "Needs a look" (late), "Coming up" (due within 31 days), "Paid recently" and "Further
+ahead" (due later; dates outside this year show the year). Each bill is a ticket with a
 torn-off stub for its amount and where it stands (late, due soon, due, scheduled, paid). Its actions
 (I paid it, Update from the bill, Not a bill …) are in its ⋯ menu, which right-clicking the ticket also opens
 (the shared menu, ColorMenu.vue) (bills you added that

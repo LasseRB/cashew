@@ -10,7 +10,7 @@ import AppIcon from './AppIcon.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
 
 const props = defineProps({
-  bills: { type: Object, required: true }, // { attention, coming, paid, regular } (billsOverview)
+  bills: { type: Object, required: true }, // { attention, coming, ahead, paid, regular } (billsOverview)
   account: { type: Object, required: true },
   accounts: { type: Array, required: true }, // your accounts, for "Pay from"
   accountName: { type: Function, required: true },
@@ -25,13 +25,15 @@ const emit = defineEmits(['open', 'remove', 'paid', 'unpaid', 'not-payment', 'no
 const STATE = { late: 'Late', soon: 'Due soon', later: 'Due', scheduled: 'Scheduled', paid: 'Paid' }
 const EVERY = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Every year' }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// A date, with its year when that isn't this year ("1 July 2027").
+const dateLabel = (d) => (d.slice(0, 4) === props.today.slice(0, 4) ? dayLabel(d) : `${dayLabel(d)} ${d.slice(0, 4)}`)
 function when(b) {
-  if (b.status === 'late') return `Due ${dayLabel(b.due)} · ${plural(b.days, 'day')} ago`
-  if (b.status === 'scheduled') return `The bank will pay it ${dayLabel(b.payment?.date ?? b.due)}`
+  if (b.status === 'late') return `Due ${dateLabel(b.due)} · ${plural(b.days, 'day')} ago`
+  if (b.status === 'scheduled') return `The bank will pay it ${dateLabel(b.payment?.date ?? b.due)}`
   const left = -b.days
   if (b.kind === 'added' && left === 0) return 'Due today'
   if (b.kind === 'added' && left === 1) return 'Due tomorrow'
-  return `Due ${dayLabel(b.due)}${b.kind === 'added' && left <= 7 ? ` · in ${plural(left, 'day')}` : ''}`
+  return `Due ${dateLabel(b.due)}${b.kind === 'added' && left <= 7 ? ` · in ${plural(left, 'day')}` : ''}`
 }
 const day = (d) => {
   const n = +d.slice(8, 10)
@@ -104,7 +106,7 @@ function saveFix(b) {
   fixing.value = null
 }
 
-const empty = computed(() => !props.bills.attention.length && !props.bills.coming.length && !props.bills.paid.length)
+const empty = computed(() => !props.bills.attention.length && !props.bills.coming.length && !props.bills.ahead.length && !props.bills.paid.length)
 const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`)
 </script>
 
@@ -152,11 +154,12 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
 
     <template v-for="part in [
       { key: 'attention', title: 'Needs a look', list: bills.attention },
-      { key: 'coming', title: 'Coming up', list: bills.coming },
+      { key: 'coming', title: 'Coming up', hint: 'next 31 days', list: bills.coming },
       { key: 'paid', title: 'Paid recently', list: bills.paid },
+      { key: 'ahead', title: 'Further ahead', hint: 'more than a month away', list: bills.ahead },
     ]" :key="part.key">
       <section v-if="part.list.length" class="bill-part" :class="part.key" :aria-label="part.title">
-        <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}</small></h2>
+        <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}<template v-if="part.hint"> · {{ part.hint }}</template></small></h2>
         <div class="stubs">
           <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="b.status" @contextmenu="openMenu($event, b)">
             <div class="stub-main">

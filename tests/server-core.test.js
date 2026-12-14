@@ -212,7 +212,20 @@ test('people from the password days keep their data when they first sign in', as
 test('a sign-in service that fails gives an error, not access', async () => {
   const broken = { name: 'broken', signIn: true, userOf: async () => { throw new Error('down') } }
   const { call } = setup({ auth: broken })
-  assert.equal((await call('GET', '/api/banks')).status, 502)
+  const res = await call('GET', '/api/banks')
+  assert.equal(res.status, 502)
+  assert.equal(body(res).part, 'sign-in service')
+  assert.equal(body(res).reason, 'down')
+})
+
+test('a database that fails while finding your account says so', async () => {
+  const person = { id: 'p1', email: 'p@example.com' }
+  const auth = { name: 'test', signIn: true, userOf: async () => person }
+  const store = { get: async () => { throw new Error('connection refused') }, set: async () => {}, del: async () => {} }
+  const { call } = setup({ auth, store })
+  const res = await call('GET', '/api/status')
+  assert.equal(res.status, 502)
+  assert.equal(body(res).part, 'database')
 })
 
 test('a setup problem is reported and nothing else runs', async () => {

@@ -37,7 +37,9 @@ async function api(path, options = {}) {
   const body = await res.json().catch(() => null)
   // With the backend stopped, the dev server answers with an empty error.
   if (!body) throw Object.assign(new Error(OFFLINE), { offline: true })
-  if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong.'), { status: res.status, login: Boolean(body.login) })
+  // `part` and `reason` come with a failed sign-in check: shown so the cause can be found.
+  const details = body.part ? ` (Details: ${body.part}: ${body.reason || 'no reason given'})` : ''
+  if (!res.ok) throw Object.assign(new Error((body.error || 'Something went wrong.') + details), { status: res.status, login: Boolean(body.login) })
   return body
 }
 

@@ -55,9 +55,20 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
     return person.id
   }
   // The signed-in person and their account, or null.
+  // A failure says which part broke (`part`), so it can be told apart without the logs.
   async function identify(req) {
-    const person = await auth.userOf(req)
-    return person ? { ...person, account: await accountOf(person) } : null
+    let person
+    try {
+      person = await auth.userOf(req)
+    } catch (error) {
+      throw Object.assign(error, { part: 'sign-in service' })
+    }
+    if (!person) return null
+    try {
+      return { ...person, account: await accountOf(person) }
+    } catch (error) {
+      throw Object.assign(error, { part: 'database' })
+    }
   }
   const profileOf = (who) =>
     who ? { email: who.email, name: who.name, firstName: who.firstName ?? null, lastName: who.lastName ?? null, pictureUrl: who.pictureUrl } : null
@@ -287,8 +298,12 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       try {
         req = { ...req, who: await identify(req) }
       } catch (error) {
-        console.error('Could not check who is signed in:', error.message)
-        return json(502, { error: 'Could not check your sign-in. Try again in a moment.' })
+        console.error(`Could not check who is signed in (${error.part ?? 'unknown'}):`, error.message)
+        return json(502, {
+          error: 'Could not check your sign-in. Try again in a moment.',
+          part: error.part ?? 'unknown', // which step failed, for finding the cause
+          reason: String(error.message ?? '').slice(0, 300),
+        })
       }
     }
     if (!open.has(name) && !req.who) {

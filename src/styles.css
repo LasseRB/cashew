@@ -683,9 +683,9 @@ strong.named>svg{flex:none}
 .stub{display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--xs)}
 .stub-main{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:12px 14px 10px}
 .stub-tear{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:118px;padding:10px 16px;border-left:1.5px dashed var(--input)}
-.stub-tear::before,.stub-tear::after{content:"";position:absolute;left:-8px;width:14px;height:14px;border-radius:99px;background:var(--bg);border:1px solid var(--border)}
-.stub-tear::before{top:-8px;clip-path:inset(50% 0 0 0)}
-.stub-tear::after{bottom:-8px;clip-path:inset(0 0 50% 0)}
+.stub-tear::before,.stub-tear::after{content:"";position:absolute;left:-7.25px;box-sizing:border-box;width:16px;height:16px;border-radius:99px;background:var(--bg);border:1px solid var(--border)}
+.stub-tear::before{top:-9px;clip-path:inset(50% 0 0 0)}
+.stub-tear::after{bottom:-9px;clip-path:inset(0 0 50% 0)}
 .stub-tear .amt{font-size:15px;white-space:nowrap}
 .stub-state{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg)}
 .stub.late{border-color:color-mix(in oklch,var(--warn) 40%,var(--border))}

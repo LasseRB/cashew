@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, shallowRef } from 'vue'
 import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
 import { accountLabels, localToday } from '../lib/format.js'
@@ -12,16 +12,18 @@ const { UNSORTED, TRANSFERS } = finance
 
 // All app state for one set of data (see README for its shape). Call once in
 // LedgerApp.vue and pass what each component needs.
-export function useLedger(data, storageKey) {
+export function useLedger(first, storageKey) {
   const choices = useStoredChoices(storageKey)
+  // The bank's data. Replaced in place (replaceData) when newer data comes in the
+  // background, so what you are looking at stays where it is.
+  const source = shallowRef(first)
   // Planned payments (dated after today) are shown but not counted: see finance.isPlanned.
   const today = localToday()
-  const transactions = ref(
-    data.transactions.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category, planned: finance.isPlanned(t, today) })),
-  )
+  const withChoices = (list) => list.map((t) => ({ ...t, category: choices.edits[t.id] ?? t.category, planned: finance.isPlanned(t, today) }))
+  const transactions = ref(withChoices(first.transactions))
   // After choices came in from another device (useChoicesSync.js): sort the payments
   // the way they say, and back to the bank's category where they say nothing.
-  const fromBank = new Map(data.transactions.map((t) => [t.id, t.category]))
+  let fromBank = new Map(first.transactions.map((t) => [t.id, t.category]))
   function refreshCategories() {
     for (const t of transactions.value) {
       const category = choices.edits[t.id] ?? fromBank.get(t.id)
@@ -31,9 +33,16 @@ export function useLedger(data, storageKey) {
 
   // The months you can pick: from the first one with payments up to this month (earlier
   // ones would be empty, as the bank gave nothing that far back). dataMonths have payments.
-  const thisMonth = data.asOf.slice(0, 7)
-  const dataMonths = [...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort()
-  const months = finance.monthsBetween(dataMonths[0] ?? thisMonth, thisMonth)
+  // Kept as the same arrays when new data comes, so components showing them update.
+  const asOf = computed(() => source.value.asOf)
+  const dataMonths = reactive([])
+  const months = reactive([])
+  function setMonths(data) {
+    const thisMonth = source.value.asOf.slice(0, 7)
+    dataMonths.splice(0, Infinity, ...[...new Set(data.transactions.map(finance.monthOf))].filter((m) => m <= thisMonth).sort())
+    months.splice(0, Infinity, ...finance.monthsBetween(dataMonths[0] ?? thisMonth, thisMonth))
+  }
+  setMonths(first)
   const view = reactive({
     mode: 'latest', // the front page; or 'payments', 'stats', 'bills' or 'saved'
     account: 'all',
@@ -48,12 +57,12 @@ export function useLedger(data, storageKey) {
   })
 
   // The cards and wallets each account pays for, read from its payments (src/lib/cards.js).
-  const bankCards = cardsByAccount(data.transactions)
-  const cards = computed(() => withTypedDigits(bankCards, choices.cardDigits))
+  const bankCards = computed(() => cardsByAccount(source.value.transactions))
+  const cards = computed(() => withTypedDigits(bankCards.value, choices.cardDigits))
   // Accounts with your own names where you gave one (bankName keeps the bank's).
   const accounts = computed(() => [
-    { id: 'all', name: 'All accounts', balance: data.accounts.reduce((s, a) => s + a.balance, 0) },
-    ...data.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name, cards: cards.value[a.id] ?? [] })),
+    { id: 'all', name: 'All accounts', balance: source.value.accounts.reduce((s, a) => s + a.balance, 0) },
+    ...source.value.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name, cards: cards.value[a.id] ?? [] })),
   ])
   const account = computed(() => accounts.value.find((a) => a.id === view.account))
   // Short label for tight places; the full name and number are on the account itself.
@@ -96,7 +105,7 @@ export function useLedger(data, storageKey) {
 
   // An empty name, or the bank's own, goes back to the bank's name.
   function setAccountName(id, name) {
-    const original = data.accounts.find((a) => a.id === id)?.name
+    const original = source.value.accounts.find((a) => a.id === id)?.name
     if (original === undefined) return
     const clean = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
     if (!clean || clean === original) delete choices.names[id]
@@ -125,7 +134,7 @@ export function useLedger(data, storageKey) {
   // Comparisons with the month before are for a single month only.
   const previousMonth = computed(() => (isRange.value ? undefined : months[months.indexOf(view.month) - 1]))
   // While a month is still going, compare it with the same days of the month before.
-  const soFar = computed(() => finance.daysSoFar(view.month, data.asOf))
+  const soFar = computed(() => finance.daysSoFar(view.month, source.value.asOf))
   const previousSummary = computed(() => {
     if (!previousMonth.value) return null
     const list = finance.select(transactions.value, previousMonth.value, view.account)
@@ -201,9 +210,9 @@ export function useLedger(data, storageKey) {
   const comingUp = computed(() =>
     // The bank's planned payments are what it has scheduled; our estimate fills in the rest.
     finance.upcoming({
-      ...data,
+      ...source.value,
       transactions: finance.counted(transactions.value),
-      scheduled: [...(data.scheduled ?? []), ...transactions.value.filter((t) => t.planned)],
+      scheduled: [...(source.value.scheduled ?? []), ...transactions.value.filter((t) => t.planned)],
     }, view.account),
   )
   const outlook = computed(() => finance.forecast(account.value.balance, comingUp.value))
@@ -382,7 +391,7 @@ export function useLedger(data, storageKey) {
   const goalFor = (id) => choices.goals[id] ?? null
   function setGoal(id, { name, target }) {
     const amount = Math.round(Number(target))
-    if (!data.accounts.some((a) => a.id === id) || !(amount > 0)) return
+    if (!source.value.accounts.some((a) => a.id === id) || !(amount > 0)) return
     choices.goals[id] = { name: String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), target: amount }
   }
   const removeGoal = (id) => delete choices.goals[id]
@@ -392,8 +401,8 @@ export function useLedger(data, storageKey) {
   const billsFor = (account) =>
     billsOverview({
       transactions: transactions.value,
-      scheduled: data.scheduled ?? [],
-      asOf: data.asOf,
+      scheduled: source.value.scheduled ?? [],
+      asOf: source.value.asOf,
       today,
       added: Object.entries(choices.bills).map(([id, b]) => ({ ...b, id })),
       handled: choices.billsHandled,
@@ -405,7 +414,7 @@ export function useLedger(data, storageKey) {
   const bills = computed(() => billsFor(view.account))
   // Late bills on any account, for the Bills tab.
   const billsLate = computed(() => (view.account === 'all' ? bills.value : billsFor('all')).attention.length)
-  const billAccounts = () => data.accounts.map((a) => a.id)
+  const billAccounts = () => source.value.accounts.map((a) => a.id)
   // Adds a bill, or changes one (with `id`). Returns { error } when it can't be used.
   function saveBill(input, id = null) {
     const old = id ? choices.bills[id] : null
@@ -446,7 +455,7 @@ export function useLedger(data, storageKey) {
   // Stopped (cancelled, ended): gone until you pay it regularly again (see regularBills).
   function stopBill(key) {
     const before = choices.billsStopped[key]
-    choices.billsStopped[key] = data.asOf
+    choices.billsStopped[key] = source.value.asOf
     return () => (before ? (choices.billsStopped[key] = before) : delete choices.billsStopped[key])
   }
   // Bills you hid (Not a bill or Stopped) on the account shown, to bring back.
@@ -483,9 +492,24 @@ export function useLedger(data, storageKey) {
     return { undo: () => (before ? (choices.billFixes[mark] = before) : delete choices.billFixes[mark]) }
   }
 
+  // Newer data from the bank. Your choices are applied again; a new month (the data now
+  // reaching into it) moves the view along if you were on the newest month.
+  function replaceData(next) {
+    const wasLatest = view.month === months.at(-1)
+    fromBank = new Map(next.transactions.map((t) => [t.id, t.category]))
+    source.value = next
+    transactions.value = withChoices(next.transactions)
+    setMonths(next)
+    if (wasLatest && view.month !== months.at(-1)) {
+      const single = view.from === view.month
+      view.month = months.at(-1)
+      if (single) view.from = view.month
+    }
+  }
+
   return {
-    choices, refreshCategories,
-    asOf: data.asOf, view, months, dataMonths, accounts, account, accountName,
+    choices, refreshCategories, replaceData,
+    asOf, view, months, dataMonths, accounts, account, accountName,
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
     comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,
     pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, setCategoryFilter, filterType,

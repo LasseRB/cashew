@@ -239,8 +239,11 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       const session = await currentSession(user)
       if (!session || session.expired) throw fail(409, 'Not connected to a bank.')
       const cache = await store.get(keyFor(user, 'cache'))
-      const fresh = cache?.version === CACHE_VERSION && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
-      if (fresh && req.query.get('refresh') !== '1') return cache
+      const usable = cache?.version === CACHE_VERSION
+      const fresh = usable && Date.now() - new Date(cache.fetchedAt) < CACHE_HOURS * 3600_000
+      // The saved copy comes back at once, even when old (`stale`), so the app opens
+      // fast; the app then asks again with refresh=1 to get new payments behind it.
+      if (usable && req.query.get('refresh') !== '1') return { ...cache, stale: !fresh }
       const data = await fetchData(user, session, { ip: req.ip, userAgent: req.headers['user-agent'] })
       const result = {
         data,

@@ -38,13 +38,12 @@ const visitDay = props.visits?.previous ? localToday(new Date(props.visits.previ
 const past = computed(() => props.transactions.filter((t) => t.date <= today))
 // Since your last login: the payments that are new to you, and those kept from earlier
 // logins that still need a category, less the ones you marked as seen.
-const isNew = props.isNew
 const onVisit = computed(() =>
-  isNew || props.keptIds.size
-    ? (t) => (isNew?.(t) || props.keptIds.has(t.id)) && !props.seenIds.has(t.id) && !props.savedIds.has(t.id)
+  props.isNew || props.keptIds.size
+    ? (t) => (props.isNew?.(t) || props.keptIds.has(t.id)) && !props.seenIds.has(t.id) && !props.savedIds.has(t.id)
     : null,
 )
-const keptShown = computed(() => past.value.filter((t) => props.keptIds.has(t.id) && !props.seenIds.has(t.id) && !props.savedIds.has(t.id) && (props.account.id === 'all' || t.account === props.account.id) && !isNew?.(t)).length)
+const keptShown = computed(() => past.value.filter((t) => props.keptIds.has(t.id) && !props.seenIds.has(t.id) && !props.savedIds.has(t.id) && (props.account.id === 'all' || t.account === props.account.id) && !props.isNew?.(t)).length)
 
 // Since your last login: the payments that are new to you, whatever day the bank gave
 // them (banks often book a payment days later). On your first login there is nothing to
@@ -78,7 +77,7 @@ const sinceText = computed(() => {
   if (period.value === 'visit') {
     const kept = keptShown.value
     const earlier = plural(kept, 'earlier payment that still needs', 'earlier payments that still need')
-    if (!isNew) return `Payments that are new to you since your last login show here. Also here: ${earlier} a category.`
+    if (!props.isNew) return `Payments that are new to you since your last login show here. Also here: ${earlier} a category.`
     const when = visitDay === today ? 'earlier today' : `on ${long(visitDay)}`
     if (!kept) return `You last logged in ${when}. These are the payments your bank has booked since.`
     if (latest.value.count === kept) return `You last logged in ${when}. Nothing new since, but ${plural(kept, 'earlier payment still needs', 'earlier payments still need')} a category.`
@@ -142,7 +141,7 @@ const partText = (line, part) =>
     </div>
 
     <ol v-else class="timeline">
-      <li v-for="day in latest.days" :key="day.date" class="tl-day">
+      <li v-for="day in latest.days" :key="day.date" class="tl-day" :data-glide="`day-${day.date}`">
         <span class="tl-dot" :class="{ in: day.moneyIn > 0 }" aria-hidden="true"></span>
         <h2>
           {{ dayName(day.date) }}
@@ -154,7 +153,7 @@ const partText = (line, part) =>
         </h2>
         <div class="panel tl-items">
           <template v-for="item in day.items" :key="item.kind === 'payment' ? item.payment.id : `${item.side}-${item.account}`">
-            <div v-if="item.kind === 'payment'" class="lpay" :class="{ seeable: period === 'visit' }">
+            <div v-if="item.kind === 'payment'" class="lpay" :class="{ seeable: period === 'visit' }" :data-glide="item.payment.id">
             <button
               type="button" class="lrow" :class="{ selected: openId === item.payment.id }"
               :data-payment="item.payment.id" v-bind="calcPayment(item.payment.id)" :aria-label="`Details for ${item.payment.name}`" @click="emit('open', item.payment.id)" @contextmenu="menu.open($event, item.payment.id)"
@@ -175,7 +174,7 @@ const partText = (line, part) =>
               :aria-label="`Mark ${item.payment.name} as seen`" @click="emit('mark-seen', item.payment.id)"
             ><AppIcon name="check" /></button>
             </div>
-            <div v-else class="lrow moved" :title="TRANSFERS" v-bind="calcValue(`${movedText(item)}, ${dayLabel(day.date)}`, item.amount)">
+            <div v-else class="lrow moved" :title="TRANSFERS" :data-glide="`moved-${day.date}-${item.side}-${item.account}`" v-bind="calcValue(`${movedText(item)}, ${dayLabel(day.date)}`, item.amount)">
               <span class="ava moved" aria-hidden="true"><AppIcon name="moved" /></span>
               <span class="lwhat">
                 <strong>{{ movedText(item) }}</strong>

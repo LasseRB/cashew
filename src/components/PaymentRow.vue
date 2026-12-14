@@ -34,7 +34,7 @@ const drag = (event) => !props.payment.transferTo && event.dataTransfer.setData(
 </script>
 
 <template>
-  <div class="tx" :class="{ tint: categoryColor, selected, planned: payment.planned }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="menu.open($event, payment.id)" @click="open">
+  <div class="tx" :data-glide="payment.id" :class="{ tint: categoryColor, selected, planned: payment.planned }" :style="categoryColor && { '--tint': colorVar(categoryColor) }" v-bind="calcPayment(payment.id)" @dragstart="drag" @contextmenu="menu.open($event, payment.id)" @click="open">
     <button type="button" class="who" :data-payment="payment.id" :title="note || payment.name" :aria-label="`Details for ${payment.name}`" @click.stop="emit('open', payment.id)">
       <AppAvatar :name="payment.name" brand />
       <div>

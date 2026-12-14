@@ -61,11 +61,11 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
       </div>
       <div id="txs" :class="{ timeline }">
         <template v-for="group in groups" :key="group.key">
-          <div v-if="group.monthStart" class="monthmark" v-bind="calcValue(`Payments shown, ${monthLabel(group.monthStart.month)}`, group.monthStart.sum)">
+          <div v-if="group.monthStart" class="monthmark" :data-glide="`month-${group.monthStart.month}`" v-bind="calcValue(`Payments shown, ${monthLabel(group.monthStart.month)}`, group.monthStart.sum)">
             <strong>{{ monthLabel(group.monthStart.month) }}</strong>
             <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }} · <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
           </div>
-          <div v-if="timeline" class="tl-day">
+          <div v-if="timeline" class="tl-day" :data-glide="`day-${group.key}`">
             <span class="tl-dot" :class="{ in: daySums(group.items).moneyIn > 0, planned: group.key > today }" aria-hidden="true"></span>
             <h3>
               {{ dayName(group.key, today) }}
@@ -88,7 +88,7 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
             </div>
           </div>
           <template v-else>
-          <div class="group" v-bind="view.group === 'cat' ? calcValue(`${group.key}, ${period}`, group.sum) : {}"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
+          <div class="group" :data-glide="`group-${group.key}`" v-bind="view.group === 'cat' ? calcValue(`${group.key}, ${period}`, group.sum) : {}"><span><i v-if="view.group === 'cat' && categoryColor(group.key)" class="dot" :style="{ background: colorVar(categoryColor(group.key)) }"></i>{{ heading(group.key) }}</span><span>{{ view.group === 'cat' ? signed(group.sum) : '' }}</span></div>
           <PaymentRow
             v-for="t in group.items" :key="t.id" :payment="t"
             :options="t.transferTo ? [] : optionsFor(t)" :account-name="accountName(t.account)" :show-date="showDate"

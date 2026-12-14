@@ -106,6 +106,26 @@ test('payments the bank no longer gives stay, newer ones come from the bank', as
   assert.deepEqual(names, ['KK.MITPAS.DK', 'Shop renamed'])
 })
 
+test('an old saved copy comes back at once, marked stale; refresh fetches the bank', async () => {
+  const { client, call, store } = setup()
+  await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [{ uid: 'u1', id: 'DK1', name: 'Konto' }] })
+  let fetched = 0
+  const balances = client.balances
+  client.balances = async (...args) => (fetched++, balances(...args))
+  const first = body(await call('GET', '/api/data'))
+  assert.ok(!first.stale)
+  assert.equal(fetched, 1)
+  // Make the saved copy a day old.
+  const cache = await store.get('cache')
+  await store.set('cache', { ...cache, fetchedAt: new Date(Date.now() - 24 * 3600_000).toISOString() })
+  const old = body(await call('GET', '/api/data'))
+  assert.equal(old.stale, true)
+  assert.equal(fetched, 1) // answered from the copy, no bank call
+  const fresh = body(await call('GET', '/api/data?refresh=1'))
+  assert.equal(fresh.stale, undefined)
+  assert.equal(fetched, 2)
+})
+
 test('older connections get the account details once, and keep them', async () => {
   const { client, call, store } = setup()
   await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [{ uid: 'u1', id: 'DK1', name: 'Konto' }] })

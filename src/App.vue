@@ -21,14 +21,43 @@ function openSettings(tab) {
 }
 function refresh() {
   settingsOpen.value = false
-  load({ refresh: true })
+  if (state.value.status === 'ready' && state.value.source === 'live') updateInBackground()
+  else load({ refresh: true })
+}
+
+// The app opens with the saved copy of your data, even an old one, and then asks your
+// bank for new payments behind it. They glide into place when they come (LedgerApp).
+const updating = ref(false)
+const updateProblem = ref(null)
+let loads = 0 // a newer load (signing out, another account) makes an older update stale
+async function updateInBackground() {
+  const mine = loads
+  updating.value = true
+  updateProblem.value = null
+  try {
+    const result = await source.fetchNewData()
+    if (mine !== loads || state.value.status !== 'ready') return
+    state.value = { ...state.value, ...result, stale: false }
+  } catch (error) {
+    if (mine !== loads) return
+    if (error.login) return load()
+    updateProblem.value = error.message
+  } finally {
+    if (mine === loads) updating.value = false
+  }
 }
 
 let stopWatching = null
 let watching = null
 async function load(options) {
+  const mine = ++loads
+  updating.value = false
+  updateProblem.value = null
   state.value = { status: 'loading' }
-  state.value = await source.loadData(options)
+  const result = await source.loadData(options)
+  if (mine !== loads) return
+  state.value = result
+  if (result.status === 'ready' && result.stale) updateInBackground()
   // Signing out in another tab (or the session ending) brings this one back to sign-in.
   if (watching !== auth()) {
     stopWatching?.()
@@ -100,10 +129,10 @@ onUnmounted(() => stopWatching?.())
   />
   <LedgerApp
     v-else ref="ledgerApp"
-    :key="`${state.source}-${state.user}-${state.fetchedAt}`"
+    :key="`${state.source}-${state.user}`"
     :data="state.data" :source="state.source" :bank="state.bank"
-    :fetched-at="state.fetchedAt" :currencies="state.currencies" :auth="state.auth" :user="state.user" :profile="state.profile"
-    @connect="showBank" @sign-out="signOut" @settings="openSettings"
+    :fetched-at="state.fetchedAt" :updating="updating" :update-problem="updateProblem" :currencies="state.currencies" :auth="state.auth" :user="state.user" :profile="state.profile"
+    @connect="showBank" @sign-out="signOut" @settings="openSettings" @retry-update="updateInBackground"
   />
   <SettingsSheet
     :open="settingsOpen && state.status === 'ready' && state.source !== 'demo'" :tab="settingsTab" :account="state.auth === 'ok'"

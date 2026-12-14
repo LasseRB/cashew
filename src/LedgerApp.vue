@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
@@ -24,6 +24,7 @@ import { provideColorMenu } from './composables/useColorMenu.js'
 import { providePaymentMenu } from './composables/usePaymentMenu.js'
 import { useChoicesSync } from './composables/useChoicesSync.js'
 import { useLedger } from './composables/useLedger.js'
+import { glide } from './lib/glide.js'
 import { useToast } from './composables/useToast.js'
 import { UNSORTED } from './lib/finance.js'
 import { createRefs } from './lib/calculator.js'
@@ -38,12 +39,14 @@ const props = defineProps({
   source: { type: String, required: true }, // 'demo' or 'live'
   bank: { type: Object, default: null },
   fetchedAt: { type: String, default: null },
+  updating: { type: Boolean, default: false }, // asking the bank for new payments, behind what you see
+  updateProblem: { type: String, default: null }, // why that didn't work
   currencies: { type: Array, default: () => [] },
   auth: { type: String, default: null }, // 'ok' when signed in to the deployed app
   user: { type: String, default: '1' }, // who is signed in; each has their own choices
   profile: { type: Object, default: null }, // { email, name, pictureUrl } from the sign-in service
 })
-defineEmits(['connect', 'sign-out', 'settings'])
+defineEmits(['connect', 'sign-out', 'settings', 'retry-update'])
 
 const updated = computed(() =>
   props.fetchedAt
@@ -79,24 +82,25 @@ const page = {
 }
 
 // Your visits, for "What's happened since your last visit" (kept in this browser).
-function recordVisit() {
+function recordVisit(transactions) {
   const key = `${storageKey}-visits`
   let saved = null
   try { saved = JSON.parse(localStorage.getItem(key)) } catch { /* blocked or damaged: start fresh */ }
   // Only payments up to today: the bank also lists ones planned for later.
   const today = localToday()
-  const visits = nextVisits(saved, new Date(), props.data.transactions.filter((t) => t.date <= today))
+  const visits = nextVisits(saved, new Date(), transactions.filter((t) => t.date <= today))
   try { localStorage.setItem(key, JSON.stringify(visits)) } catch { /* works, just won't remember */ }
   return visits
 }
-const visits = recordVisit()
+const visits = recordVisit(props.data.transactions)
 const latestIds = ref([]) // the payments on the front page, in order, for J and K
 
 // The payments you hadn't seen at your last login (null on your first). Days in your own
 // time zone (a visit late in the evening is that day, not the next).
 const today = localToday()
 const visitDay = visits.previous ? localToday(new Date(visits.previous)) : null
-const isNew = newSince(visits, props.data.transactions, visitDay, today)
+// A ref, as newer data from the bank (in the background) can bring more new payments.
+const isNew = shallowRef(newSince(visits, props.data.transactions, visitDay, today))
 
 // Payments Latest keeps for review, and the ones you marked as seen (see reviewAtLogin).
 const appSettings = useAppSettings()
@@ -106,7 +110,7 @@ const review = (() => {
   try { saved = JSON.parse(localStorage.getItem(reviewKey)) } catch { /* blocked or damaged: start fresh */ }
   const past = props.data.transactions.filter((t) => t.date <= today)
   const unsortedNow = (t) => !t.transferTo && ledger.paymentById(t.id)?.category === UNSORTED
-  return reviewAtLogin(saved, { visit: visits.started, transactions: past, isNew, unsorted: unsortedNow, keep: appSettings.keepUnsorted })
+  return reviewAtLogin(saved, { visit: visits.started, transactions: past, isNew: isNew.value, unsorted: unsortedNow, keep: appSettings.keepUnsorted })
 })()
 const reviewed = ref(review.stored)
 const keptIds = review.keptIds
@@ -116,14 +120,26 @@ watch(reviewed, (value) => {
 }, { immediate: true, deep: true })
 // Switching the setting on keeps this visit's new payments that need a category too.
 // Switching it off forgets them at your next login (reviewAtLogin), like everything else.
-watch(() => appSettings.keepUnsorted, (keep) => {
-  if (!keep) return
+watch(() => appSettings.keepUnsorted, (keep) => keep && keepNewUnsorted())
+function keepNewUnsorted() {
   const past = ledger.allPayments.value.filter((t) => t.date <= today)
   const already = matchMarks(reviewed.value.kept, past)
   const seen = seenIds.value
-  const add = past.filter((t) => !t.transferTo && t.category === UNSORTED && isNew?.(t) && !seen.has(t.id) && !already.has(t.id))
-  reviewed.value = { ...reviewed.value, kept: [...reviewed.value.kept, ...add.map(markFor)] }
+  const add = past.filter((t) => !t.transferTo && t.category === UNSORTED && isNew.value?.(t) && !seen.has(t.id) && !already.has(t.id))
+  if (add.length) reviewed.value = { ...reviewed.value, kept: [...reviewed.value.kept, ...add.map(markFor)] }
+}
+// Newer data from the bank (fetched in the background, see App.vue): taken in place, so
+// the page stays as it is and the rows already shown glide to make room for new ones.
+// It counts as this visit, so the new payments are "since your last login" too.
+watch(() => props.data, (next) => {
+  const visits = recordVisit(next.transactions)
+  glide(() => {
+    ledger.replaceData(next)
+    isNew.value = newSince(visits, next.transactions, visitDay, today)
+    if (appSettings.keepUnsorted) keepNewUnsorted()
+  })
 })
+
 // Marking a payment as seen takes it off "Since last login" (and out of the kept ones).
 // Returns how it was, for Undo.
 function dismissFromLatest(t) {
@@ -254,14 +270,14 @@ function showStoryMonths(from, month) {
 const goal = computed(() => (account.value.id === 'all' ? null : ledger.goalFor(account.value.id)))
 const goalState = computed(() => {
   if (!goal.value) return null
-  const pace = savingPace(ledger.allPayments.value, account.value.id, asOf)
-  return { pace, ...goalOutlook({ balance: account.value.balance, target: goal.value.target, pace, asOf }) }
+  const pace = savingPace(ledger.allPayments.value, account.value.id, asOf.value)
+  return { pace, ...goalOutlook({ balance: account.value.balance, target: goal.value.target, pace, asOf: asOf.value }) }
 })
 
 // The calculator drawer: every account and payment (all months) can go in a sum.
 const calcOpen = ref(false)
 const calcRefs = computed(() =>
-  createRefs({ accounts: accounts.value, transactions: ledger.allPayments.value, asOf, accountName }),
+  createRefs({ accounts: accounts.value, transactions: ledger.allPayments.value, asOf: asOf.value, accountName }),
 )
 const colorMenu = provideColorMenu()
 providePaymentMenu({ open: (event, id) => openPaymentMenu(event, id), isSaved: (id) => ledger.isSaved(id) })
@@ -493,4 +509,11 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
   <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyRange = null" @show-months="showStoryMonths" @sort="sortStoryMonths" />
   <AppToast :toast="toast" @dismiss="dismiss" />
+  <div class="syncnote" role="status" aria-live="polite">
+    <span v-if="updating" class="syncpill"><span class="syncspin" aria-hidden="true"></span>Checking your bank for new payments…</span>
+    <span v-else-if="updateProblem" class="syncpill problem">
+      Couldn't get new payments ({{ updateProblem.replace(/\.$/, '') }}). You're seeing them as of {{ updated }}.
+      <button type="button" class="link" @click="$emit('retry-update')">Try again</button>
+    </span>
+  </div>
 </template>

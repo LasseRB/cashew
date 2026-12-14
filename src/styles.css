@@ -1068,3 +1068,13 @@ html{touch-action:manipulation}
 .acards-digits input{width:5.2em;height:26px;padding:0 6px;font-family:var(--mono);font-size:12.5px;letter-spacing:.04em}
 .acards-digits.bad input{border-color:var(--warn)}
 .acards-problem{flex-basis:100%;margin:0;color:var(--warn-fg);font-size:13px}
+
+/* "Checking your bank for new payments…": the app shows its saved copy meanwhile (App.vue). */
+.syncnote{position:fixed;left:16px;bottom:calc(var(--calc-space,0px) + 16px);z-index:8;max-width:calc(100% - 32px);pointer-events:none}
+.syncpill{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--pop);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted-fg);box-shadow:var(--xs);animation:syncin .25s ease-out}
+.syncpill.problem{border-radius:8px;color:var(--fg)}
+.syncspin{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--border);border-top-color:var(--fg);animation:syncspin .8s linear infinite}
+@keyframes syncspin{to{transform:rotate(360deg)}}
+@keyframes syncin{from{opacity:0;transform:translateY(4px)}}
+@media(max-width:860px){.syncnote{left:50%;transform:translateX(-50%);bottom:calc(var(--calc-space,0px) + 88px);width:max-content}}
+@media(prefers-reduced-motion:reduce){.syncspin{animation-duration:2.4s}.syncpill{animation:none}}

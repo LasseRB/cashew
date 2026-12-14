@@ -126,4 +126,8 @@ export async function connectBank(bank) {
   location.assign(url)
 }
 
+// New payments from the bank, asked for after the app opened with an older saved copy
+// (`stale` from loadData). Takes a little while; the app stays usable meanwhile.
+export const fetchNewData = () => api('/data?refresh=1')
+
 export const disconnect = () => api('/disconnect', { method: 'POST', body: '{}' })

@@ -934,3 +934,21 @@ html{touch-action:manipulation}
 }
 /* Dropdown lists scroll with a finger. */
 .csel-list{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+
+/* An account's details and the cards that pay from it (AccountCards.vue) */
+.acards{margin-top:16px;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--xs)}
+.acards h2{font-size:16px;letter-spacing:-.01em;margin:0 0 10px}
+.acards h3{font-size:14px;margin:16px 0 0}
+.acards-facts{max-width:560px}
+.acards-help{margin:4px 0 10px;color:var(--muted-fg);font-size:13px}
+.acards-list{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:8px}
+.acards-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-top:1px solid var(--border)}
+.acards-list li:first-child{border-top:0}
+.acards-use{color:var(--muted-fg);font-size:13px}
+.acards-from{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-left:auto}
+.acards-arrow{color:var(--muted-fg)}
+.acards-acct{display:inline-flex;align-items:center;gap:6px}
+.acards-acct .amark{border-radius:4px}
+.acct-cards{margin-top:3px}
+.acct-cards.paylogos img{height:11px;max-width:30px}
+@media(max-width:560px){.acards-from{margin-left:0;flex-basis:100%}}

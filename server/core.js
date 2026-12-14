@@ -4,10 +4,10 @@
 import { randomBytes } from 'node:crypto'
 import { checkChanges, entryKey } from '../src/lib/choiceEntries.js'
 import { storeChoices } from './choices.js'
-import { accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
+import { accountInfo, accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
-const CACHE_VERSION = 6 // raise when the shape of the data changes, so old copies are fetched again
+const CACHE_VERSION = 7 // raise when the shape of the data changes, so old copies are fetched again
 const CONSENT_DAYS = 90
 // Months of history to fetch before the current one, longest first. Some banks give
 // less (often only the last 90 days); then the app asks again for the next span.
@@ -90,9 +90,29 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
     }
   }
 
+  // Connections made before account details were kept: ask the bank once per account and
+  // save the answer with the connection. A refusal leaves the account without details.
+  async function addAccountInfo(user, session, psu) {
+    const missing = session.accounts.filter((a) => !a.info)
+    if (!missing.length) return
+    await Promise.all(
+      missing.map(async (a) => {
+        try {
+          a.info = accountInfo(await client.details(a.uid, psu))
+        } catch (error) {
+          console.warn(`Account details refused (${error.message}).`)
+          a.info = {}
+        }
+      }),
+    )
+    const { expired, ...saved } = session
+    await store.set(keyFor(user, 'session'), saved)
+  }
+
   // Fetches from the bank and adds older payments saved from earlier downloads
   // (the 'history' store key), then saves the new history.
   async function fetchData(user, session, psu) {
+    await addAccountInfo(user, session, psu)
     const since = {}
     const accounts = await Promise.all(
       session.accounts.map(async (a) => {
@@ -193,7 +213,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
           sessionId: s.session_id,
           bank: attempt.bank,
           validUntil: s.access?.valid_until,
-          accounts: (s.accounts ?? []).map((a) => ({ uid: a.uid, id: accountKey(a), name: accountName(a), iban: a.account_id?.iban, currency: a.currency })),
+          accounts: (s.accounts ?? []).map((a) => ({ uid: a.uid, id: accountKey(a), name: accountName(a), iban: a.account_id?.iban, currency: a.currency, info: accountInfo(a) })),
         })
         await store.del(keyFor(user, 'cache'))
         return redirect(backToApp({ connected: '1' }))

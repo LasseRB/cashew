@@ -106,6 +106,18 @@ test('payments the bank no longer gives stay, newer ones come from the bank', as
   assert.deepEqual(names, ['KK.MITPAS.DK', 'Shop renamed'])
 })
 
+test('older connections get the account details once, and keep them', async () => {
+  const { client, call, store } = setup()
+  await store.set('session', { sessionId: 's1', validUntil: '2099-01-01T00:00:00Z', accounts: [{ uid: 'u1', id: 'DK1', name: 'Konto' }] })
+  let asked = 0
+  client.details = async () => (asked++, { cash_account_type: 'CACC', product: 'Lønkonto', currency: 'DKK' })
+  const data = body(await call('GET', '/api/data')).data
+  assert.deepEqual(data.accounts[0].info, { type: 'Current account', product: 'Lønkonto', currency: 'DKK' })
+  await call('GET', '/api/data?refresh=1')
+  assert.equal(asked, 1)
+  assert.equal((await store.get('session')).accounts[0].info.type, 'Current account')
+})
+
 test('an unknown or reused callback is refused', async () => {
   const { call } = setup()
   const res = await call('GET', '/api/callback?state=0123456789abcdef0123456789abcdef&code=x')

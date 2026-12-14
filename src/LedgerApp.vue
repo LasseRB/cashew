@@ -10,6 +10,7 @@ import ColorMenu from './components/ColorMenu.vue'
 import ComingUp from './components/ComingUp.vue'
 import LatestMovements from './components/LatestMovements.vue'
 import MonthOverview from './components/MonthOverview.vue'
+import AccountCards from './components/AccountCards.vue'
 import MonthStory from './components/MonthStory.vue'
 import ReviewBanner from './components/ReviewBanner.vue'
 import SavingsGoal from './components/SavingsGoal.vue'
@@ -401,6 +402,7 @@ function dismissSuggestion(g) {
         v-if="account.id !== 'all'" :account="account" :goal="goal" :state="goalState" :color="ledger.accountColor(account.id)"
         @save="ledger.setGoal(account.id, $event)" @remove="ledger.removeGoal(account.id)"
       />
+      <AccountCards :account="account" :accounts="accounts" :as-of="asOf" :account-name="accountName" :account-color="ledger.accountColor" />
       <ComingUp v-if="showExtras" :items="comingUp" :outlook="outlook" :as-of="asOf" :account="account" :account-name="accountName" />
       <SortSuggestions
         :suggestions="ledger.suggestions.value" :category-color="ledger.categoryColor" :options-for="suggestionOptions"

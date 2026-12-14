@@ -2,6 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
 import { accountLabels, localToday } from '../lib/format.js'
+import { cardsByAccount } from '../lib/cards.js'
 import { suggestCategories } from '../lib/suggest.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
@@ -45,10 +46,12 @@ export function useLedger(data, storageKey) {
     from: months.at(-1), // the first month shown; `month` is the last (the same for one month)
   })
 
+  // The cards and wallets each account pays for, read from its payments (src/lib/cards.js).
+  const cards = cardsByAccount(data.transactions)
   // Accounts with your own names where you gave one (bankName keeps the bank's).
   const accounts = computed(() => [
     { id: 'all', name: 'All accounts', balance: data.accounts.reduce((s, a) => s + a.balance, 0) },
-    ...data.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name })),
+    ...data.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name, cards: cards[a.id] ?? [] })),
   ])
   const account = computed(() => accounts.value.find((a) => a.id === view.account))
   // Short label for tight places; the full name and number are on the account itself.

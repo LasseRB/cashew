@@ -224,6 +224,11 @@ What the mapping does (`server/map.js`):
 - How a payment was made (Dankort, Visa/Dankort, Visa, Mastercard, MobilePay, Apple Pay, …)
   is read from the bank's text into `method`, shown under the payment and in its details,
   and searchable. The code after "DK-NOTA" is that payment's own reference, not a shop id.
+- Banks don't list the cards on an account, so `src/lib/cards.js` reads them from card and
+  wallet payments: each account gets `cards` (method, last digits, how often, last used). The
+  account page shows them under "About this account" with the bank's details; "All accounts"
+  shows "Your cards", each with the account it takes money from; the switcher shows the logos.
+  Connections made before details were kept ask the bank's details endpoint once.
 - Logos come from card-logo.com (the `card-logo` MCP server in `.mcp.json`), saved as SVG:
   card and wallet logos in `src/assets/pay/`, service logos in `src/assets/brands/`
   (cut down to the symbol where the logo has one, so it fits the round picture).
@@ -347,10 +352,14 @@ routes or the screens:
 
     {
       asOf: 'YYYY-MM-DD',
-      accounts:     [{ id, name, balance }],
-      transactions: [{ id, date, account, name, amount, category, transferTo }],
+      accounts:     [{ id, name, balance, number?, info? }],
+      transactions: [{ id, date, account, name, amount, category, transferTo, method?, card? }],
       scheduled:    [{ date, account, name, amount, transferTo? }]
     }
+
+`info` is what the bank says about the account, where it says it: `{ type, product, currency,
+use, creditLimit, about }` (see `accountInfo` in `server/map.js`). `card` is a card's last four
+digits when the bank's text shows a masked card number.
 
 Amounts are in DKK; money out is negative. `category` is `'Needs sorting'` if unknown
 (`null` for transfers); `transferTo` is the other account's id for transfers only.

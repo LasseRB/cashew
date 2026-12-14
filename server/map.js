@@ -28,6 +28,41 @@ export function formatNumber(iban) {
   if (/^DK\d{16}$/.test(clean)) return `${clean.slice(4, 8)} ${clean.slice(8)}`
   return clean.replace(/(.{4})/g, '$1 ').trim()
 }
+// What the bank says about an account beyond its name: its kind (`cash_account_type`, an
+// ISO 20022 code), product, currency, private or business, credit limit and the bank's own
+// description. Only what the bank filled in is kept.
+const ACCOUNT_TYPES = {
+  CACC: 'Current account', TRAN: 'Current account', SLRY: 'Salary account', SVGS: 'Savings account',
+  LLSV: 'Savings account', ONDP: 'Savings account', MOMA: 'Savings account', CARD: 'Card account',
+  LOAN: 'Loan', MGLD: 'Loan', ODFT: 'Overdraft account', TAXE: 'Tax account', CASH: 'Cash account',
+}
+export function accountInfo(account) {
+  const limit = [].concat(account.credit_limit ?? [])[0]
+  const info = {
+    type: ACCOUNT_TYPES[account.cash_account_type],
+    product: account.product || undefined,
+    currency: account.currency || undefined,
+    use: { PRIV: 'Private', ORGA: 'Business' }[account.usage],
+    creditLimit: limit?.amount != null ? money(limit.amount) : undefined,
+    about: clean(account.details) || undefined,
+  }
+  return Object.fromEntries(Object.entries(info).filter(([, v]) => v !== undefined))
+}
+
+// The last four digits of a card, when the bank's text shows a masked card number
+// ("XXXX XXXX XXXX 1234", "****1234", "kort 1234", "card no. 1234").
+const CARD_DIGITS = [
+  /(?:[x*•]{4}[ -]?){1,3}[x*•]{0,4}[ -]?(\d{4})\b/i,
+  /\b(?:card|kort)(?:\s*(?:no|nr|number|nummer)\.?)?\s*[x*•]*(\d{4})\b(?![.,]\d)/i,
+]
+export function cardDigits(text) {
+  for (const pattern of CARD_DIGITS) {
+    const found = String(text ?? '').match(pattern)
+    if (found) return found[1]
+  }
+  return undefined
+}
+
 // A Danish IBAN ends with the account number people write in transfer texts.
 const accountNumber = (iban) => (iban?.startsWith('DK') ? iban.slice(-10) : null)
 
@@ -142,6 +177,7 @@ export function toTransactions(raw, accountId) {
         return raw && raw !== name ? raw : undefined
       })(),
       method: paymentMethod(`${party} ${text}`),
+      card: cardDigits(`${party} ${text}`),
       otherIban: (out ? t.creditor_account : t.debtor_account)?.iban,
       text: `${party} ${text}`,
     }
@@ -186,9 +222,13 @@ export function markTransfers(transactions, accounts) {
   return transactions
 }
 
-// accounts: [{ id, uid, name, iban, balances, transactions }] with raw Enable Banking data.
+// accounts: [{ id, uid, name, iban, info, balances, transactions }] with raw Enable Banking
+// data (`info` from accountInfo).
 export function toAppData(accounts, asOf) {
-  const list = accounts.map((a) => ({ id: a.id, name: a.name, balance: pickBalance(a.balances), iban: a.iban }))
+  const list = accounts.map((a) => ({
+    id: a.id, name: a.name, balance: pickBalance(a.balances), iban: a.iban,
+    ...(a.info && Object.keys(a.info).length ? { info: a.info } : {}),
+  }))
   const transactions = markTransfers(
     accounts.flatMap((a) => toTransactions(a.transactions, a.id)),
     list,

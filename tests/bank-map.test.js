@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountKey, accountName, cleanName, formatNumber, keepHistory, paymentMethod, pickBalance, statusSummary, toAppData, toTransactions } from '../server/map.js'
+import { accountInfo, accountKey, accountName, cardDigits, cleanName, formatNumber, keepHistory, paymentMethod, pickBalance, statusSummary, toAppData, toTransactions } from '../server/map.js'
 import { UNSORTED } from '../src/lib/finance.js'
 
 const tx = (over) => ({
@@ -206,4 +206,26 @@ test('status summary counts statuses without payment details', () => {
     oldestPendingDate: '2026-11-01',
     newestPendingDate: '2026-11-05',
   })
+})
+
+test('account details keep what the bank filled in, in plain words', () => {
+  assert.deepEqual(
+    accountInfo({ cash_account_type: 'SVGS', product: 'Opsparing', currency: 'DKK', usage: 'PRIV', credit_limit: { amount: '5000.00', currency: 'DKK' }, details: ' Til  ferien ' }),
+    { type: 'Savings account', product: 'Opsparing', currency: 'DKK', use: 'Private', creditLimit: 5000, about: 'Til ferien' },
+  )
+  assert.deepEqual(accountInfo({ cash_account_type: 'XXXX' }), {})
+  const data = toAppData([{ id: 'DK1', name: 'A', balances: [], transactions: [], info: { type: 'Card account' } }], '2026-11-30')
+  assert.deepEqual(data.accounts[0].info, { type: 'Card account' })
+})
+
+test('the last four card digits are read from masked card numbers only', () => {
+  assert.equal(cardDigits('Visa køb XXXX XXXX XXXX 1234 NETTO'), '1234')
+  assert.equal(cardDigits('****5678 Shop'), '5678')
+  assert.equal(cardDigits('Kort nr. 9012 Netto'), '9012')
+  assert.equal(cardDigits('CARD 3456 Amazon'), '3456')
+  assert.equal(cardDigits('Dankort-nota Netto 7488'), undefined) // a shop's number, not a card
+  assert.equal(cardDigits('Visa/Dankort 1234'), undefined)
+  assert.equal(cardDigits('kort 1234,50'), undefined) // an amount
+  const [t] = toTransactions([tx({ remittance_information: ['Visa køb ****4417 Netto'] })], 'DK1')
+  assert.equal(t.card, '4417')
 })

@@ -1,9 +1,12 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { accountLabels, balanceText } from '../lib/format.js'
+import { cardName } from '../lib/cards.js'
 import AccountLabel from './AccountLabel.vue'
 import AccountMark from './AccountMark.vue'
 import AppIcon from './AppIcon.vue'
+import { methodLogos } from '../lib/logos.js'
+import { logoUrl } from '../lib/logoUrls.js'
 import { useColorMenu } from '../composables/useColorMenu.js'
 
 const props = defineProps({
@@ -33,6 +36,10 @@ const popup = ref(null)
 const input = ref(null)
 
 const labels = computed(() => accountLabels(props.accounts))
+// Each logo once ("Visa/Dankort" and "Visa" share one): the row has room for logos only;
+// the full list is in its title.
+const logosOf = (a) => [...new Set(a.cards.flatMap((c) => methodLogos(c.method)))].map(logoUrl).filter(Boolean)
+const cardList = (a) => a.cards.map(cardName).join(', ')
 // Find by name or account number.
 const shown = computed(() =>
   props.accounts.filter((a) => `${a.name} ${a.number ?? ''}`.toLowerCase().includes(query.value.toLowerCase())),
@@ -100,7 +107,12 @@ onUnmounted(() => {
     <div id="list">
       <button v-for="(a, i) in shown" :key="a.id" class="acct" :class="{ sel: i === highlight }" @click="pick(a.id)" @contextmenu="chooseColor($event, a)">
         <AccountMark :id="a.id" :color="accountColor(a.id)" :size="28" />
-        <span class="acct-text"><span class="acct-name">{{ a.name }}</span><small v-if="a.number" class="acctno">{{ a.number }}</small></span>
+        <span class="acct-text">
+          <span class="acct-name">{{ a.name }}</span><small v-if="a.number" class="acctno">{{ a.number }}</small>
+          <span v-if="a.cards?.length" class="acct-cards paylogos" role="img" :aria-label="`Cards that pay from it: ${cardList(a)}`" :title="`Cards that pay from it: ${cardList(a)}`">
+            <img v-for="src in logosOf(a)" :key="src" :src="src" alt="" />
+          </span>
+        </span>
         <small class="acct-bal">{{ balanceText(a.balance) }}</small>
         <span class="tick"><AppIcon v-if="a.id === selected.id" name="check" /></span>
       </button>

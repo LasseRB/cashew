@@ -2,10 +2,10 @@
 import { UNSORTED } from '../lib/finance.js'
 
 const accounts = [
-  { id: 'day', name: 'Everyday', number: '1234 0001234567', balance: 8450 },
-  { id: 'bill', name: 'Bills', number: '1234 0001234575', balance: 6120 },
-  { id: 'save', name: 'Savings', number: '1234 0001234583', balance: 42300 },
-  { id: 'home', name: 'Shared home', number: '1234 0001234591', balance: 3275 },
+  { id: 'day', name: 'Everyday', number: '1234 0001234567', balance: 8450, info: { type: 'Current account', product: 'Lønkonto', currency: 'DKK', use: 'Private' } },
+  { id: 'bill', name: 'Bills', number: '1234 0001234575', balance: 6120, info: { type: 'Current account', product: 'Budgetkonto', currency: 'DKK', use: 'Private' } },
+  { id: 'save', name: 'Savings', number: '1234 0001234583', balance: 42300, info: { type: 'Savings account', product: 'Opsparingskonto', currency: 'DKK', use: 'Private' } },
+  { id: 'home', name: 'Shared home', number: '1234 0001234591', balance: 3275, info: { type: 'Current account', product: 'Fælleskonto', currency: 'DKK', use: 'Private' } },
 ]
 
 export function createDemoData() {
@@ -66,6 +66,11 @@ export function createDemoData() {
     { date: '2026-12-03', account: 'bill', name: 'Electricity', amount: -760 },
     { date: '2026-12-07', account: 'bill', name: 'Insurance', amount: -612 },
   ]
+
+  // Some banks show the card's last four digits in the text: a made-up Visa/Dankort on
+  // Everyday and a Visa on Bills.
+  const digits = { 'day|Visa/Dankort': '4417', 'bill|Visa': '9021' }
+  for (const t of transactions) if (digits[`${t.account}|${t.method}`]) t.card = digits[`${t.account}|${t.method}`]
 
   return { asOf: '2026-11-30', accounts: accounts.map((a) => ({ ...a })), transactions, scheduled }
 }

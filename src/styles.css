@@ -676,18 +676,33 @@ strong.named>svg{flex:none}
 .bill-part h2{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin:0 0 8px}
 .bill-part h2 small{font-weight:400;font-variant-numeric:tabular-nums}
 .bill-part.attention h2{color:var(--warn-fg)}
-/* Each bill is a ticket: the details, a dashed tear line with notches, and a stub with
-   the amount and where the bill stands (late, due, scheduled, paid). */
+/* Each bill is a ticket: the details and a stub with the amount and where the bill stands
+   (late, due, scheduled, paid), split by a dashed tear line with a notch at each end. The
+   notches are real holes: each half is cut by a mask at its corners on the tear line (after
+   css-tricks.com/cut-corners-using-css-mask-and-clip-path-properties), and draws its quarter of
+   the notch's outline (a 16px ring centred on that corner, clipped to the half by the mask). */
 .stubs{display:flex;flex-direction:column;gap:8px}
-.stub{display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px}
-.stub-main{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:12px 14px 10px}
-.stub-tear{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:118px;padding:10px 16px;border-left:1.5px dashed var(--input)}
-.stub-tear::before,.stub-tear::after{content:"";position:absolute;left:-7.25px;box-sizing:border-box;width:16px;height:16px;border-radius:99px;background:var(--bg);border:1px solid var(--border)}
-.stub-tear::before{top:-9px;clip-path:inset(50% 0 0 0)}
-.stub-tear::after{bottom:-9px;clip-path:inset(0 0 50% 0)}
+.stub{--notch:7px;display:flex}
+.stub-main,.stub-tear{position:relative;background:var(--card);border:1px solid var(--border)}
+.stub-main{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:12px 14px 10px;border-right:0;border-radius:8px 0 0 8px;
+  -webkit-mask:radial-gradient(circle at 100% 0,#0000 var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle at 100% 0,#0000 var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
+.stub-tear{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:118px;padding:10px 16px;border-left:1.5px dashed var(--input);border-radius:0 8px 8px 0;
+  -webkit-mask:radial-gradient(circle at 0 0,#0000 var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle at 0 0,#0000 var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
+/* The outline: a ring whose inner edge is the hole's edge, centred on the corner (the
+   border box's corner, so 1px past the padding box the offsets count from). */
+.stub-main::before,.stub-main::after,.stub-tear::before,.stub-tear::after{content:"";position:absolute;box-sizing:border-box;width:calc(2 * var(--notch) + 2px);height:calc(2 * var(--notch) + 2px);border:1px solid var(--border);border-radius:99px;pointer-events:none}
+.stub-main::before{top:calc(-1 * var(--notch) - 2px);right:calc(-1 * var(--notch) - 1px)}
+.stub-main::after{bottom:calc(-1 * var(--notch) - 2px);right:calc(-1 * var(--notch) - 1px)}
+.stub-tear::before{top:calc(-1 * var(--notch) - 2px);left:calc(-1 * var(--notch) - 2.5px)}
+.stub-tear::after{bottom:calc(-1 * var(--notch) - 2px);left:calc(-1 * var(--notch) - 2.5px)}
 .stub-tear .amt{font-size:15px;white-space:nowrap}
 .stub-state{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg)}
-.stub.late{border-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+.stub.late :is(.stub-main,.stub-tear){border-top-color:color-mix(in oklch,var(--warn) 40%,var(--border));border-bottom-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+.stub.late .stub-main{border-left-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+.stub.late .stub-tear{border-right-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+.stub.late :is(.stub-main,.stub-tear)::before,.stub.late :is(.stub-main,.stub-tear)::after{border-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
 .stub.late .stub-state{color:var(--warn-fg)}
 .stub.soon .stub-state{color:var(--fg)}
 .stub.scheduled .stub-state{color:light-dark(#1d4ed8,#93b4ff)}

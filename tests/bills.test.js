@@ -157,3 +157,14 @@ test('a bill you stopped stays away until you pay it again', () => {
   const [bill] = regularBills(again, { asOf: '2027-05-20', stopped: { 'a|Spotify': '2026-11-12' } })
   assert.equal(bill.due, '2027-06-12')
 })
+
+test('a shared bank word like "Forretning" does not make two shops the same company', () => {
+  const list = [
+    pay('2026-09-03', 'Forretning: Dropbox', -89), pay('2026-10-03', 'Forretning: Dropbox', -89), pay('2026-11-03', 'Forretning: Dropbox', -89),
+    pay('2026-12-02', 'Forretning: SP WESTWING', -649),
+  ]
+  const [bill] = regularBills(list, { asOf: '2026-12-14' })
+  assert.equal(bill.name, 'Forretning: Dropbox')
+  assert.equal(bill.lastPaid.date, '2026-11-03') // not the Westwing payment
+  assert.equal(bill.due, '2026-12-03')
+})

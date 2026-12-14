@@ -70,7 +70,8 @@ and one late by more than an interval (40 days for monthly ones) has most likely
 out. Up to two newer payments that break the pattern (a settlement, a new price) each pay one
 round and the pattern stays, so a utility's settlement for a different amount clears it. A late
 round is also paid by a payment from 15 days before its due date to a name sharing a distinctive
-word (BS HOFOR A/S and HOFOR). Water, heat, power and gas companies, and bills whose amounts moved
+word (BS HOFOR A/S and HOFOR). Bank words ("Forretning:", "Dankort-nota"), numbers and words found in
+three or more payee names don't count, so "Forretning: Dropbox" and "Forretning: SP WESTWING" stay apart. Water, heat, power and gas companies, and bills whose amounts moved
 more than 10%, show "≈" and "the next one may differ": their real amount and date are on the bill.
 "Update from the bill" takes the bill's amount and pay-by date for that round (`billFixes`,
 "account|name|round", where the round is our guessed due date); it then counts as paid by a payment

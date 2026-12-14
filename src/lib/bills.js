@@ -39,8 +39,14 @@ const isBillLike = (t) => !t.transferTo && t.amount < 0
 // Water, heating, power and gas: they bill on account and then settle up, so the next
 // amount and date often differ from the last ones.
 const UTILITY = /hofor|ørsted|orsted|norlys|andel|radius|evida|nrgi|ewii|verdo|seas|forsyning|vandværk|fjernvarme|varmeværk|energi|elselskab|naturgas|electricity|heating|water\b/i
-// Words too common to tell one company from another.
-const COMMON = new Set(['energi', 'forsyning', 'service', 'betaling', 'betalingsservice', 'danmark', 'kommune', 'dankort', 'visa', 'mobilepay', 'nota', 'card'])
+// Words too common to tell one company from another: the bank's own words in front of a
+// name ("Forretning: Dropbox", "Dankort-nota …") and general ones. Words found in three or
+// more different payee names count as common too (see regularBills).
+const COMMON = new Set([
+  'forretning', 'kortkøb', 'købt', 'nota', 'dankort', 'visa', 'mastercard', 'mobilepay', 'card', 'betaling', 'betalingsservice',
+  'overførsel', 'indbetaling', 'udbetaling', 'aftale', 'abonnement', 'online', 'shop', 'store', 'butik',
+  'energi', 'forsyning', 'service', 'danmark', 'denmark', 'kommune', 'holding',
+])
 
 // Bills you pay regularly: the same name from the same account, once every 1, 3, 6 or 12
 // months, on about the same day (within 5 days) and for about the same amount (the biggest
@@ -66,6 +72,10 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
   const done = new Set(handled)
   const groups = new Map()
   const pool = transactions.filter((t) => isBillLike(t) && !t.planned && t.date <= asOf)
+  // Words in three or more different payee names say nothing about which company it is.
+  const names = new Map()
+  for (const name of new Set(pool.map((t) => t.name))) for (const w of new Set(words4(name))) names.set(w, (names.get(w) ?? 0) + 1)
+  const common = new Set([...names].filter(([, n]) => n >= 3).map(([w]) => w))
   for (const t of pool) {
     if (SPENDING.has(t.category)) continue
     const key = billKey(t)
@@ -98,7 +108,7 @@ export function regularBills(transactions, { asOf, scheduled = [], handled = [],
       // Paid under another name, or for the amount on the real bill.
       const fix = fixes[`${key}|${round}`]
       const elsewhere = pool.find((t) => !used.has(t.id) && t.date >= addDays(fix?.due && fix.due < round ? fix.due : round, -15) &&
-        ((fix && Math.abs(-t.amount - fix.amount) <= 1) || sharesName(last.name, t)))
+        ((fix && Math.abs(-t.amount - fix.amount) <= 1) || sharesName(last.name, t, common)))
       if (!elsewhere) break
       used.add(elsewhere.id)
       last = elsewhere
@@ -145,13 +155,14 @@ function pattern(list) {
   return null
 }
 
-const distinct = (name) => (String(name).toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []).filter((w) => !COMMON.has(w))
+const words4 = (text) => String(text).toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []
+const distinct = (text, common) => words4(text).filter((w) => !COMMON.has(w) && !common.has(w) && !/^\d+$/.test(w))
 // Whether a payment is to the same company under another name: it shares a word of four
-// letters or more that isn't a common one.
-function sharesName(name, t) {
+// letters or more that isn't a common one (nor a number).
+function sharesName(name, t, common = new Set()) {
   if (t.name === name) return false
-  const theirs = new Set(distinct(`${t.name} ${t.bankText ?? ''}`))
-  return distinct(name).some((w) => theirs.has(w))
+  const theirs = new Set(distinct(`${t.name} ${t.bankText ?? ''}`, common))
+  return distinct(name, common).some((w) => theirs.has(w))
 }
 
 // How often the latest payments came, in months, or null when they don't follow a pattern.

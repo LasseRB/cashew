@@ -11,6 +11,7 @@ const choices = () => ({
   showFor: { Groceries: 'out', Fun: 'both' },
   edits: { p1: 'Fun' },
   names: {},
+  cardDigits: { 'a1|Dankort': '4417' },
   notes: { p2: 'Birthday gift for "Mum"' },
   colors: { accounts: { a1: 'blue' }, categories: { Fun: 'pink' }, custom: ['#112233'] },
   dismissed: ['Netto→Fun'],

@@ -41,6 +41,9 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     edits: { ...saved.edits },
     // Your own names for accounts, by account id. The bank's name is used otherwise.
     names: { ...saved.names },
+    // Last four digits you typed for a card the bank shows no number for, by
+    // "account|method" (see cardKey in src/lib/cards.js).
+    cardDigits: { ...saved.cardDigits },
     // Your notes on payments, by payment id.
     notes: { ...saved.notes },
     // Colour names chosen for accounts (by id) and categories (by name).

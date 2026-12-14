@@ -17,6 +17,9 @@ function fold(cards, from, to) {
   cards.splice(cards.indexOf(from), 1)
 }
 
+// Wallets pay with a card inside them, so they have no card number of their own.
+export const WALLETS = ['Apple Pay', 'Google Pay', 'MobilePay']
+
 const isCard = (t) => t.amount < 0 && !t.transferTo && CARD_METHODS.includes(t.method)
 
 // { [accountId]: [{ method, card, count, last }] }; `card` is the last four digits or null.
@@ -42,12 +45,34 @@ export function cardsByAccount(transactions) {
       if (same) fold(cards, c, same)
     }
     // A payment without digits belongs to the one numbered card it fits on the account.
-    // With two that fit, it is left on its own rather than guessed.
+    // With two that fit, it is left on its own rather than guessed. With none numbered,
+    // "Dankort" and "Visa" join the account's one Visa/Dankort.
     for (const bare of cards.filter((c) => !c.card)) {
       const numbered = cards.filter((c) => c.card && fits(bare.method, c.method))
+      const other = cards.filter((c) => c !== bare && c.method !== bare.method && fits(bare.method, c.method))
       if (numbered.length === 1) fold(cards, bare, numbered[0])
+      else if (!numbered.length && other.length === 1) fold(cards, bare, other[0])
     }
     out[account] = cards.sort((a, b) => b.last.localeCompare(a.last) || b.count - a.count)
+  }
+  return out
+}
+
+// Where the digits you type for a card are kept: by account and kind of card.
+export const cardKey = (account, method) => `${account}|${method}`
+
+// Adds the digits you typed to cards the bank shows no number for. `typed` is
+// { [cardKey]: '1234' }. Cards you can type digits for get `key`; typed digits get `typed`.
+// A Visa/Dankort also finds digits typed while it showed as "Dankort" or "Visa".
+export function withTypedDigits(byAccount, typed) {
+  const out = {}
+  for (const [account, cards] of Object.entries(byAccount)) {
+    out[account] = cards.map((c) => {
+      if (c.card || WALLETS.includes(c.method)) return c
+      const methods = c.method === 'Visa/Dankort' ? ['Visa/Dankort', 'Dankort', 'Visa'] : [c.method]
+      const digits = methods.map((m) => typed[cardKey(account, m)]).find(Boolean)
+      return { ...c, key: cardKey(account, c.method), card: digits ?? null, typed: Boolean(digits) }
+    })
   }
   return out
 }
@@ -58,18 +83,21 @@ export function usedLabel(iso, asOf, { dayLabel, monthLabel }) {
   return iso.slice(0, 4) === asOf.slice(0, 4) ? dayLabel(iso) : monthLabel(iso)
 }
 
-// Every card once, with the accounts it has paid from, newest use first.
-// `accounts` are [{ id, cards }] as useLedger gives them.
+// Every card once, with the accounts it has paid from, newest use first. Cards with the
+// same digits are one card; cards without are one per account (or one per wallet).
+// `accounts` are [{ id, cards }] as useLedger gives them; `keys` are the cardKeys to save
+// typed digits under.
 export function allCards(accounts) {
   const merged = new Map()
   for (const a of accounts) {
     for (const c of a.cards ?? []) {
-      const key = `${c.method}|${c.card ?? ''}`
-      const m = merged.get(key) ?? { ...c, count: 0, accounts: [] }
+      const id = c.card ? `${c.method}|${c.card}` : WALLETS.includes(c.method) ? c.method : `${c.method}|@${a.id}`
+      const m = merged.get(id) ?? { ...c, count: 0, accounts: [], keys: [] }
       m.count += c.count
       if (c.last > m.last) m.last = c.last
       m.accounts.push(a.id)
-      merged.set(key, m)
+      if (c.key) m.keys.push(c.key)
+      merged.set(id, m)
     }
   }
   return [...merged.values()].sort((a, b) => b.last.localeCompare(a.last))

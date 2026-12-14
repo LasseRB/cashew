@@ -230,6 +230,9 @@ What the mapping does (`server/map.js`):
   takes in "Dankort" (shops at home) and "Visa" (abroad, online) payments. The account page
   shows them under "About this account" with the bank's details; Settings → Bank connection
   lists every card with the account it takes money from; the switcher shows the logos.
+  Most Danish banks (Arbejdernes Landsbank included) show no card number at all, so you can
+  type a card's last four digits there; they are kept as the `cardDigits` choice
+  ("account|method" → digits) and sync like your other choices. Wallets get no field.
   Connections made before details were kept ask the bank's details endpoint once.
 - Logos come from card-logo.com (the `card-logo` MCP server in `.mcp.json`), saved as SVG:
   card and wallet logos in `src/assets/pay/`, service logos in `src/assets/brands/`

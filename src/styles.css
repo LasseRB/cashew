@@ -952,3 +952,7 @@ html{touch-action:manipulation}
 .acct-cards{margin-top:3px}
 .acct-cards.paylogos img{height:11px;max-width:30px}
 @media(max-width:560px){.acards-from{margin-left:0;flex-basis:100%}}
+.acards-digits{display:inline-flex;align-items:center;gap:2px;font-family:var(--mono);font-size:12px;color:var(--muted-fg)}
+.acards-digits input{width:5.2em;height:26px;padding:0 6px;font-family:var(--mono);font-size:12.5px;letter-spacing:.04em}
+.acards-digits.bad input{border-color:var(--warn)}
+.acards-problem{flex-basis:100%;margin:0;color:var(--warn-fg);font-size:13px}

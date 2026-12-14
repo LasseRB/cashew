@@ -346,7 +346,7 @@ function dismissSuggestion(g) {
 }
 
 // For Settings → Bank connection ("Your cards"), which App.vue shows outside this component.
-defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'all')), asOf, accountName, accountColor: ledger.accountColor })
+defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'all')), asOf, accountName, accountColor: ledger.accountColor, setCardDigits: ledger.setCardDigits })
 </script>
 
 <template>

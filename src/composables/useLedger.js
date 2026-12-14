@@ -2,7 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import { isHex } from '../lib/colors.js'
 import * as finance from '../lib/finance.js'
 import { accountLabels, localToday } from '../lib/format.js'
-import { cardsByAccount } from '../lib/cards.js'
+import { cardsByAccount, withTypedDigits } from '../lib/cards.js'
 import { suggestCategories } from '../lib/suggest.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
@@ -47,11 +47,12 @@ export function useLedger(data, storageKey) {
   })
 
   // The cards and wallets each account pays for, read from its payments (src/lib/cards.js).
-  const cards = cardsByAccount(data.transactions)
+  const bankCards = cardsByAccount(data.transactions)
+  const cards = computed(() => withTypedDigits(bankCards, choices.cardDigits))
   // Accounts with your own names where you gave one (bankName keeps the bank's).
   const accounts = computed(() => [
     { id: 'all', name: 'All accounts', balance: data.accounts.reduce((s, a) => s + a.balance, 0) },
-    ...data.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name, cards: cards[a.id] ?? [] })),
+    ...data.accounts.map((a) => ({ ...a, name: choices.names[a.id] ?? a.name, bankName: a.name, cards: cards.value[a.id] ?? [] })),
   ])
   const account = computed(() => accounts.value.find((a) => a.id === view.account))
   // Short label for tight places; the full name and number are on the account itself.
@@ -99,6 +100,22 @@ export function useLedger(data, storageKey) {
     const clean = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
     if (!clean || clean === original) delete choices.names[id]
     else choices.names[id] = clean
+  }
+
+  // The last four digits of a card, typed by you (src/lib/cards.js). Empty forgets them.
+  // Returns false for anything but four digits or nothing.
+  function setCardDigits(keys, digits) {
+    const clean = String(digits ?? '').replace(/\s+/g, '')
+    if (clean && !/^\d{4}$/.test(clean)) return false
+    for (const key of [].concat(keys)) {
+      if (clean) choices.cardDigits[key] = clean
+      else delete choices.cardDigits[key]
+      // A Visa/Dankort also uses digits typed while it showed as "Dankort" or "Visa".
+      if (!clean && key.endsWith('|Visa/Dankort')) {
+        for (const m of ['Dankort', 'Visa']) delete choices.cardDigits[key.replace(/Visa\/Dankort$/, m)]
+      }
+    }
+    return true
   }
 
   const isRange = computed(() => view.from !== view.month)
@@ -375,7 +392,7 @@ export function useLedger(data, storageKey) {
     summary, soFar, previousMonth, previousSummary, unsorted, categoryRows, groups, stats,
     comingUp, outlook, categories, optionsFor, categorise, addCategory, removeCategory, renameCategory, categoryUse, setCategoryOrder, showFor, setShowFor,
     pickAccount, stepMonth, setRange, isRange, toggleDirection, filterCategory, setCategoryFilter, filterType,
-    accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName,
+    accountColor, categoryColor, setAccountColor, setCategoryColor, setAccountName, setCardDigits,
     noteFor, setNote, paymentById, samePayee, allPayments: transactions,
     savedList, savedIds, isSaved, savePayment, unsavePayment, forgetSaved, restoreSaved,
     suggestions, applySuggestions, dismissSuggestion,

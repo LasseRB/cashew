@@ -67,9 +67,9 @@ export function createDemoData() {
     { date: '2026-12-07', account: 'bill', name: 'Insurance', amount: -612 },
   ]
 
-  // Some banks show the card's last four digits in the text: a made-up Visa/Dankort on
-  // Everyday and a Visa on Bills.
-  const digits = { 'day|Visa/Dankort': '4417', 'bill|Visa': '9021' }
+  // Some banks show the card's last four digits in the text: a made-up Visa on Bills.
+  // Everyday's Visa/Dankort has none, like most Danish banks; you can type them in Settings.
+  const digits = { 'bill|Visa': '9021' }
   for (const t of transactions) if (digits[`${t.account}|${t.method}`]) t.card = digits[`${t.account}|${t.method}`]
 
   return { asOf: '2026-11-30', accounts: accounts.map((a) => ({ ...a })), transactions, scheduled }

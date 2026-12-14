@@ -109,5 +109,5 @@ onUnmounted(() => stopWatching?.())
     :open="settingsOpen && state.status === 'ready' && state.source !== 'demo'" :tab="settingsTab" :account="state.auth === 'ok'"
     :profile="state.profile" :bank="state.bank" :fetched-at="state.fetchedAt" :currencies="state.currencies"
     @close="settingsOpen = false" @updated="setProfile" @refresh="refresh" @disconnect="disconnect"
-  ><template #bank><YourCards v-if="ledgerApp" :accounts="ledgerApp.accounts" :as-of="ledgerApp.asOf" :account-name="ledgerApp.accountName" :account-color="ledgerApp.accountColor" /></template></SettingsSheet>
+  ><template #bank><YourCards v-if="ledgerApp" :accounts="ledgerApp.accounts" :as-of="ledgerApp.asOf" :account-name="ledgerApp.accountName" :account-color="ledgerApp.accountColor" :set-card-digits="ledgerApp.setCardDigits" /></template></SettingsSheet>
 </template>

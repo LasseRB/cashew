@@ -354,6 +354,12 @@ function onDrop(e) {
   onDragEnd()
   add(el)
 }
+// Escape on the ? closes the help first (and nothing else).
+function closeHelp(e) {
+  if (!helpOpen.value) return
+  e.stopPropagation()
+  helpOpen.value = false
+}
 function onPointer(e) {
   if (helpOpen.value && !e.target.closest?.('.calc-foot, .calc-help')) helpOpen.value = false
   if (pickerOpen.value && !picker.value?.contains(e.target) && e.target !== input.value) closePicker(false)
@@ -410,7 +416,7 @@ defineExpose({ toggle, shortcut })
       <div class="calc-tools">
         <button type="button" title="Add an account or a payment (or type @)" @click="addButton">+ Account or payment</button>
         <button type="button" class="calc-wide" @click="clear">Clear</button>
-        <button type="button" class="calc-icon calc-help" :aria-expanded="helpOpen" aria-controls="calc-help" aria-label="How to use the calculator" title="How to use it" @click="helpOpen = !helpOpen">?</button>
+        <button type="button" class="calc-icon calc-help" :aria-expanded="helpOpen" aria-controls="calc-help" aria-label="How to use the calculator" title="How to use it" @click="helpOpen = !helpOpen" @keydown.esc="closeHelp">?</button>
         <button type="button" class="calc-icon" :aria-expanded="open" aria-controls="calc" :aria-label="'Hide the calculator'" :title="`Hide (${shortcut})`" @click="toggle">
           <AppIcon name="chevronDown" />
         </button>
@@ -446,7 +452,9 @@ defineExpose({ toggle, shortcut })
         <span>Grey: the line with its numbers filled in</span>
         <span><code>rent = 9200</code> name a number</span>
         <span><code>20% of</code> · <code>+ 10%</code> · <code>15% off</code></span>
-        <span>Text and <code>Label:</code> are ignored · click a result to copy it · shift-click or drag a card with a number to add it</span>
+        <span>Text and <code>Label:</code> are ignored</span>
+        <span>Click a result to copy it</span>
+        <span>Shift-click or drag a card with a number to add it</span>
       </div>
     </div>
   </section>

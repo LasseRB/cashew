@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
+    "icons": "node scripts/icons-index.mjs",
     "db:migrate": "node --env-file=.env.local server/db/run-migrations.js"
   },
   "dependencies": {

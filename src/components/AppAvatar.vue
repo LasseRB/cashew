@@ -14,11 +14,12 @@ const pictureFor = inject('payee-picture', (name) => {
   return logo ? { logo } : null
 })
 const picture = computed(() => (props.brand ? pictureFor(props.name) : null))
-const logo = computed(() => (picture.value?.logo ? logoUrl(picture.value.logo) : undefined))
+// A logo: one of the app's own, or one found in the picture window (kept as a small image).
+const logo = computed(() => (picture.value?.logo ? logoUrl(picture.value.logo) : picture.value?.icon ? picture.value.image : undefined))
 </script>
 
 <template>
-  <span v-if="picture?.image" class="ava photo" aria-hidden="true"><img :src="picture.image" alt="" /></span>
-  <span v-else-if="logo" class="ava logo" aria-hidden="true"><img :src="logo" alt="" /></span>
+  <span v-if="logo" class="ava logo" aria-hidden="true"><img :src="logo" alt="" /></span>
+  <span v-else-if="picture?.image" class="ava photo" aria-hidden="true"><img :src="picture.image" alt="" /></span>
   <span v-else class="ava" :class="{ tint: color }" :style="color && { '--tint': colorVar(color) }" aria-hidden="true">{{ initials(name) }}</span>
 </template>

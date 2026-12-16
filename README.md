@@ -107,12 +107,17 @@ your choices (`subscriptions`, "account|name" → 'yes' or 'no'); a yes with no 
 purchases) counts what you paid on average a month over the last year.
 
 Payee pictures (`PicturePicker.vue`, `src/lib/pictures.js`): click the round picture at the top of a
-payment's details to pick one of the app's logos, upload your own picture (a person, a shop), use the
-letters, or go back to our guess. It shows by every payment with that name (lower case, spaces tidied).
-Uploads are cut to a 96px square WebP or JPEG of at most 7000 characters (`shrinkImage.js`), so one fits in a
-single choice and syncs like the rest (`pictures`, name → { logo } | { image } | { letters }).
-Without a choice, `brandLogo` in `src/lib/logos.js` guesses from the name (Prime Video shows Amazon's mark).
-Logos are in `src/assets/brands/` (from card-logo.com); `BRAND_CHOICES` lists the ones you can pick.
+payment's details to open the picture window. Search about 3,500 logos from Dashboard Icons
+(dashboardicons.com, Apache-2.0; `src/lib/iconSearch.js` suggests some from the payment's name), pick one
+of the app's own logos, upload your own picture (a person, a shop), use the letters, or go back to our
+guess. It shows by every payment with that name (lower case, spaces tidied). Uploads and found logos are
+made into a 96px square WebP, PNG or JPEG of at most 7000 characters (`shrinkImage.js`), so one fits in a
+single choice and syncs like the rest (`pictures`, name → { logo } | { icon, image } | { image } | { letters }).
+While the window is open, logo thumbnails load from jsDelivr; once chosen, nothing more is fetched.
+The searchable list is `src/data/dashboard-icons.json`, loaded only when the window opens; `npm run icons`
+brings it up to date. Without a choice, `brandLogo` in `src/lib/logos.js` guesses from the name (Prime Video
+shows Amazon's mark). The app's own logos are in `src/assets/brands/` (from card-logo.com); `BRAND_CHOICES`
+lists them.
 
 Saved (`SavedView.vue`, the fifth tab): payments to come back to, for example one to ask the shop
 or the bank about. Right-click any payment (Latest, Payments, Saved) for a menu with Save for later

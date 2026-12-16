@@ -23,3 +23,10 @@ test('only the app\'s logos and small pictures can be used', () => {
   assert.equal(cleanPicture({ image: `data:image/webp;base64,${'A'.repeat(8000)}` }), null)
   assert.deepEqual(cleanPicture({ image: tiny }), { image: tiny })
 })
+
+test('a logo from Dashboard Icons keeps its name and small picture', () => {
+  assert.deepEqual(cleanPicture({ icon: 'amazon-prime', image: tiny }), { icon: 'amazon-prime', image: tiny })
+  assert.deepEqual(pictureFor('Prime Video', { 'prime video': { icon: 'amazon-prime', image: tiny } }), { icon: 'amazon-prime', image: tiny, chosen: true })
+  assert.equal(cleanPicture({ icon: '../evil', image: tiny }), null)
+  assert.equal(cleanPicture({ icon: 'netflix' }), null)
+})

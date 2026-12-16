@@ -1,11 +1,13 @@
 <script setup>
-// Choosing a payee's round picture (in a payment's details): one of the app's logos, your
-// own picture (a person, a shop), the letters, or back to our guess. It shows by every
-// payment with the same name (src/lib/pictures.js).
-import { computed, inject, ref } from 'vue'
+// The picture window: choosing a payee's round picture (opened from a payment's details).
+// Search about 3,500 logos from Dashboard Icons (src/lib/iconSearch.js), pick one of the
+// app's own logos, upload your own picture (a person, a shop), use the letters, or go back
+// to our guess. It shows by every payment with the same name (src/lib/pictures.js).
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { iconUrl, searchIcons, suggestIcons } from '../lib/iconSearch.js'
 import { BRAND_CHOICES } from '../lib/logos.js'
 import { logoUrl } from '../lib/logoUrls.js'
-import { shrinkImage } from '../lib/shrinkImage.js'
+import { shrinkImage, shrinkLogo } from '../lib/shrinkImage.js'
 import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 
@@ -14,54 +16,136 @@ const emit = defineEmits(['pick', 'close'])
 const pictureFor = inject('payee-picture', () => null)
 const current = computed(() => pictureFor(props.name))
 
+const dialog = ref(null)
+const searchBox = ref(null)
+onMounted(async () => {
+  dialog.value.showModal()
+  await nextTick()
+  searchBox.value?.focus()
+})
+// Closing it puts you back on the round picture you opened it from.
+onBeforeUnmount(() => dialog.value?.open && dialog.value.close())
+
+// The list of icons is only fetched when the window opens (about 35 KB).
+const index = shallowRef(null)
+const indexProblem = ref(false)
+import('../data/dashboard-icons.json')
+  .then((m) => (index.value = m.default))
+  .catch(() => (indexProblem.value = true))
+
+const query = ref('')
+const LIMIT = 60
+const results = computed(() => (query.value.trim() ? searchIcons(index.value, query.value, LIMIT + 1) : []))
+const suggested = computed(() => suggestIcons(index.value, props.name))
+const label = (icon) => icon.replace(/-/g, ' ')
+
 const file = ref(null)
 const problem = ref('')
-const busy = ref(false)
-async function upload(e) {
-  const chosen = e.target.files?.[0]
-  e.target.value = ''
-  if (!chosen) return
+const busy = ref('') // what is being made small: 'upload' or an icon's name
+async function make(what, work) {
   problem.value = ''
-  busy.value = true
+  busy.value = what
   try {
-    emit('pick', { image: await shrinkImage(chosen) })
+    emit('pick', await work())
   } catch (err) {
     problem.value = err.message
   } finally {
-    busy.value = false
+    busy.value = ''
   }
 }
+function upload(e) {
+  const chosen = e.target.files?.[0]
+  e.target.value = ''
+  if (chosen) make('upload', async () => ({ image: await shrinkImage(chosen) }))
+}
+const pickIcon = (icon) => make(icon, async () => ({ icon, image: await shrinkLogo(iconUrl(icon)) }))
+// Clicking the dimmed backdrop (outside the window) closes it.
+const onClick = (e) => e.target === dialog.value && emit('close')
 </script>
 
 <template>
-  <section class="picker" aria-labelledby="picker-title">
-    <div class="picker-head">
-      <AppAvatar :name="name" brand />
-      <div>
-        <h3 id="picker-title">Picture for “{{ name }}”</h3>
-        <p class="help">Shows by every payment with this name.</p>
+  <Teleport to="body">
+    <dialog
+      ref="dialog" class="picker" aria-labelledby="picker-title" @cancel.prevent="emit('close')" @click="onClick"
+    >
+      <div class="picker-box">
+        <header class="picker-head">
+          <AppAvatar :name="name" brand />
+          <div>
+            <h2 id="picker-title">Picture for “{{ name }}”</h2>
+            <p class="help">Shows by every payment with this name.</p>
+          </div>
+          <button type="button" class="sheet-close" aria-label="Close picture window" @click="emit('close')"><AppIcon name="close" /></button>
+        </header>
+
+        <div class="picker-own">
+          <button type="button" :disabled="!!busy" @click="file.click()"><AppIcon name="plus" />{{ busy === 'upload' ? 'Making it small…' : 'Upload your own picture' }}</button>
+          <button v-if="!current?.letters" type="button" @click="emit('pick', { letters: true })">Use letters</button>
+          <button v-if="current?.chosen" type="button" @click="emit('pick', null)"><AppIcon name="undo" />Back to our guess</button>
+          <input ref="file" type="file" accept="image/*" hidden @change="upload" />
+        </div>
+        <p v-if="problem" class="goal-problem" role="alert">{{ problem }}</p>
+
+        <label class="picker-search">
+          <span class="sr-only">Search logos</span>
+          <AppIcon name="search" />
+          <input ref="searchBox" v-model="query" type="search" placeholder="Search logos, like Netflix or IKEA" autocomplete="off" />
+        </label>
+
+        <div class="picker-scroll">
+          <template v-if="query.trim()">
+            <p v-if="indexProblem" class="help">The logo list could not be loaded. Check your internet connection.</p>
+            <p v-else-if="!index" class="help">Loading logos…</p>
+            <p v-else-if="!results.length" class="help">No logo found for “{{ query.trim() }}”. Try a shorter word, or upload your own picture.</p>
+            <template v-else>
+              <h3>{{ results.length > LIMIT ? `First ${LIMIT} logos` : `${results.length} ${results.length === 1 ? 'logo' : 'logos'}` }}</h3>
+              <div class="picker-logos" role="list">
+                <button
+                  v-for="r in results.slice(0, LIMIT)" :key="r.name" type="button" role="listitem" :disabled="!!busy"
+                  :class="{ on: current?.icon === r.name, busy: busy === r.name }" :aria-pressed="current?.icon === r.name" :title="label(r.name)"
+                  @click="pickIcon(r.name)"
+                >
+                  <span class="ava logo"><img :src="iconUrl(r.name)" alt="" loading="lazy" /></span>
+                  <small>{{ label(r.name) }}</small>
+                </button>
+              </div>
+            </template>
+          </template>
+
+          <template v-else>
+            <template v-if="suggested.length">
+              <h3>Might be this one</h3>
+              <div class="picker-logos" role="list">
+                <button
+                  v-for="r in suggested" :key="r.name" type="button" role="listitem" :disabled="!!busy"
+                  :class="{ on: current?.icon === r.name, busy: busy === r.name }" :aria-pressed="current?.icon === r.name" :title="label(r.name)"
+                  @click="pickIcon(r.name)"
+                >
+                  <span class="ava logo"><img :src="iconUrl(r.name)" alt="" loading="lazy" /></span>
+                  <small>{{ label(r.name) }}</small>
+                </button>
+              </div>
+            </template>
+            <h3>Popular services</h3>
+            <div class="picker-logos" role="list">
+              <button
+                v-for="b in BRAND_CHOICES" :key="b.logo" type="button" role="listitem" :disabled="!!busy"
+                :class="{ on: current?.logo === b.logo }" :aria-pressed="current?.logo === b.logo" :title="b.label"
+                @click="emit('pick', { logo: b.logo })"
+              >
+                <span class="ava logo"><img :src="logoUrl(b.logo)" alt="" /></span>
+                <small>{{ b.label }}</small>
+              </button>
+            </div>
+          </template>
+        </div>
+
+        <p class="picker-credit">
+          A picture you upload is cut to a small square and kept with your other choices, so your other devices show it too.
+          Logos found by search come from <a href="https://dashboardicons.com" target="_blank" rel="noopener noreferrer">Dashboard Icons</a>
+          and belong to their companies.
+        </p>
       </div>
-      <button type="button" class="sheet-close" aria-label="Close picture choice" @click="emit('close')"><AppIcon name="close" /></button>
-    </div>
-
-    <div class="picker-own">
-      <button type="button" :disabled="busy" @click="file.click()"><AppIcon name="plus" />{{ busy ? 'Making it small…' : 'Upload your own picture' }}</button>
-      <button v-if="!current?.letters" type="button" @click="emit('pick', { letters: true })">Use letters</button>
-      <button v-if="current?.chosen" type="button" @click="emit('pick', null)"><AppIcon name="undo" />Back to our guess</button>
-      <input ref="file" type="file" accept="image/*" hidden @change="upload" />
-    </div>
-    <p v-if="problem" class="goal-problem" role="alert">{{ problem }}</p>
-    <p class="help">A picture of a person or a shop works well. It is cut to a small square and kept with your other choices, so your other devices show it too.</p>
-
-    <h4>Or pick a logo</h4>
-    <div class="picker-logos" role="list">
-      <button
-        v-for="b in BRAND_CHOICES" :key="b.logo" type="button" role="listitem" :class="{ on: current?.logo === b.logo }"
-        :aria-pressed="current?.logo === b.logo" :title="b.label" @click="emit('pick', { logo: b.logo })"
-      >
-        <span class="ava logo"><img :src="logoUrl(b.logo)" alt="" /></span>
-        <small>{{ b.label }}</small>
-      </button>
-    </div>
-  </section>
+    </dialog>
+  </Teleport>
 </template>

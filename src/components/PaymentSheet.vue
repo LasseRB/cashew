@@ -111,7 +111,7 @@ function trap(e) {
       @keydown="onKey($event); trap($event)"
     >
       <header class="sheet-head">
-        <button type="button" class="ava-pick" :aria-expanded="picking" :aria-label="`Change the picture for ${payment.name}`" title="Change picture" @click="picking = !picking">
+        <button type="button" class="ava-pick" aria-haspopup="dialog" :aria-label="`Change the picture for ${payment.name}`" title="Change picture" @click="picking = true">
           <AppAvatar :name="payment.name" brand /><span class="ava-pen"><AppIcon name="pencil" /></span>
         </button>
         <div class="sheet-titles">

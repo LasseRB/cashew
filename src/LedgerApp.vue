@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, watch } from 'vue'
 import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
@@ -244,6 +244,12 @@ function markSubscription(s, answer) {
   show(text, [{ label: 'Undo', run: ledger.markSubscription(s.key, answer) }])
 }
 const hasSubCategory = computed(() => subscriptionCategories(ledger.categories).length > 0)
+// A payee's picture (PicturePicker.vue), with Undo.
+function setPicture(name, value) {
+  const undo = ledger.setPicture(name, value)
+  if (!undo) return show('That picture could not be used. Try another one.')
+  show(value ? `New picture for "${name}"` : `"${name}" uses our guess again`, [{ label: 'Undo', run: undo }])
+}
 function regularPaid(b) {
   show(`"${b.name}" marked as paid`, [{ label: 'Undo', run: ledger.regularPaid(b.id, b.round) }])
 }
@@ -299,6 +305,8 @@ const calcRefs = computed(() =>
   createRefs({ accounts: accounts.value, transactions: ledger.allPayments.value, asOf: asOf.value, accountName }),
 )
 const colorMenu = provideColorMenu()
+// Every round payee picture asks this one (AppAvatar.vue): your choice, else a known logo.
+provide('payee-picture', ledger.pictureFor)
 providePaymentMenu({ open: (event, id) => openPaymentMenu(event, id), isSaved: (id) => ledger.isSaved(id) })
 
 // The numbers row and "Coming up" are hidden for now. Set to true to bring them back.
@@ -543,7 +551,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
     :note="openPayment ? ledger.noteFor(openPayment.id) : ''"
     :related="openPayment && ledger.samePayee(openPayment)"
     :has-prev="openIndex > 0" :has-next="openIndex >= 0 && openIndex < shownPayments.length - 1"
-    @close="closePayment" @step="stepPayment" @open="openId = $event"
+    @close="closePayment" @step="stepPayment" @open="openId = $event" @set-picture="setPicture"
     @categorise="categorise" @set-note="ledger.setNote"
     :saved="openPayment ? ledger.isSaved(openPayment.id) : false" @save="saveForLater" @unsave="unsave"
   />

@@ -24,6 +24,7 @@ const choices = () => ({
   notBills: ['a1|Cinema'],
   billsHandled: ['a1|Loan|2026-11-20'],
   billsStopped: { 'a1|Spotify': '2026-11-30' },
+  pictures: { 'prime video': { logo: 'amazon' } },
   subscriptions: { 'a1|Netflix': 'no', 'a1|Gym': 'yes' },
   billFixes: { 'a1|BS HOFOR A/S|2026-09-04': { amount: 3664.38, due: '2026-11-04' } },
   statsLayout: null,

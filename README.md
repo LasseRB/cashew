@@ -106,6 +106,14 @@ are folded under "Other regular payments", each with "It's a subscription". Your
 your choices (`subscriptions`, "account|name" → 'yes' or 'no'); a yes with no clear pattern (in-app
 purchases) counts what you paid on average a month over the last year.
 
+Payee pictures (`PicturePicker.vue`, `src/lib/pictures.js`): click the round picture at the top of a
+payment's details to pick one of the app's logos, upload your own picture (a person, a shop), use the
+letters, or go back to our guess. It shows by every payment with that name (lower case, spaces tidied).
+Uploads are cut to a 96px square WebP or JPEG of at most 7000 characters (`shrinkImage.js`), so one fits in a
+single choice and syncs like the rest (`pictures`, name → { logo } | { image } | { letters }).
+Without a choice, `brandLogo` in `src/lib/logos.js` guesses from the name (Prime Video shows Amazon's mark).
+Logos are in `src/assets/brands/` (from card-logo.com); `BRAND_CHOICES` lists the ones you can pick.
+
 Saved (`SavedView.vue`, the fifth tab): payments to come back to, for example one to ask the shop
 or the bank about. Right-click any payment (Latest, Payments, Saved) for a menu with Save for later
 (or Remove from saved) and, for sorted payments, its category's colour (`usePaymentMenu.js`, using the

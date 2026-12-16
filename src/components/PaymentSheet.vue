@@ -6,6 +6,7 @@ import AppAvatar from './AppAvatar.vue'
 import AppIcon from './AppIcon.vue'
 import CategorySelect from './CategorySelect.vue'
 import PayMethod from './PayMethod.vue'
+import PicturePicker from './PicturePicker.vue'
 
 // A side panel with one payment's details and your note on it. Opens from the
 // payment list; J and K (or the buttons) step to the next and previous payment.
@@ -21,7 +22,14 @@ const props = defineProps({
   hasNext: Boolean,
   saved: Boolean, // saved for later (the Saved page)
 })
-const emit = defineEmits(['close', 'step', 'open', 'categorise', 'set-note', 'save', 'unsave'])
+const emit = defineEmits(['close', 'step', 'open', 'categorise', 'set-note', 'save', 'unsave', 'set-picture'])
+// Choosing the payee's picture (PicturePicker.vue), opened from the round picture.
+const picking = ref(false)
+watch(() => props.payment?.name, () => (picking.value = false))
+function pick(value) {
+  emit('set-picture', props.payment.name, value)
+  picking.value = false
+}
 
 const panel = ref(null)
 const closeButton = ref(null)
@@ -103,7 +111,9 @@ function trap(e) {
       @keydown="onKey($event); trap($event)"
     >
       <header class="sheet-head">
-        <AppAvatar :name="payment.name" brand />
+        <button type="button" class="ava-pick" :aria-expanded="picking" :aria-label="`Change the picture for ${payment.name}`" title="Change picture" @click="picking = !picking">
+          <AppAvatar :name="payment.name" brand /><span class="ava-pen"><AppIcon name="pencil" /></span>
+        </button>
         <div class="sheet-titles">
           <h2 id="sheet-title">{{ payment.name }}</h2>
           <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.planned ? ' · planned' : payment.pending ? ' · pending' : '' }}</p>
@@ -117,6 +127,7 @@ function trap(e) {
       </header>
 
       <div class="sheet-body">
+        <PicturePicker v-if="picking" :name="payment.name" @pick="pick" @close="picking = false" />
         <div class="sheet-amount" :class="{ in: !payment.transferTo && payment.amount > 0 }">{{ signed(payment.amount) }}</div>
         <p v-if="payment.planned" class="sheet-pending">Planned: your bank will send this on {{ fullDate }}.</p>
         <p v-else-if="payment.pending" class="sheet-pending">The bank has not finished this payment yet, so it can still change.</p>

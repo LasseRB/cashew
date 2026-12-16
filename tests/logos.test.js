@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
-import { brandLogo, methodLogos } from '../src/lib/logos.js'
+import { BRAND_CHOICES, brandLogo, methodLogos } from '../src/lib/logos.js'
 import { paymentMethod } from '../server/map.js'
 
 const files = (dir) => readdirSync(new URL(`../src/assets/${dir}/`, import.meta.url)).map((f) => f.replace(/\.svg$/, ''))
@@ -29,4 +29,16 @@ test('known services get their logo, by payment name', () => {
   assert.equal(brandLogo('Corner Supermarket'), undefined)
   const brands = files('brands')
   for (const name of ['netflix', 'spotify', 'youtube', 'disney-plus', 'hbo-max', 'viaplay', 'storytel', 'audible', 'apple']) assert.ok(brands.includes(name), name)
+})
+
+test('more services get their logo; Prime Video gets Amazon\'s', () => {
+  assert.equal(brandLogo('Amazon Prime Video'), 'amazon')
+  assert.equal(brandLogo('PRIMEVIDEO.COM'), 'amazon')
+  assert.equal(brandLogo('AMZN Mktp DE'), 'amazon')
+  assert.equal(brandLogo('Amazon Music'), 'amazon-music')
+  assert.equal(brandLogo('Apple Music'), 'apple-music')
+  assert.equal(brandLogo('DR TV'), 'drtv')
+  assert.equal(brandLogo('Amazon Pay Zalando'), undefined)
+  const brands = files('brands')
+  for (const { logo } of BRAND_CHOICES) assert.ok(brands.includes(logo), `${logo}.svg missing`)
 })

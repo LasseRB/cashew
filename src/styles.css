@@ -1111,3 +1111,27 @@ html{touch-action:manipulation}
   .subs-row{flex-wrap:wrap}
   .subs-ask,.subs-others .lrow>button{margin-left:44px}
 }
+
+/* Payee pictures: your own photo in the round picture, and choosing one (PicturePicker.vue). */
+.ava.photo{position:relative;overflow:hidden;padding:0}
+.ava.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ava-pick{all:unset;position:relative;flex:none;cursor:pointer;border-radius:99px;line-height:0}
+.ava-pick:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ava-pen{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:17px;height:17px;border-radius:99px;background:var(--card);border:1px solid var(--border);box-shadow:var(--xs);color:var(--muted-fg);opacity:0;transition:opacity .15s}
+.ava-pen svg{width:10px;height:10px}
+.ava-pick:hover .ava-pen,.ava-pick:focus-visible .ava-pen,.ava-pick[aria-expanded="true"] .ava-pen{opacity:1}
+@media (hover:none){.ava-pen{opacity:1}}
+.picker{margin:0 0 16px;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:var(--xs)}
+.picker-head{display:flex;gap:10px;align-items:flex-start}
+.picker-head .ava{width:36px;height:36px;font-size:12px}
+.picker-head>div{flex:1;min-width:0}
+.picker-head h3{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.picker .help{margin:2px 0 0;font-size:12px;color:var(--muted-fg)}
+.picker-own{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
+.picker-own button{height:30px;font-size:13px}
+.picker h4{margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--muted-fg)}
+.picker-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.picker-logos button{display:flex;flex-direction:column;align-items:center;gap:4px;height:auto;padding:8px 4px;font-weight:400}
+.picker-logos button.on{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}
+.picker-logos .ava{width:32px;height:32px}
+.picker-logos small{font-size:11px;color:var(--muted-fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

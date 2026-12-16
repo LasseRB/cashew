@@ -72,6 +72,9 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     billsStopped: saved.billsStopped && typeof saved.billsStopped === 'object' ? { ...saved.billsStopped } : {},
     // Your answers on the Subscriptions page, by "account|name": 'yes' (a subscription) or
     // 'no' (not one; see subscriptionsOverview in src/lib/subscriptions.js).
+    // Pictures you chose for payees, by payee name in lower case (payeeKey in
+    // src/lib/pictures.js): { logo }, { image } (a small data URL) or { letters: true }.
+    pictures: saved.pictures && typeof saved.pictures === 'object' ? { ...saved.pictures } : {},
     subscriptions: saved.subscriptions && typeof saved.subscriptions === 'object' ? { ...saved.subscriptions } : {},
     billFixes: saved.billFixes && typeof saved.billFixes === 'object' ? { ...saved.billFixes } : {},
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.

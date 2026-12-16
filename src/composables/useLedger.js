@@ -6,6 +6,7 @@ import { cardsByAccount, withTypedDigits } from '../lib/cards.js'
 import { suggestCategories } from '../lib/suggest.js'
 import { billsOverview, cleanBill } from '../lib/bills.js'
 import { subscriptionsOverview } from '../lib/subscriptions.js'
+import { cleanPicture, payeeKey, pictureFor as pictureOf } from '../lib/pictures.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
 
@@ -502,6 +503,20 @@ export function useLedger(first, storageKey) {
     else delete choices.subscriptions[key]
     return () => (before ? (choices.subscriptions[key] = before) : delete choices.subscriptions[key])
   }
+  // The round picture for a payee (src/lib/pictures.js): your choice, else a known logo.
+  const pictureFor = (name) => pictureOf(name, choices.pictures)
+  // Choose { logo }, { image } or { letters: true } for every payment with this name, or
+  // null to go back to our guess. Returns an undo, or null when the picture can't be used.
+  function setPicture(name, value) {
+    const key = payeeKey(name)
+    if (!key) return null
+    const clean = value?.letters ? { letters: true } : value ? cleanPicture(value) : null
+    if (value && !clean) return null
+    const before = choices.pictures[key]
+    if (clean) choices.pictures[key] = clean
+    else delete choices.pictures[key]
+    return () => (before ? (choices.pictures[key] = before) : delete choices.pictures[key])
+  }
   const regularPaid = (key, round) => toggleIn(choices.billsHandled, `${key}|${round}`)
   // The real amount and pay-by date of a regular bill, from the bill itself. Null goes back
   // to our guess. Returns { error } when they can't be used, else { undo }.
@@ -543,7 +558,7 @@ export function useLedger(first, storageKey) {
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     goalFor, setGoal, removeGoal,
-    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, stopBill, hiddenBills, unhideBill, regularPaid, fixRegularBill, subscriptions, markSubscription,
+    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, stopBill, hiddenBills, unhideBill, regularPaid, fixRegularBill, subscriptions, markSubscription, pictureFor, setPicture,
     sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

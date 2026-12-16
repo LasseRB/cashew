@@ -91,7 +91,7 @@ onUnmounted(() => {
     <!-- On small screens the same views sit in a bar at the bottom instead. -->
     <nav class="bottomnav" aria-label="View">
       <button v-for="t in GROUPS[0]" :key="t.mode" type="button" :class="{ on: mode === t.mode }" :aria-pressed="mode === t.mode" :aria-label="t.mode === 'bills' && billsLate ? `Bills (${billsLate} late)` : null" @click="$emit('set-mode', t.mode)">
-        <AppIcon :name="t.icon" /><span>{{ t.label }}</span><i v-if="t.mode === 'bills' && billsLate" class="navdot" aria-hidden="true"></i>
+        <AppIcon :name="t.icon" /><span>{{ t.short ?? t.label }}</span><i v-if="t.mode === 'bills' && billsLate" class="navdot" aria-hidden="true"></i>
       </button>
       <i class="navsep" aria-hidden="true"></i>
       <div class="navmore">

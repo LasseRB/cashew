@@ -5,6 +5,7 @@ import { accountLabels, localToday } from '../lib/format.js'
 import { cardsByAccount, withTypedDigits } from '../lib/cards.js'
 import { suggestCategories } from '../lib/suggest.js'
 import { billsOverview, cleanBill } from '../lib/bills.js'
+import { subscriptionsOverview } from '../lib/subscriptions.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
 
@@ -45,6 +46,7 @@ export function useLedger(first, storageKey) {
   setMonths(first)
   const view = reactive({
     mode: 'latest', // the front page; or 'payments', 'stats', 'bills' or 'saved'
+    billsPart: 'bills', // on the Bills page: 'bills' or 'subscriptions'
     account: 'all',
     month: months.at(-1),
     direction: 'out',
@@ -478,6 +480,28 @@ export function useLedger(first, storageKey) {
       if (since) choices.billsStopped[key] = since
     }
   }
+  // Subscriptions (the other part of the Bills page; src/lib/subscriptions.js).
+  const subscriptions = computed(() =>
+    subscriptionsOverview({
+      transactions: transactions.value,
+      scheduled: source.value.scheduled ?? [],
+      asOf: source.value.asOf,
+      handled: choices.billsHandled,
+      fixes: choices.billFixes,
+      stopped: choices.billsStopped,
+      notBills: choices.notBills,
+      marks: choices.subscriptions,
+      categories: choices.categories,
+      account: view.account,
+    }),
+  )
+  // "This is a subscription" ('yes'), "Not a subscription" ('no'), or back to our guess (null).
+  function markSubscription(key, answer) {
+    const before = choices.subscriptions[key]
+    if (answer) choices.subscriptions[key] = answer
+    else delete choices.subscriptions[key]
+    return () => (before ? (choices.subscriptions[key] = before) : delete choices.subscriptions[key])
+  }
   const regularPaid = (key, round) => toggleIn(choices.billsHandled, `${key}|${round}`)
   // The real amount and pay-by date of a regular bill, from the bill itself. Null goes back
   // to our guess. Returns { error } when they can't be used, else { undo }.
@@ -519,7 +543,7 @@ export function useLedger(first, storageKey) {
     suggestions, applySuggestions, dismissSuggestion,
     customColors, addCustomColor, removeCustomColor,
     goalFor, setGoal, removeGoal,
-    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, stopBill, hiddenBills, unhideBill, regularPaid, fixRegularBill,
+    bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, stopBill, hiddenBills, unhideBill, regularPaid, fixRegularBill, subscriptions, markSubscription,
     sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),

@@ -12,6 +12,8 @@ import LatestMovements from './components/LatestMovements.vue'
 import MonthOverview from './components/MonthOverview.vue'
 import AccountCards from './components/AccountCards.vue'
 import BillsView from './components/BillsView.vue'
+import SubscriptionsView from './components/SubscriptionsView.vue'
+import { subscriptionCategories } from './lib/subscriptions.js'
 import MonthStory from './components/MonthStory.vue'
 import ReviewBanner from './components/ReviewBanner.vue'
 import SavingsGoal from './components/SavingsGoal.vue'
@@ -236,6 +238,12 @@ function stopBill(b) {
 function unhideBill(h) {
   show(`"${h.name}" is back on your bills`, [{ label: 'Undo', run: ledger.unhideBill(h.key) }])
 }
+// Subscriptions (SubscriptionsView.vue): your yes or no, with Undo.
+function markSubscription(s, answer) {
+  const text = answer === 'yes' ? `"${s.name}" is now a subscription` : `"${s.name}" is no longer counted as a subscription`
+  show(text, [{ label: 'Undo', run: ledger.markSubscription(s.key, answer) }])
+}
+const hasSubCategory = computed(() => subscriptionCategories(ledger.categories).length > 0)
 function regularPaid(b) {
   show(`"${b.name}" marked as paid`, [{ label: 'Undo', run: ledger.regularPaid(b.id, b.round) }])
 }
@@ -467,12 +475,23 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
         :account-color="ledger.accountColor" :category-color="ledger.categoryColor" :note-for="ledger.noteFor" :open-id="openId"
         @open="openId = $event" @unsave="unsave" @forget="forgetSaved"
       />
+      <div v-else-if="view.mode === 'bills'">
+      <!-- Bills and Subscriptions share the tab: a switch picks which. -->
+      <nav class="tabs bills-switch" aria-label="Show">
+        <button v-for="[key, label] in [['bills', 'Bills'], ['subscriptions', 'Subscriptions']]" :key="key" type="button" :class="{ on: view.billsPart === key }" :aria-pressed="view.billsPart === key" @click="view.billsPart = key">{{ label }}</button>
+      </nav>
+      <SubscriptionsView
+        v-if="view.billsPart === 'subscriptions'"
+        :subs="ledger.subscriptions.value" :account="account" :account-name="accountName" :account-color="ledger.accountColor" :today="today" :has-category="hasSubCategory"
+        @open="openId = $event" @mark="markSubscription"
+      />
       <BillsView
-        v-else-if="view.mode === 'bills'"
+        v-else
         :bills="ledger.bills.value" :account="account" :accounts="accounts" :account-name="accountName" :account-color="ledger.accountColor" :today="today"
         :save-bill="ledger.saveBill" :payment-by-id="ledger.paymentById" :fix-bill="fixBill" @open="openId = $event"
         @remove="removeBill" @paid="billPaid" @unpaid="billUnpaid" @not-payment="notBillPayment" @not-bill="notABill" @stop="stopBill" @unhide="unhideBill" :hidden="ledger.hiddenBills.value" @regular-paid="regularPaid"
       />
+      </div>
       <StatsView
         v-else-if="view.mode === 'stats'"
         :stats="ledger.stats.value" :month="view.month" :from="view.from" :account="account" :so-far="soFar"

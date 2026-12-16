@@ -4,7 +4,7 @@ export const VIEW_GROUPS = [
   [
     { mode: 'latest', label: 'Latest', icon: 'clock' },
     { mode: 'payments', label: 'Payments', icon: 'list' },
-    { mode: 'bills', label: 'Bills', icon: 'bill' },
+    { mode: 'bills', label: 'Bills & subscriptions', short: 'Bills', icon: 'bill' },
   ],
   [
     { mode: 'stats', label: 'Statistics', icon: 'chart' },

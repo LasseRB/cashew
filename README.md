@@ -91,6 +91,20 @@ are late on any account (a dot on phones). We'd like these to fill in from your 
 but a personal app can't read it: only approved mailbox providers such as mit.dk and e-Boks can, and
 its messages carry no amount or due date anyway (only a title, PDFs and sometimes a pay link).
 
+Subscriptions (`SubscriptionsView.vue`, `src/lib/subscriptions.js`): the other half of the "Bills &
+subscriptions" tab, picked with the Bills / Subscriptions switch at its top (`view.billsPart`; phones
+show the tab as "Bills"). A regular bill is a subscription when it is in a category whose name
+says subscriptions ("Subscriptions", "Abonnementer") or goes to a known service (`KINDS`: film and
+TV, music and books, phone and internet, apps and software, news, fitness, games). Payments to
+such a service, or in that category, that aren't regular bills (in "Fun", say, or on a day that
+moves) are "Maybe subscriptions" when their median gap is about 1, 3, 6 or 12 months, there is at
+most one a month, and the last one is not overdue by more than about a month; you say Yes or No.
+Subscriptions are grouped by kind with what each kind costs a month (a yearly one counts a
+twelfth), plus a total a month and a year, and a new price shows the old one. Other regular bills
+are folded under "Other regular payments", each with "It's a subscription". Your answers are kept in
+your choices (`subscriptions`, "account|name" → 'yes' or 'no'); a yes with no clear pattern (in-app
+purchases) counts what you paid on average a month over the last year.
+
 Saved (`SavedView.vue`, the fifth tab): payments to come back to, for example one to ask the shop
 or the bank about. Right-click any payment (Latest, Payments, Saved) for a menu with Save for later
 (or Remove from saved) and, for sorted payments, its category's colour (`usePaymentMenu.js`, using the

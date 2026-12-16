@@ -17,3 +17,14 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "same-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# The landing page (public/landing/): only for people with the link, so out of search engines.
+[[headers]]
+  for = "/landing/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[redirects]]
+  from = "/landing"
+  to = "/landing/"
+  status = 301

@@ -30,6 +30,7 @@ Without the backend the app offers demo data instead.
     src/composables/            useLedger (state), useStoredChoices, useChoicesSync, useToast
     src/components/             one file per part of the screen
     src/styles.css              ReUI-inspired styling
+    public/landing/             the landing page at /landing/ (Danish, static; notes in docs/landing.md)
 
 Category choices, lists and order, and the colours you give accounts and categories, are
 saved in your browser (localStorage). With real data they are also kept on the server, so all

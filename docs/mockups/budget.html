@@ -139,7 +139,17 @@ tr.addhead span{color:var(--muted-fg);font-size:13px;margin-left:10px}
 .plus{width:32px;height:32px;border-radius:99px;justify-content:center;font-size:18px;padding:0}
 tr.cat .dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;vertical-align:0}
 tr.sel td{background:color-mix(in oklab,var(--c-blue) 8%,var(--card))}
-tr.repeat td:first-child{padding-left:46px;color:var(--muted-fg);font-size:12.5px}
+select.often{height:22px;padding:0 4px;border-radius:99px;font-size:11px;font-weight:500;box-shadow:none;border:0;background:color-mix(in oklab,var(--c-violet) 12%,transparent);color:var(--c-violet)}
+.mini{height:22px;padding:0 8px;font-size:11.5px;border-radius:99px;box-shadow:none}
+.mini.yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mini.del{width:22px;padding:0;justify-content:center;border:0;background:none;color:var(--muted-fg)}
+.mini.del:hover{color:var(--down);background:var(--muted)}
+.sugtag{font-size:11px;font-weight:500;color:var(--muted-fg)}
+tr.suggested td{opacity:.72}
+tr.suggested td:first-child{opacity:1}
+tr.suggested .rname{font-style:italic;color:var(--muted-fg)}
+td.plan input.repamt{width:72px;height:26px;font-size:12px}
+tr.repeat td:first-child{max-width:290px;padding-left:46px;color:var(--muted-fg);font-size:12.5px}
 tr.repeat td.m{font-size:12px}
 tr.mine td:first-child{font-style:italic}
 tr.total td{font-weight:600;border-bottom:0}
@@ -278,8 +288,8 @@ put(2026, 12, 6, 'Fun', 'Christmas lunch tickets', -850)
 
 // Repeat payments "we found" (like regularBills in src/lib/bills.js).
 const repeats = [
-  { id: 'r1', cat: 'Home', name: 'Tryg insurance', every: 3, months: [3, 6, 9, 12], amount: 1850, guess: true, account: 'home' },
-  { id: 'r2', cat: 'Transport', name: 'Car tax (Motorstyrelsen)', every: 6, months: [3, 9], amount: 1320, guess: true, account: 'day' },
+  { id: 'r1', cat: 'Home', name: 'Tryg insurance', every: 3, months: [3, 6, 9, 12], amount: 1850, guess: false, account: 'home' },
+  { id: 'r2', cat: 'Transport', name: 'Car tax (Motorstyrelsen)', every: 6, months: [3, 9], amount: 1320, guess: false, account: 'day' },
   { id: 'r3', cat: 'Health', name: 'Fitness World yearly card', every: 12, months: [1], amount: 2400, guess: true, account: 'day' },
   { id: 'r4', cat: 'Subscriptions', name: 'Amazon Prime yearly', every: 12, months: [10], amount: 399, guess: true, account: 'day' },
 ]
@@ -317,7 +327,7 @@ const state = {
 
 // ---------- Sums ----------
 const acctTx = (account = state.account) => tx.filter((t) => account === 'all' || t.account === account)
-const isRepeat = (t) => repeats.some((r) => r.every && r.name === t.name)
+const isRepeat = (t) => repeats.some((r) => r.every && !r.guess && r.name === t.name)
 // What a category really spent in a month (positive kr), leaving out what you left out.
 function spent(cat, y, m, { onlyRepeat = null, account } = {}) {
   let s = 0
@@ -336,7 +346,8 @@ const usualAll = (cat, account) => last12().reduce((s, [y, m]) => s + spent(cat,
 // One budget for all accounts. A single account sees the part of each category's plan it usually pays.
 const shareOf = (cat) => { if (state.account === 'all') return 1; const all = usualAll(cat, 'all'); return all ? usualAll(cat) / all : 0 }
 const planOf = (cat) => state.plans[state.year]?.[cat] ?? null
-const repeatsIn = (cat, m) => repeats.filter((r) => r.cat === cat && r.every && r.months.includes(m) && (state.account === 'all' || r.account === state.account))
+// Only payments you added to the plan count; our suggestions wait for your yes.
+const repeatsIn = (cat, m) => repeats.filter((r) => r.cat === cat && !r.guess && r.every && r.months.includes(m) && (state.account === 'all' || r.account === state.account))
 const itemsIn = (cat, y, m) => state.items.filter((i) => i.cat === cat && (i.every ? (i.year < y || (i.year === y && i.month <= m)) && ((m - i.month) % i.every + i.every) % i.every === 0 : i.year === y && i.month === m))
 // A month you typed yourself wins over the monthly plan and the payments we found: { year: { cat: { month: kr } } }.
 const ownMonth = (cat, m) => state.monthPlans[state.year]?.[cat]?.[m]
@@ -451,7 +462,7 @@ function tableCard() {
       const v = rowValues(c), p = rowPlan(c)
       const reps = repeats.filter((r) => r.cat === c && (state.account === 'all' || r.account === state.account))
       const its = state.items.filter((i) => i.cat === c && (i.year === state.year || (i.every && i.year < state.year)))
-      const extra = [...reps.filter((r) => r.every).map((r) => `+ ${kr(r.amount)} ${r.every === 12 ? `in ${MONTHS[r.months[0] - 1]}` : r.every === 6 ? 'twice a year' : 'a quarter'}`), ...its.map((i) => `+ ${kr(-i.amount)} in ${MONTHS[i.month - 1]}`)]
+      const extra = [...reps.filter((r) => r.every && !r.guess).map((r) => `+ ${kr(r.amount)} ${r.every === 12 ? `in ${MONTHS[r.months[0] - 1]}` : r.every === 6 ? 'twice a year' : 'a quarter'}`), ...its.map((i) => `+ ${kr(-i.amount)} in ${MONTHS[i.month - 1]}`)]
       const u = Math.round(usualBase(c) / 50) * 50
       const tint = `--tint:var(--${CATS[c] ?? 'ring'})`
       rows += `<tr class="cat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="grip" data-grip title="Drag to move">⠿</span>${dot(c)}<span class="nm">${esc(c)}</span>${reps.length + its.length ? `<button class="subs" data-subs="${esc(c)}" aria-expanded="${state.openSubs.has(c)}" title="${state.openSubs.has(c) ? 'Hide' : 'Show'} the payments that don't come every month">${state.openSubs.has(c) ? '▾' : '▸'} ${reps.length + its.length}</button>` : ''}</span></td>
@@ -459,7 +470,12 @@ function tableCard() {
         ${v.map((x, i) => (isFuture(i + 1) ? planCell(c, i + 1, x) : cell(c, i + 1, x, p[i]))).join('')}${calcCells(c, v)}</tr>`
       const subsOpen = state.openSubs.has(c)
       for (const r of subsOpen ? reps : []) {
-        rows += `<tr class="repeat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell">${esc(r.name)} <button class="tag ${r.guess ? 'guess' : 'you'}" data-repeat="${r.id}" title="Click to change how often it comes">${EVERY[r.every]}</button></span></td><td class="num">${r.every ? kr(r.amount) : ''}</td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.every && r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+        const sug = r.guess
+        const often = `<select class="often" data-rep-every="${r.id}" aria-label="How often ${esc(r.name)} comes">${[[3, 'every quarter'], [6, 'twice a year'], [12, 'once a year'], [1, 'every month']].map(([n, l]) => `<option value="${n}" ${n === r.every ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+        const acts = sug
+          ? `<span class="sugtag">Suggested</span><button class="mini yes" data-rep-apply="${r.id}" title="Add it to your plan">Add</button><button class="mini del" data-rep-del="${r.id}" title="No thanks: not a regular payment" aria-label="No thanks">✕</button>`
+          : `<button class="mini del" data-rep-del="${r.id}" title="Remove from the plan" aria-label="Remove ${esc(r.name)}">✕</button>`
+        rows += `<tr class="repeat tinted ${sug ? 'suggested' : ''}" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="rname">${esc(r.name)}</span>${often}${acts}</span></td><td class="plan"><input class="repamt" data-rep-amount="${r.id}" value="${kr(r.amount)}" aria-label="Amount for ${esc(r.name)}"></td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
       }
       for (const it of subsOpen ? its : []) {
         rows += `<tr class="repeat mine tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><i class="pen">✎</i> ${esc(it.name)} <button class="tag you" data-del-item="${it.id}" title="Remove">you added · ${EVERY[it.every] === 'not regular' ? 'once' : EVERY[it.every]} ✕</button></span></td><td></td>${MONTHS.map((_, i) => { const hit = itemsIn(c, state.year, i + 1).some((x) => x.id === it.id); return `<td class="m future">${hit ? kr(-it.amount) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
@@ -519,14 +535,8 @@ document.addEventListener('click', (e) => {
   if (d.year) { state.year = +d.year; state.selected = null; state.phoneMonth = state.year === TODAY.y ? TODAY.m : 1; return render() }
   if (d.cell) { const [c, m] = d.cell.split('|'); if (isFuture(+m)) return toast(`${LONG[m - 1]} hasn't happened yet: this is your plan.`); return toast(`Would open Payments for ${c}, ${LONG[m - 1]} ${state.year}.`) }
   if (d.usual) { state.plans[state.year][d.usual] = Math.round(usualBase(d.usual) / 50) * 50; toast(`${d.usual}: plan set to your usual month.`); return render() }
-  if (d.repeat) {
-    const r = repeats.find((x) => x.id === d.repeat)
-    const order = [3, 6, 12, 1, 0]; const next = order[(order.indexOf(r.every) + 1) % order.length]
-    r.every = next; r.guess = false
-    r.months = next === 0 ? [] : next === 1 ? MONTHS.map((_, i) => i + 1) : Array.from({ length: 12 / next }, (_, k) => ((r.months[0] ?? 1) - 1 + k * next) % 12 + 1).sort((a, b) => a - b)
-    toast(`${r.name}: ${EVERY[next]}. (In the app this is a small menu.)`)
-    return render()
-  }
+  if (d.repApply) { const r = repeats.find((x) => x.id === d.repApply); r.guess = false; toast(`${r.name} is now in your plan.`); return render() }
+  if (d.repDel) { const i = repeats.findIndex((x) => x.id === d.repDel); const [r] = repeats.splice(i, 1); toast(`${r.name} removed. Its payments count as normal spending again.`); return render() }
   if (d.fold) { state.folded.has(d.fold) ? state.folded.delete(d.fold) : state.folded.add(d.fold); return render() }
   if (d.subs) { state.openSubs.has(d.subs) ? state.openSubs.delete(d.subs) : state.openSubs.add(d.subs); return render() }
   if (d.count) { state.leftOut.delete(+d.count); toast('Counted in the budget again.'); return render() }
@@ -553,6 +563,12 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('change', (e) => {
   const d = e.target.dataset
+  if (d.repEvery) {
+    const r = repeats.find((x) => x.id === d.repEvery), n = +e.target.value
+    r.every = n; r.months = Array.from({ length: 12 / n }, (_, k) => ((r.months[0] ?? 1) - 1 + k * n) % 12 + 1).sort((a, b) => a - b)
+    return render()
+  }
+  if (d.repAmount) { const v = parseKr(e.target.value); if (v) repeats.find((x) => x.id === d.repAmount).amount = v; return render() }
   if (d.month) {
     const [c, m] = d.month.split('|'), v = e.target.value.trim() === '' ? null : parseKr(e.target.value)
     const y = (state.monthPlans[state.year] ??= {}), row = (y[c] ??= {})
@@ -564,7 +580,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'acct') { state.account = e.target.value; return render() }
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.month || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
+  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.repAmount || e.target.dataset?.month || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
   if (e.key === 'Escape' && e.target.dataset?.head) { e.target.textContent = state.groups.find((g) => g.id === e.target.dataset.head).title; e.target.blur() }
 })
 // Renaming a headline: click its name, type, then Enter or click away. Your own rows follow the new name.

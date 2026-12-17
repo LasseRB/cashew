@@ -345,8 +345,11 @@ i.sorting{background:repeating-linear-gradient(135deg,var(--warn) 0 4px,color-mi
 .catgrid .grip svg{width:14px;height:14px}
 .catgrid .dash-card:hover .grip,.catgrid .grip:focus-visible,.catgrid .lifted .grip{opacity:1}
 .catgrid .cat>button.pick{padding-left:20px}
+.catgrid .cat{position:relative}
+.catdot{position:absolute;z-index:1;top:5px;left:18px;width:22px;height:22px}
+.catgrid .cat>button.pick{padding-left:42px}
 .catgrid .dash-card.lifted{background:var(--frame);border-radius:6px}
-@media(pointer:coarse){.catgrid .grip{opacity:1;width:32px;height:36px;margin-top:-18px;left:-6px}.catgrid .cat>button.pick{padding-left:28px}}
+@media(pointer:coarse){.catgrid .grip{opacity:1;width:32px;height:36px;margin-top:-18px;left:-6px}.catgrid .cat>button.pick{padding-left:58px}.catdot{left:24px;top:1px;width:32px;height:32px}.catdot .dot{width:14px;height:14px}}
 
 /* Sign-in and legal links */
 .signin-form{display:grid;gap:8px;padding:16px;max-width:380px}

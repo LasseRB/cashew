@@ -34,7 +34,7 @@ function reorder(layout) {
   emit('reorder', layout.map((l) => l.id).filter((id) => props.categories.includes(id)))
 }
 const openColorMenu = useColorMenu()
-// Right-click a category (or press the menu key on it) to rename, colour or delete it.
+// Press its dot, right-click a category (or press the menu key on it) to rename, colour or delete it.
 function chooseColor(event, name) {
   if (!props.categories.includes(name)) return
   openColorMenu(event, { label: `Colour for ${name}`, value: props.categoryColor(name), onPick: (c) => emit('set-color', name, c),
@@ -99,11 +99,16 @@ function drop(event, category) {
         v-bind="calcValue(`${row.name}, ${period}`, row.value, direction, { shift: false })"
       >
         <button
+          v-if="categories.includes(row.name)" type="button" class="swatchbtn catdot"
+          :aria-label="`Colour, name or delete for ${row.name}`" title="Choose a colour, rename or delete"
+          @click="chooseColor($event, row.name)"
+        ><i class="dot" :class="{ none: !categoryColor(row.name) }" :style="{ background: colorVar(categoryColor(row.name)) }"></i></button>
+        <button
           class="pick" :aria-pressed="selected.includes(row.name)" title="Click to show only this category; shift-click to add it to the filter"
           @mousedown="$event.shiftKey && $event.preventDefault()" @click="$emit('select', row.name, $event.shiftKey)"
         >
           <span class="row1">
-            <span class="cname"><i v-if="categoryColor(row.name)" class="dot" :style="{ background: colorVar(categoryColor(row.name)) }"></i>{{ row.name }}</span>
+            <span class="cname">{{ row.name }}</span>
             <span><b>{{ kr(row.value) }}</b> <small>{{ share(row.value) }}%</small></span>
           </span>
           <span class="track"><i :style="{ width: `${(row.value / max) * 100}%`, background: colorVar(categoryColor(row.name)) }"></i></span>
@@ -116,6 +121,6 @@ function drop(event, category) {
       <input v-model="name" placeholder="New category" maxlength="30" aria-label="New category name" @input="error = ''" />
       <button>Add</button>
     </form>
-    <div class="sfoot" :class="{ help: !error }" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Right-click to rename, colour or delete.' }}</div>
+    <div class="sfoot" :class="{ help: !error }" role="status">{{ error || 'Drag a category by its grip to reorder. Drag a payment onto a category to sort it. Press its dot (or right-click) to rename, colour or delete.' }}</div>
   </aside>
 </template>

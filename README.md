@@ -218,7 +218,7 @@ between two accounts can then share one. The sidebar and the category menus list
 categories shown for that direction, plus any other one a payment already has (so the
 amounts always add up). The starting categories begin on their usual side, your own on
 the side you added them. Older saved choices with two lists keep their sides.
-Right-click a category to rename it (its payments, colour and saved choices follow), give it a
+Press the dot before a category (or right-click it) to rename it (its payments, colour and saved choices follow), give it a
 colour, or delete it (moving its payments to another category first).
 
 Filtering by category: click a category in the sidebar to show only its payments (click it

@@ -91,6 +91,11 @@ td.m:hover{background:var(--muted)}
 td.m.over{background:color-mix(in oklab,var(--warn) 11%,transparent)}
 td.m.over::after{content:'';display:inline-block;width:6px;height:6px;border-radius:9px;background:var(--warn);margin-left:4px;vertical-align:2px}
 td.m.future{color:var(--muted-fg);font-style:italic}
+td.m.edit{padding:0 3px;cursor:text}
+td.m.edit input{width:100%;min-width:52px;height:30px;border:1px solid transparent;background:transparent;box-shadow:none;text-align:right;font:inherit;font-style:italic;color:var(--muted-fg);padding:0 5px;border-radius:7px}
+td.m.edit input:hover{border-color:var(--input);background:var(--card)}
+td.m.edit input:focus{border-color:var(--ring);background:var(--card);font-style:normal;color:var(--fg);outline:none}
+td.m.edit.own input{font-style:normal;color:var(--fg);font-weight:500;background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
 td.m.now{background:color-mix(in oklab,var(--muted) 70%,transparent)}
 th.now{color:var(--fg)}
 td.calc{font-variant-numeric:tabular-nums;font-size:13px;background:color-mix(in oklab,var(--muted) 60%,transparent)}
@@ -200,7 +205,7 @@ form.add input,form.add select{width:100%}
 </header>
 
 <main>
-  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: fold a headline with ▾, scroll the table (the months stay put), click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, and switch to 2027 for the first-visit screen.</div>
+  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: type straight into a month in 2027, fold a headline with ▾, scroll the table (the months stay put), click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, and switch to 2027 for the first-visit screen.</div>
 
   <div class="titlebar">
     <div><small id="acctName">All accounts</small><h1 id="title">Budget for 2026</h1></div>
@@ -304,6 +309,7 @@ const state = {
     { id: 'o2', name: 'After fixed costs', terms: [[1, 'Money in'], [-1, 'Fixed costs']] },
   ],
   phoneMonth: TODAY.m,
+  monthPlans: {},
   folded: new Set(), // headlines folded to their total
   openSubs: new Set(['Home', 'Subscriptions', 'Groceries', 'Eating out', 'Transport', 'Health', 'Shopping', 'Fun', 'Saving']), // everything shows until you fold it
   adding: null, // 'item' | 'row'
@@ -332,7 +338,11 @@ const shareOf = (cat) => { if (state.account === 'all') return 1; const all = us
 const planOf = (cat) => state.plans[state.year]?.[cat] ?? null
 const repeatsIn = (cat, m) => repeats.filter((r) => r.cat === cat && r.every && r.months.includes(m) && (state.account === 'all' || r.account === state.account))
 const itemsIn = (cat, y, m) => state.items.filter((i) => i.cat === cat && (i.every ? (i.year < y || (i.year === y && i.month <= m)) && ((m - i.month) % i.every + i.every) % i.every === 0 : i.year === y && i.month === m))
+// A month you typed yourself wins over the monthly plan and the payments we found: { year: { cat: { month: kr } } }.
+const ownMonth = (cat, m) => state.monthPlans[state.year]?.[cat]?.[m]
 function planned(cat, m) {
+  const own = ownMonth(cat, m)
+  if (own != null) return own * shareOf(cat)
   const base = planOf(cat)
   if (base === null && !IN.includes(cat)) return null
   if (IN.includes(cat)) return usualAll(cat) + itemsIn(cat, state.year, m).reduce((s, i) => s + i.amount, 0)
@@ -405,6 +415,12 @@ function firstVisit() {
   </div></section>`
 }
 
+// A month still to come: type your own amount for it. Empty it again to go back to the plan.
+function planCell(c, m, v) {
+  const own = ownMonth(c, m) != null
+  return `<td class="m future edit ${own ? 'own' : ''}"><input data-month="${esc(c)}|${m}" value="${v ? kr(v) : ''}" placeholder="–" aria-label="Plan for ${esc(c)} in ${LONG[m - 1]}" title="${own ? 'You typed this. Empty it to use the plan again.' : `Type your own amount for ${LONG[m - 1]}`}"></td>`
+}
+
 function cell(name, m, v, plan) {
   const cls = ['m']
   if (isFuture(m)) cls.push('future')
@@ -440,7 +456,7 @@ function tableCard() {
       const tint = `--tint:var(--${CATS[c] ?? 'ring'})`
       rows += `<tr class="cat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="grip" data-grip title="Drag to move">⠿</span>${dot(c)}<span class="nm">${esc(c)}</span>${reps.length + its.length ? `<button class="subs" data-subs="${esc(c)}" aria-expanded="${state.openSubs.has(c)}" title="${state.openSubs.has(c) ? 'Hide' : 'Show'} the payments that don't come every month">${state.openSubs.has(c) ? '▾' : '▸'} ${reps.length + its.length}</button>` : ''}</span></td>
         <td class="plan"><input value="${kr((planOf(c) ?? 0) * shareOf(c))}" data-plan="${esc(c)}" aria-label="Plan a month for ${esc(c)}">${extra.map((e) => `<span class="extra">${e}</span>`).join('')}${state.account === 'all' && Math.abs(u - (planOf(c) ?? 0)) > 50 ? `<button class="link" data-usual="${esc(c)}" title="Your usual month, without the payments that come every quarter or year">Use usual: ${kr(u)}</button>` : ''}</td>
-        ${v.map((x, i) => cell(c, i + 1, x, p[i])).join('')}${calcCells(c, v)}</tr>`
+        ${v.map((x, i) => (isFuture(i + 1) ? planCell(c, i + 1, x) : cell(c, i + 1, x, p[i]))).join('')}${calcCells(c, v)}</tr>`
       const subsOpen = state.openSubs.has(c)
       for (const r of subsOpen ? reps : []) {
         rows += `<tr class="repeat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell">${esc(r.name)} <button class="tag ${r.guess ? 'guess' : 'you'}" data-repeat="${r.id}" title="Click to change how often it comes">${EVERY[r.every]}</button></span></td><td class="num">${r.every ? kr(r.amount) : ''}</td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.every && r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
@@ -537,12 +553,18 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('change', (e) => {
   const d = e.target.dataset
+  if (d.month) {
+    const [c, m] = d.month.split('|'), v = e.target.value.trim() === '' ? null : parseKr(e.target.value)
+    const y = (state.monthPlans[state.year] ??= {}), row = (y[c] ??= {})
+    if (v === null) delete row[m]; else row[m] = shareOf(c) ? v / shareOf(c) : v
+    return render()
+  }
   if (d.plan) { const v = parseKr(e.target.value); if (v === null) return render(); state.plans[state.year][d.plan] = shareOf(d.plan) ? v / shareOf(d.plan) : v; return render() }
   if (d.calc) { state.calc[+d.calc] = e.target.value; return render() }
   if (e.target.id === 'acct') { state.account = e.target.value; return render() }
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
+  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.month || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
   if (e.key === 'Escape' && e.target.dataset?.head) { e.target.textContent = state.groups.find((g) => g.id === e.target.dataset.head).title; e.target.blur() }
 })
 // Renaming a headline: click its name, type, then Enter or click away. Your own rows follow the new name.

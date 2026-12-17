@@ -78,11 +78,13 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 96px}
 button{border-radius:8px}
 
 /* Year table */
-.tablewrap{overflow-x:auto}
+.tablewrap{overflow:auto;max-height:calc(100vh - 150px);overscroll-behavior:contain}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
-th,td{padding:0 7px;height:46px;text-align:right;white-space:nowrap;border-bottom:1px solid color-mix(in oklab,var(--border) 65%,transparent)}
+th,td{padding:0 8px;height:46px;text-align:right;white-space:nowrap;border-bottom:1px solid color-mix(in oklab,var(--border) 65%,transparent);border-right:1px solid color-mix(in oklab,var(--border) 55%,transparent)}
+th:last-child,td:last-child,td[colspan]{border-right:0}
 .tablewrap{border-radius:16px}
-th{font-weight:500;color:var(--muted-fg);font-size:12px;position:sticky;top:0;background:var(--card);z-index:1}
+th{font-weight:500;color:var(--muted-fg);font-size:12px;position:sticky;top:0;background:var(--card);z-index:3;box-shadow:0 1px 0 var(--border)}
+tr th:first-child{z-index:5}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:2;min-width:170px;max-width:230px;white-space:normal}
 td.m{font-variant-numeric:tabular-nums;font-size:13px;cursor:pointer;min-width:52px}
 td.m:hover{background:var(--muted)}
@@ -115,6 +117,15 @@ tr.drop-into td{box-shadow:inset 0 -2px 0 var(--c-blue)}
 .htitle:focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in oklab,var(--c-blue) 45%,transparent)}
 tr.emptyhead td{text-align:left;color:var(--muted-fg);font-size:13px;height:52px;border:1.5px dashed var(--border);border-radius:10px;background:color-mix(in oklab,var(--muted) 40%,var(--card))}
 tr.addhead td{text-align:left;height:56px}
+.fold{width:22px;height:22px;padding:0;border:0;box-shadow:none;background:none;justify-content:center;color:var(--muted-fg);border-radius:6px;flex:none;transition:transform .15s}
+.fold:hover{background:var(--muted);color:var(--fg)}
+.fold.shut{transform:rotate(-90deg)}
+.fold-gap{display:inline-block;width:22px;flex:none}
+.subs{height:20px;padding:0 7px;border:0;box-shadow:none;border-radius:99px;font-size:11px;font-weight:500;background:color-mix(in oklab,var(--tint,var(--ring)) 14%,var(--card));color:var(--muted-fg)}
+.subs:hover{color:var(--fg)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar button{height:30px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.fold{transition:none}}
 tr.addhead td>*{vertical-align:middle}
 tr.addhead span{color:var(--muted-fg);font-size:13px;margin-left:10px}
 .plus{width:32px;height:32px;border-radius:99px;justify-content:center;font-size:18px;padding:0}
@@ -186,7 +197,7 @@ form.add input,form.add select{width:100%}
 </header>
 
 <main>
-  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, and switch to 2027 for the first-visit screen.</div>
+  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: fold a headline with ▾, scroll the table (the months stay put), click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, and switch to 2027 for the first-visit screen.</div>
 
   <div class="titlebar">
     <div><small id="acctName">All accounts</small><h1 id="title">Budget for 2026</h1></div>
@@ -290,7 +301,8 @@ const state = {
     { id: 'o2', name: 'After fixed costs', terms: [[1, 'Money in'], [-1, 'Fixed costs']] },
   ],
   phoneMonth: TODAY.m,
-  showYear: false,
+  folded: new Set(), // headlines folded to their total
+  openSubs: new Set(), // categories whose regular and added payments are shown
   adding: null, // 'item' | 'row'
 }
 
@@ -371,12 +383,14 @@ const dot = (c) => `<span class="dot" style="background:var(--${CATS[c] ?? 'ring
 const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2600) }
 
 function render() {
+  const keep = $('.tablewrap'), sx = keep?.scrollLeft ?? 0, sy = keep?.scrollTop ?? 0
   $('#acctName').textContent = { all: 'All accounts', day: 'Everyday', home: 'Shared home' }[state.account]
   $('#title').textContent = `Budget for ${state.year}`
   $('#years').innerHTML = [2026, 2027].map((y) => `<button class="${y === state.year ? 'on' : ''}" data-year="${y}">${y}</button>`).join('')
   const body = $('#body')
   if (!state.plans[state.year]) { body.innerHTML = firstVisit(); return }
   body.innerHTML = tableCard() + sideCards()
+  const tw = $('.tablewrap'); if (tw) { tw.scrollLeft = sx; tw.scrollTop = sy }
 }
 
 function firstVisit() {
@@ -411,22 +425,24 @@ function tableCard() {
     const vals = rowValues(g.title), plan = rowPlan(g.title)
     const monthly = cats.reduce((s, c) => s + (planOf(c) ?? 0) * shareOf(c), 0)
     const title = g.id === 'none' ? `<span class="nm">${esc(g.title)}</span>` : `<span class="nm htitle" contenteditable="plaintext-only" spellcheck="false" data-head="${g.id}" title="Click to rename">${esc(g.title)}</span>`
-    rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell">${title}</span></td><td class="num">${cats.length ? kr(monthly) : ''}</td>${cats.length ? vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals) : `<td colspan="${span - 1}"></td>`}</tr>`
+    const shut = state.folded.has(g.id)
+    rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell">${cats.length ? `<button class="fold ${shut ? 'shut' : ''}" data-fold="${g.id}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} the categories under ${esc(g.title)}">▾</button>` : '<span class="fold-gap"></span>'}${title}${shut ? `<small>${cats.length} ${cats.length === 1 ? 'category' : 'categories'}</small>` : ''}</span></td><td class="num">${cats.length ? kr(monthly) : ''}</td>${cats.length ? vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals) : `<td colspan="${span - 1}"></td>`}</tr>`
     if (!cats.length) rows += `<tr class="emptyhead" data-drop-group="${g.id}"><td colspan="${span + 1}">Drag categories here</td></tr>`
-    for (const c of cats) {
+    for (const c of shut ? [] : cats) {
       const v = rowValues(c), p = rowPlan(c)
       const reps = repeats.filter((r) => r.cat === c && (state.account === 'all' || r.account === state.account))
       const its = state.items.filter((i) => i.cat === c && (i.year === state.year || (i.every && i.year < state.year)))
       const extra = [...reps.filter((r) => r.every).map((r) => `+ ${kr(r.amount)} ${r.every === 12 ? `in ${MONTHS[r.months[0] - 1]}` : r.every === 6 ? 'twice a year' : 'a quarter'}`), ...its.map((i) => `+ ${kr(-i.amount)} in ${MONTHS[i.month - 1]}`)]
       const u = Math.round(usualBase(c) / 50) * 50
       const tint = `--tint:var(--${CATS[c] ?? 'ring'})`
-      rows += `<tr class="cat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="grip" data-grip title="Drag to move">⠿</span>${dot(c)}<span class="nm">${esc(c)}</span></span></td>
+      rows += `<tr class="cat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="grip" data-grip title="Drag to move">⠿</span>${dot(c)}<span class="nm">${esc(c)}</span>${reps.length + its.length ? `<button class="subs" data-subs="${esc(c)}" aria-expanded="${state.openSubs.has(c)}" title="${state.openSubs.has(c) ? 'Hide' : 'Show'} the payments that don't come every month">${state.openSubs.has(c) ? '▾' : '▸'} ${reps.length + its.length}</button>` : ''}</span></td>
         <td class="plan"><input value="${kr((planOf(c) ?? 0) * shareOf(c))}" data-plan="${esc(c)}" aria-label="Plan a month for ${esc(c)}">${extra.map((e) => `<span class="extra">${e}</span>`).join('')}${state.account === 'all' && Math.abs(u - (planOf(c) ?? 0)) > 50 ? `<button class="link" data-usual="${esc(c)}" title="Your usual month, without the payments that come every quarter or year">Use usual: ${kr(u)}</button>` : ''}</td>
         ${v.map((x, i) => cell(c, i + 1, x, p[i])).join('')}${calcCells(c, v)}</tr>`
-      for (const r of reps) {
+      const subsOpen = state.openSubs.has(c)
+      for (const r of subsOpen ? reps : []) {
         rows += `<tr class="repeat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell">${esc(r.name)} <button class="tag ${r.guess ? 'guess' : 'you'}" data-repeat="${r.id}" title="Click to change how often it comes">${EVERY[r.every]}</button></span></td><td class="num">${r.every ? kr(r.amount) : ''}</td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.every && r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
       }
-      for (const it of its) {
+      for (const it of subsOpen ? its : []) {
         rows += `<tr class="repeat mine tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><i class="pen">✎</i> ${esc(it.name)} <button class="tag you" data-del-item="${it.id}" title="Remove">you added · ${EVERY[it.every] === 'not regular' ? 'once' : EVERY[it.every]} ✕</button></span></td><td></td>${MONTHS.map((_, i) => { const hit = itemsIn(c, state.year, i + 1).some((x) => x.id === it.id); return `<td class="m future">${hit ? kr(-it.amount) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
       }
     }
@@ -447,7 +463,8 @@ function tableCard() {
     rows += `<tr class="cat ${state.selected === r.name ? 'sel' : ''}"><td><span class="namecell"><span class="nm">${esc(r.name)}</span> <small>= ${r.terms.map(([s, n], k) => `${k ? (s < 0 ? ' − ' : ' + ') : s < 0 ? '−' : ''}${esc(n)}`).join('')}</small> <button class="tag you" data-del-row="${r.id}" title="Remove">✕</button></span></td><td></td>${v.map((x, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${x < 0 ? '−' : ''}${kr(x)}</td>`).join('')}${calcCells(r.name, v)}</tr>`
   }
   rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button></div></td></tr>`
-  return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Type an amount in "Plan a month" to change it. Click a headline to rename it, and drag a category by ⠿ to move it. Months still to come show your plan in grey; a small orange dot means a month went over.</p></div></div>
+  return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Type an amount in "Plan a month" to change it. Click a headline to rename it, and drag a category by ⠿ to move it. ▾ folds a headline; the small number by a category shows its payments that don't come every month. Months still to come show your plan in grey; a small orange dot means a month went over.</p></div></div>
+  <div class="toolbar" style="margin-bottom:12px"><button data-act="fold-all">Show headlines only</button><button data-act="unfold-all">Show everything</button></div>
   <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
   <p class="soft foot">Purple tags are payments we found that come every quarter or once a year: we plan them in the month they're due instead of spreading them out. Blue ones you added yourself.${state.account !== 'all' ? ' Only categories this account has payments in are shown.' : ''}</p></section>`
 }
@@ -499,6 +516,8 @@ document.addEventListener('click', (e) => {
     toast(`${r.name}: ${EVERY[next]}. (In the app this is a small menu.)`)
     return render()
   }
+  if (d.fold) { state.folded.has(d.fold) ? state.folded.delete(d.fold) : state.folded.add(d.fold); return render() }
+  if (d.subs) { state.openSubs.has(d.subs) ? state.openSubs.delete(d.subs) : state.openSubs.add(d.subs); return render() }
   if (d.count) { state.leftOut.delete(+d.count); toast('Counted in the budget again.'); return render() }
   if (d.leave) { state.leftOut.add(+d.leave); toast('Left out of the budget. Undo with "Count it again".'); return render() }
   if (d.delItem) { state.items = state.items.filter((i) => i.id !== d.delItem); return render() }
@@ -515,6 +534,8 @@ document.addEventListener('click', (e) => {
     const el = $(`[data-head="${id}"]`); el.focus(); getSelection().selectAllChildren(el)
     return
   }
+  if (act === 'fold-all') { state.groups.forEach((g) => state.folded.add(g.id)); state.folded.add('none'); state.openSubs.clear(); return render() }
+  if (act === 'unfold-all') { state.folded.clear(); OUT.forEach((c) => state.openSubs.add(c)); return render() }
   if (act === 'cancel') { state.adding = null; return render() }
   if (act === 'more-term') { const terms = $('#terms'); const s = terms.querySelector('select[name=s]').cloneNode(true); const t = terms.querySelector('select[name=t]').cloneNode(true); terms.insertBefore(s, b); terms.insertBefore(t, b); return }
   if (act === 'pm-1' || act === 'pm+1') { state.phoneMonth = Math.min(12, Math.max(1, state.phoneMonth + (act === 'pm-1' ? -1 : 1))); return render() }

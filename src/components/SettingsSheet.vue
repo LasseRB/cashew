@@ -179,6 +179,19 @@ function onKey(e) {
               </span>
             </label>
           </section>
+          <section class="settings-form" aria-labelledby="app-notes">
+            <span id="app-notes" class="settings-label">Feedback</span>
+            <label class="settings-check">
+              <input v-model="appSettings.notesOn" type="checkbox" />
+              <span>
+                <strong>Notes on the app</strong>
+                <small>
+                  Adds an "Add a note" button in the bottom right corner. Click it, click anything in the app,
+                  and write what is missing, confusing or wrong. Your notes are passed on to whoever builds cashew.
+                </small>
+              </span>
+            </label>
+          </section>
         </template>
         <template v-else>
         <form class="settings-form" @submit.prevent="saveName">

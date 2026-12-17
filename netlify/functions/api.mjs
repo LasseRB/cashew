@@ -11,21 +11,16 @@
 //   RESEND_API_KEY  an API key from resend.com
 //   NOTIFY_EMAIL    where the email goes (with Resend's test sender: your Resend account's email)
 //   NOTIFY_FROM     optional sender, once you have a domain verified at Resend
+// Notes on the app (server/feedback.js), and a daily email about new ones (feedback-digest.mjs):
+//   OWNER_EMAILS    who sees everyone's notes: their sign-in emails, comma between them
+//                   (without it: NOTIFY_EMAIL)
 // Only until each person has signed in once with Netlify Identity (then delete them):
 //   APP_EMAIL       the email of the person who used APP_PASSWORD: they keep their data
 //   APP_EMAIL_2     the same for APP_PASSWORD_2
-import { getStore } from '@netlify/blobs'
 import { netlifyIdentity } from '../../server/auth/netlify-identity.js'
 import { createApp } from '../../server/core.js'
 import { createClient } from '../../server/enablebanking.js'
-import { sqlChoices } from '../../server/choices.js'
-import { noNotify, resendNotify } from '../../server/notify.js'
-import { sqlWaitlist } from '../../server/waitlist.js'
-import { sqlStore, withFallback } from '../../server/db/index.js'
-import { supabaseDatabase } from '../../server/db/supabase.js'
-import { blobStore } from '../../server/stores.js'
-
-const env = (name) => (globalThis.Netlify?.env?.get(name) ?? process.env[name] ?? '').trim()
+import { env, notifier, owners, storage } from '../setup.mjs'
 
 function privateKey() {
   const b64 = env('EB_PRIVATE_KEY_BASE64')
@@ -41,16 +36,6 @@ function setupProblem() {
   return null
 }
 
-// The database when one is set, reading anything it lacks from Netlify Blobs (where the
-// state was kept before) and copying it over. Netlify Database would plug in the same way:
-//   withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)   (README, "The database")
-// Choices in the app and the waitlist get their own tables (one row each) when there is a database.
-function storage() {
-  const blobs = blobStore(getStore('cashew', { consistency: 'strong' }))
-  const db = supabaseDatabase({ url: env('SUPABASE_DB_URL'), ca: env('SUPABASE_DB_CA') })
-  return db ? { store: withFallback(sqlStore(db), blobs), choices: sqlChoices(db), waitlist: sqlWaitlist(db) } : { store: blobs }
-}
-
 let handle
 function app(origin) {
   if (handle) return handle
@@ -62,7 +47,8 @@ function app(origin) {
     appUrl,
     redirectUrl: `${appUrl}/api/callback`, // register this at Enable Banking
     auth: netlifyIdentity(),
-    notify: resendNotify({ apiKey: env('RESEND_API_KEY'), to: env('NOTIFY_EMAIL'), from: env('NOTIFY_FROM') }) ?? noNotify,
+    notify: notifier(),
+    owners: owners(),
     legacyAccounts: { [env('APP_EMAIL')]: '1', [env('APP_EMAIL_2')]: '2' },
     problem,
   })

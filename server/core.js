@@ -4,6 +4,7 @@
 import { randomBytes } from 'node:crypto'
 import { checkChanges, entryKey } from '../src/lib/choiceEntries.js'
 import { storeChoices } from './choices.js'
+import { cleanNote, storeFeedback } from './feedback.js'
 import { noNotify } from './notify.js'
 import { cleanEmail, storeWaitlist } from './waitlist.js'
 import { accountInfo, accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
@@ -32,15 +33,21 @@ const PENDING_MINUTES = 30 // how long a bank login may take
 //   waitlist     where sign-ups from the landing page go (server/waitlist.js); by default
 //                under one key in `store`
 //   notify       sends an email to whoever runs cashew (server/notify.js); by default nothing
+//   feedback     where notes left on the app go (server/feedback.js); by default under one
+//                key in `store`
+//   owners       emails of the people who run cashew: they see everyone's notes on the app.
+//                Without sign-in (local) the one person is an owner.
 //
 // Each person's bank connection and data live under an account id. The first account,
 // '1', keeps the old store keys ('session', 'cache', 'history'); others are prefixed
 // ('u2-session'). The app keeps its saved choices per account id too.
-export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null, choices = null, waitlist = null, notify = noNotify }) {
+export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null, choices = null, waitlist = null, notify = noNotify, feedback = null, owners = [] }) {
   if (!auth) throw new Error('createApp needs an auth adapter (server/auth/).')
   const keyFor = (account, name) => (account === '1' ? name : `u${account}-${name}`)
   const choiceStore = choices ?? storeChoices(store, keyFor)
   const waitlistStore = waitlist ?? storeWaitlist(store)
+  const notes = feedback ?? storeFeedback(store)
+  const ownerEmails = new Set(owners.map((e) => String(e).trim().toLowerCase()).filter(Boolean))
   const legacy = Object.fromEntries(
     Object.entries(legacyAccounts).filter(([email, id]) => email && id).map(([email, id]) => [email.trim().toLowerCase(), String(id)]),
   )
@@ -296,6 +303,41 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       return { ok: true }
     },
 
+    // Notes on the app (server/feedback.js). Owners see and handle everyone's; others their own.
+    'GET /api/feedback': async (req) => {
+      const owner = isOwner(req.who)
+      const all = await notes.list()
+      return { owner, me: userOf(req), notes: owner ? all : all.filter((n) => n.account === userOf(req)) }
+    },
+    'POST /api/feedback': async (req) => {
+      const { note, error } = cleanNote(parse(req.body))
+      if (error) throw fail(400, error)
+      const who = req.who
+      const saved = {
+        id: randomBytes(8).toString('hex'),
+        account: userOf(req),
+        author: { name: who.firstName || who.name || (who.email ? who.email.split('@')[0] : null), email: who.email },
+        ...note,
+        createdAt: new Date().toISOString(),
+        status: 'open',
+        doneAt: null,
+      }
+      await notes.add(saved)
+      return { note: saved }
+    },
+    'POST /api/feedback/status': async (req) => {
+      const { id, status } = parse(req.body)
+      if (!['open', 'done'].includes(status)) throw fail(400, 'That is not a status a note can have.')
+      await mayChange(req, id)
+      return { note: await notes.update(id, { status, doneAt: status === 'done' ? new Date().toISOString() : null }) }
+    },
+    'POST /api/feedback/delete': async (req) => {
+      const { id } = parse(req.body)
+      await mayChange(req, id)
+      await notes.remove(id)
+      return { deleted: id }
+    },
+
     'POST /api/disconnect': async (req) => {
       const user = userOf(req)
       const session = await store.get(keyFor(user, 'session'))
@@ -306,11 +348,21 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       return { connected: false }
     },
   }
+  function isOwner(who) {
+    if (!auth.signIn) return true
+    return Boolean(who?.email && ownerEmails.has(who.email.toLowerCase()))
+  }
+  // Only the note's author and the owners may mark it done or delete it.
+  async function mayChange(req, id) {
+    const note = typeof id === 'string' ? (await notes.list()).find((n) => n.id === id) : null
+    if (!note) throw fail(404, 'That note is gone.')
+    if (!isOwner(req.who) && note.account !== userOf(req)) throw fail(403, 'Only the person who wrote it can change that note.')
+  }
   routes['GET /callback'] = routes['GET /api/callback'] // the address registered for local use
 
   const open = new Set(['GET /api/status'])
   const anyone = new Set(['POST /api/waitlist']) // works without sign-in, a bank key or the sign-in service
-  const noBankNeeded = new Set([...open, 'GET /api/choices', 'POST /api/choices'])
+  const noBankNeeded = new Set([...open, 'GET /api/choices', 'POST /api/choices', 'GET /api/feedback', 'POST /api/feedback', 'POST /api/feedback/status', 'POST /api/feedback/delete'])
 
   // req: { method, path, query: URLSearchParams, headers: { lower-case name: value }, body: string, ip }
   return async function handle(req) {

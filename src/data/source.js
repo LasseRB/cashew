@@ -27,7 +27,7 @@ function remembered() {
   }
 }
 
-async function api(path, options = {}) {
+export async function api(path, options = {}) {
   let res
   try {
     res = await fetch(`/api${path}`, { ...options, headers: { 'Content-Type': 'application/json' } })

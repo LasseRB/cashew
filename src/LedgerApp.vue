@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import AppHeader from './components/AppHeader.vue'
 import AppToast from './components/AppToast.vue'
 import CalculatorDrawer from './components/CalculatorDrawer.vue'
+import FeedbackLayer from './components/FeedbackLayer.vue'
 import MonthNav from './components/MonthNav.vue'
 import CategorySidebar from './components/CategorySidebar.vue'
 import ColorMenu from './components/ColorMenu.vue'
@@ -439,6 +440,14 @@ function dismissSuggestion(g) {
   show(`We won't suggest ${g.category} for "${g.name}" again`, [{ label: 'Undo', run: undo }])
 }
 
+// Notes on the app: "Show" on a note goes to the page it was left on.
+function goToNote(page) {
+  openId.value = null
+  if (page.mode) view.mode = page.mode
+  if (page.mode === 'bills' && page.part) view.billsPart = page.part
+  if (page.account && accounts.value.some((a) => a.id === page.account)) view.account = page.account
+}
+
 // For Settings → Bank connection ("Your cards"), which App.vue shows outside this component.
 defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'all')), asOf, accountName, accountColor: ledger.accountColor, setCardDigits: ledger.setCardDigits })
 </script>
@@ -563,6 +572,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
   />
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
   <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyRange = null" @show-months="showStoryMonths" @sort="sortStoryMonths" />
+  <FeedbackLayer v-if="source === 'live'" :view="view" :account-name="accountName" :storage-key="storageKey" @go="goToNote" @toast="show" />
   <AppToast :toast="toast" @dismiss="dismiss" />
   <div class="syncnote" role="status" aria-live="polite">
     <span v-if="updating" class="syncpill"><span class="syncspin" aria-hidden="true"></span>Checking your bank for new payments…</span>

@@ -20,6 +20,9 @@ export function useAppSettings() {
     theme: ['light', 'dark'].includes(saved.theme) ? saved.theme : 'system',
     // Statistics: "Your money over time" folded up to one line.
     balanceFolded: saved.balanceFolded === true,
+    // Notes on the app: a button to point at anything and write what should change
+    // (FeedbackLayer.vue).
+    notesOn: saved.notesOn === true,
   })
   applyTheme(settings.theme)
   watch(() => settings.theme, applyTheme)

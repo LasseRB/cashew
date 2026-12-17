@@ -4,6 +4,7 @@ import { colorVar } from '../lib/colors.js'
 import { UNSORTED, niceStep } from '../lib/finance.js'
 import { initials, kr, monthLabel, monthName as longMonth, periodName, signed } from '../lib/format.js'
 import AppIcon from './AppIcon.vue'
+import BalanceChart from './BalanceChart.vue'
 import DashGrid from './DashGrid.vue'
 import ReviewBanner from './ReviewBanner.vue'
 import { calcPeriod, calcValue } from '../lib/calcCard.js'
@@ -16,6 +17,8 @@ const props = defineProps({
   categoryColor: { type: Function, required: true },
   layout: { type: Array, default: null }, // your card layout, saved in this browser
   from: { type: String, required: true }, // first month chosen in the header
+  transactions: { type: Array, required: true }, // every payment, for the balance chart
+  asOf: { type: String, required: true },
 })
 defineEmits(['show-category', 'update:layout', 'review'])
 
@@ -148,6 +151,7 @@ const trendRow = (c) => {
       text="A short look back, page by page: in and out, where it went, your habits, and the months before."
       @open="$emit('review')"
     />
+    <BalanceChart :transactions="transactions" :account="account" :as-of="asOf" :month="month" />
     <DashGrid :cards="CARDS" :layout="layout" @update:layout="$emit('update:layout', $event)">
       <template #totals>
         <section class="frame" aria-labelledby="sv-totals">

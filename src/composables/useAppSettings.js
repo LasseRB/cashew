@@ -18,6 +18,8 @@ export function useAppSettings() {
     keepUnsorted: saved.keepUnsorted === true,
     // Light or dark: 'light', 'dark' or 'system' (follow your computer or phone).
     theme: ['light', 'dark'].includes(saved.theme) ? saved.theme : 'system',
+    // Statistics: "Your money over time" folded up to one line.
+    balanceFolded: saved.balanceFolded === true,
   })
   applyTheme(settings.theme)
   watch(() => settings.theme, applyTheme)

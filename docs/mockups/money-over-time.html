@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Your money over time</title>
+<style>
+/* Tokens copied from src/styles.css (ReUI look) so the mockup matches the app. */
+:root{--c-red:oklch(.637 .237 25.3);--c-green:oklch(.723 .219 149.6);--bg:oklch(1 0 0);--fg:oklch(.145 0 0);--card:oklch(1 0 0);--muted:oklch(.97 0 0);--muted-fg:oklch(.52 0 0);--frame:oklch(.985 0 0);--border:oklch(.922 0 0);--input:oklch(.922 0 0);--ring:oklch(.708 0 0);--ok:oklch(.696 .17 162);--ok-fg:oklch(.43 .095 166);--warn:oklch(.795 .184 86);--down:oklch(.47 .114 61);--down-line:var(--warn);--xs:0 1px 2px #0000000d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:oklch(.145 0 0);--fg:oklch(.985 0 0);--card:oklch(.205 0 0);--muted:oklch(.269 0 0);--muted-fg:oklch(.708 0 0);--frame:oklch(.178 0 0);--border:oklch(1 0 0/10%);--input:oklch(1 0 0/15%);--ring:oklch(.556 0 0);--ok-fg:oklch(.765 .177 163);--down:oklch(.852 .17 88)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Inter Variable",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;height:32px;border:1px solid var(--input);border-radius:6px;background:var(--card);box-shadow:var(--xs);padding:0 10px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{background:var(--muted)}
+small{color:var(--muted-fg);font-size:12px}
+h1{font-size:22px;letter-spacing:-.02em;margin:0 0 2px;line-height:1.3;font-weight:600}
+h2{font-size:14px;margin:0;font-weight:600}
+.frame{background:var(--frame);border:1px solid var(--border);border-radius:12px;padding:3px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--xs);padding:16px;min-width:0}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 13px;min-height:46px}
+.ffoot{padding:8px 13px 6px;display:block}
+
+/* Fake app chrome, only so the card sits in context */
+header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:10px 20px;border-bottom:1px solid var(--border)}
+.tabs{display:flex;gap:2px;background:var(--muted);padding:3px;border-radius:8px}
+.tabs span{padding:4px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg)}
+.tabs .on{background:var(--card);color:var(--fg);box-shadow:var(--xs)}
+.note{background:color-mix(in oklch,var(--ok) 10%,transparent);border:1px dashed color-mix(in oklch,var(--ok) 40%,transparent);color:var(--ok-fg);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:16px}
+main{max-width:1180px;margin:0 auto;padding:24px 24px 96px}
+.title{margin-bottom:16px}
+
+/* The new card */
+.mt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.mt-label{font-weight:500;font-size:13px;color:var(--muted-fg)}
+.mt-big{font-size:38px;line-height:1.1;letter-spacing:-.03em;font-weight:600;font-variant-numeric:tabular-nums;margin:4px 0}
+.mt-change{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:5px;font-size:12.5px;font-weight:600}
+.up{color:var(--ok-fg)}.down{color:var(--down)}
+.pill.up{background:color-mix(in oklch,var(--ok) 12%,transparent)}
+.pill.down{background:color-mix(in oklch,var(--warn) 16%,transparent)}
+.mt-when{color:var(--muted-fg);font-size:13px}
+.ranges{display:flex;background:var(--muted);padding:3px;border-radius:8px;gap:2px}
+.ranges button{justify-content:center;height:26px;border:0;box-shadow:none;background:none;padding:0 10px;font-size:13px;color:var(--muted-fg)}
+.ranges button.on{background:var(--card);color:var(--fg);box-shadow:var(--xs)}
+.mt-controls{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.ranges[hidden]{display:none}
+.mt-legend .faint{border-top:2px solid var(--muted-fg);opacity:.45}.mt-legend .solid{border-top:2px solid var(--ok)}
+.mt-chart{position:relative;height:300px;margin:18px -4px 0;touch-action:pan-y;cursor:crosshair;user-select:none}
+.mt-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mt-axis{display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+.mt-tip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12px;padding:3px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;font-weight:500}
+.mt-tip[hidden]{display:none}
+.mt-start{position:absolute;right:0;font-size:11px;color:var(--muted-fg);background:var(--card);padding:0 4px;transform:translateY(-50%);pointer-events:none}
+.mt-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted-fg)}
+.mt-legend i{display:inline-block;width:14px;vertical-align:middle;margin-right:5px}
+.mt-legend .dash{border-top:1.5px dashed var(--ring)}
+.mt-legend .dot{width:8px;height:8px;border-radius:9px;border:2px solid var(--card);outline:1.5px solid var(--muted-fg)}
+
+.mt-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:16px}
+.span12{grid-column:span 12}.span7{grid-column:span 7}.span5{grid-column:span 5}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.tiles .panel{padding:12px 14px}
+.tiles span{display:block;font-size:12px;font-weight:500;color:var(--muted-fg)}
+.tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;margin:2px 0}
+.moves{padding:4px 0}
+.move{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--border)}
+.move:first-child{border-top:0}
+.move .ic{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--muted);border:1px solid var(--border)}
+.move b{font-variant-numeric:tabular-nums}
+.move small{display:block}
+.watch{padding:4px 0}
+.acct{display:grid;grid-template-columns:1fr 90px auto;gap:12px;align-items:center;width:100%;height:auto;padding:10px 16px;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;background:none;text-align:left;font-weight:400}
+.acct:first-child{border-top:0}
+.acct.sel{background:var(--muted)}
+.acct strong{font-weight:500;display:block}
+.acct .r{text-align:right;font-variant-numeric:tabular-nums}
+.acct .r b{display:block;font-weight:600}
+.acct svg{width:90px;height:30px}
+.insight{display:flex;gap:10px;align-items:flex-start}
+.insight p{margin:0}
+
+@media(max-width:760px){
+  main{padding:16px 12px 80px}
+  header .tabs{display:none}
+  .mt-big{font-size:32px}
+  .mt-chart{height:220px}
+  .mt-controls{width:100%;align-items:stretch}.ranges{width:100%}.ranges button{flex:1;padding:0}
+  .span7,.span5{grid-column:span 12}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <strong>cashew</strong>
+  <div class="tabs"><span>Overview</span><span>Payments</span><span>Bills &amp; subscriptions</span><span class="on">Statistics</span></div>
+  <small>Mockup · demo numbers</small>
+</header>
+
+<main>
+  <div class="note">Mockup only. Numbers are made up. This card would sit at the top of the Statistics tab. Try <b>This month vs last</b>, drag or hover over the chart, or pick an account on the right.</div>
+  <div class="title"><small id="acctName">All accounts</small><h1>December so far</h1></div>
+
+  <section class="frame" aria-labelledby="mt-h">
+    <div class="fhead"><h2 id="mt-h">Your money over time</h2><small>What you had at the end of each day</small></div>
+    <div class="panel">
+      <div class="mt-top">
+        <div>
+          <div class="mt-label" id="bigLabel">Today</div>
+          <div class="mt-big" id="big">0 kr</div>
+          <div class="mt-change"><span class="pill" id="pill"></span><span class="mt-when" id="when"></span></div>
+        </div>
+        <div class="mt-controls"><div class="ranges" role="tablist" aria-label="Chart" id="modes"></div><div class="ranges" role="tablist" aria-label="Time range" id="ranges"></div></div>
+      </div>
+      <div class="mt-chart" id="chart">
+        <svg id="svg" aria-hidden="true"></svg>
+        <div class="mt-tip" id="tip" hidden></div>
+        <div class="mt-start" id="startTag">Where you started</div>
+      </div>
+      <div class="mt-axis" id="axis"></div>
+      <div class="mt-legend" id="legend">
+        <span><i class="dash"></i>Where you started this period</span>
+        <span><i class="dot"></i>Big payments (5.000 kr or more). Hover to see them.</span>
+      </div>
+    </div>
+    <small class="ffoot">Moves between your own accounts only change "All accounts" if they leave your bank.</small>
+  </section>
+
+  <div class="mt-grid">
+    <section class="frame span12" aria-labelledby="mt-n">
+      <div class="fhead"><h2 id="mt-n">In this period</h2><small id="periodName"></small></div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="frame span7" aria-labelledby="mt-m">
+      <div class="fhead"><h2 id="mt-m">What moved it most</h2><small>One-off payments, not salary or rent</small></div>
+      <div class="panel moves" id="moves" style="padding:0"></div>
+      <small class="ffoot">Click one to find it on the chart.</small>
+    </section>
+
+    <section class="frame span5" aria-labelledby="mt-w">
+      <div class="fhead"><h2 id="mt-w">Your accounts</h2><small id="watchRange"></small></div>
+      <div class="panel watch" id="watch" style="padding:0"></div>
+      <div class="panel insight" style="margin-top:3px">
+        <span>💡</span><p id="insight"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+// ---------- Made-up data: two years of daily balances for four accounts ----------
+const TODAY = new Date(Date.UTC(2026, 11, 17))
+const DAYS = 731
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const iso = (d) => d.toISOString().slice(0, 10)
+const lastBankDay = (y, m) => { const d = new Date(Date.UTC(y, m + 1, 0)); while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() - 1); return d.getUTCDate() }
+
+const ACCOUNTS = [
+  { id: 'day', name: 'Everyday', bal: 9200 },
+  { id: 'bill', name: 'Bills', bal: 5400 },
+  { id: 'save', name: 'Savings', bal: 18500 },
+  { id: 'home', name: 'Shared home', bal: 2600 },
+]
+const series = Object.fromEntries(ACCOUNTS.map((a) => [a.id, []]))
+const events = Object.fromEntries(ACCOUNTS.map((a) => [a.id, []])) // {i, name, amount}
+const dates = []
+for (let i = 0; i < DAYS; i++) {
+  const d = new Date(TODAY); d.setUTCDate(d.getUTCDate() - (DAYS - 1 - i)); dates.push(iso(d))
+  const day = d.getUTCDate(), y = d.getUTCFullYear(), m = d.getUTCMonth(), wd = d.getUTCDay()
+  const add = (id, amount, name) => { ACCOUNTS.find((a) => a.id === id).bal += amount; if (name) events[id].push({ i, name, amount }) }
+  const salary = y === 2026 && m >= 3 ? 29800 : 27500
+  if (day === lastBankDay(y, m)) { add('day', salary, 'Salary'); }
+  if (day === 1) {
+    add('day', -9000, 'To Bills'); add('bill', 9000)
+    add('day', -3500, 'To Savings'); add('save', 3500)
+    add('day', -3000, 'To Shared home'); add('home', 6000)
+    add('bill', -7800, 'Rent')
+  }
+  if (day === 5) add('bill', -[612, 640, 598, 702][m % 4], null)
+  if (day === 12 && m % 3 === 0) add('bill', -2150, null)
+  if ([4, 11, 18, 25].includes(day)) add('home', -(900 + rnd() * 900), null)
+  // everyday spending, more at weekends
+  add('day', -(rnd() * (wd === 5 || wd === 6 ? 1300 : 600)), null)
+  if (rnd() < 0.012) add('day', -(5200 + Math.round(rnd() * 4000)), ['New phone', 'Flights to Lisbon', 'Car repair', 'Winter jacket and boots', 'Dentist'][Math.floor(rnd() * 5)])
+  if (dates[i] === '2025-07-08') add('save', -14000, 'Summer holiday')
+  if (dates[i] === '2026-03-14') add('day', 6400, 'Tax refund')
+  if (dates[i] === '2026-11-21') add('save', -9000, 'New sofa')
+  if (day === 31 && m === 11) add('save', 160, null)
+  for (const a of ACCOUNTS) series[a.id].push(Math.round(a.bal))
+}
+series.all = dates.map((_, i) => ACCOUNTS.reduce((s, a) => s + series[a.id][i], 0))
+// For "All accounts", moves between your own accounts cancel out, so only outside payments show.
+events.all = [...events.day, ...events.bill, ...events.save, ...events.home].filter((e) => !e.name.startsWith('To '))
+
+// ---------- Helpers ----------
+const kr = (v) => `${Math.abs(Math.round(v)).toLocaleString('da-DK')} kr`
+const signed = (v) => `${Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : ''}${kr(v)}`
+const pct = (a, b) => (a ? ((b - a) / Math.abs(a)) * 100 : 0)
+const fmt = (o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o })
+const dayLong = (s) => fmt({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s))
+const dayShort = (s, withYear) => fmt({ day: 'numeric', month: 'short', ...(withYear && { year: '2-digit' }) }).format(new Date(s))
+const monthShort = (s, withYear) => fmt({ month: 'short', ...(withYear && { year: '2-digit' }) }).format(new Date(s))
+const $ = (id) => document.getElementById(id)
+
+const RANGES = [
+  { id: '1W', days: 7, words: 'the past week' },
+  { id: '1M', days: 30, words: 'the past month' },
+  { id: '3M', days: 91, words: 'the past 3 months' },
+  { id: '6M', days: 182, words: 'the past 6 months' },
+  { id: '1Y', days: 365, words: 'the past year' },
+  { id: 'All', days: DAYS, words: 'since your first download' },
+]
+const state = { range: RANGES[2], account: 'all', hover: null, mode: 'time' }
+const MODES = [{ id: 'time', label: 'Over time' }, { id: 'month', label: 'This month vs last' }]
+const isMonth = () => state.mode === 'month'
+// The days of this month so far, and all of last month.
+const thisIdx = dates.flatMap((d, i) => (d.startsWith(dates.at(-1).slice(0, 7)) ? [i] : []))
+const lastMonth = (() => { const d = new Date(dates.at(-1)); d.setUTCDate(0); return iso(d).slice(0, 7) })()
+const lastIdx = dates.flatMap((d, i) => (d.startsWith(lastMonth) ? [i] : []))
+const MON = { this: fmt({ month: 'long' }).format(new Date(dates.at(-1))), last: fmt({ month: 'long' }).format(new Date(`${lastMonth}-15`)) }
+const nth = (n) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10 > 3 ? 0 : n % 10]}`
+const short3 = (m) => m.slice(0, 3)
+
+// ---------- Drawing ----------
+function view() {
+  const all = series[state.account]
+  const from = isMonth() ? lastIdx[0] : Math.max(0, DAYS - state.range.days)
+  return { from, values: all.slice(from), days: dates.slice(from), evs: events[state.account].filter((e) => e.i >= from && Math.abs(e.amount) >= 5000) }
+}
+
+function draw() {
+  $('startTag').hidden = isMonth()
+  $('legend').innerHTML = isMonth()
+    ? `<span><i class="solid"></i>${MON.this} (this month)</span><span><i class="faint"></i>${MON.last}, toned down</span><span><i class="dot"></i>Big payments (5.000 kr or more)</span>`
+    : `<span><i class="dash"></i>Where you started this period</span><span><i class="dot"></i>Big payments (5.000 kr or more). Hover to see them.</span>`
+  if (isMonth()) return drawMonth()
+  const { from, values, days, evs } = view()
+  const el = $('chart'), W = el.clientWidth, H = el.clientHeight, top = 18, bottom = 8
+  let lo = Math.min(...values), hi = Math.max(...values)
+  const pad = (hi - lo) * 0.08 || 500; lo -= pad; hi += pad
+  const x = (i) => (i / (values.length - 1)) * W
+  const y = (v) => top + (1 - (v - lo) / (hi - lo)) * (H - top - bottom)
+  const start = values[0], end = values.at(-1), up = end >= start
+  const col = up ? 'var(--ok)' : 'var(--down-line)'
+  // Stock apps draw a step-less line; balances jump on payday, so steps would be truer, but the
+  // smooth line reads more like what people expect. Line goes through each day's closing value.
+  const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+  const line = `M${pts.join('L')}`
+  const area = `${line}L${W},${H}L0,${H}Z`
+  const grid = [0.25, 0.5, 0.75].map((f) => { const v = lo + (hi - lo) * f; return `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="4" y="${y(v) - 4}" font-size="10.5" fill="var(--muted-fg)">${kr(v)}</text>` }).join('')
+  const zero = lo < 0 ? `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--down-line)" stroke-dasharray="2 3"/>` : ''
+  const dots = evs.map((e) => `<circle cx="${x(e.i - from)}" cy="${y(values[e.i - from])}" r="4" fill="var(--card)" stroke="${e.amount > 0 ? 'var(--ok)' : 'var(--muted-fg)'}" stroke-width="1.6"/>`).join('')
+  let hov = ''
+  if (state.hover != null) {
+    const i = state.hover, hx = x(i), hy = y(values[i])
+    hov = `<line x1="${hx}" x2="${hx}" y1="${top - 6}" y2="${H}" stroke="var(--ring)" stroke-width="1"/>
+      <path d="M${pts.slice(i).join('L')}" fill="none" stroke="var(--card)" stroke-opacity=".55" stroke-width="3"/>
+      <circle cx="${hx}" cy="${hy}" r="5" fill="${col}" stroke="var(--card)" stroke-width="2"/>`
+  }
+  $('svg').innerHTML = `
+    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${zero}
+    <line x1="0" x2="${W}" y1="${y(start)}" y2="${y(start)}" stroke="var(--ring)" stroke-dasharray="4 4"/>
+    <path d="${area}" fill="url(#g)"/>
+    <path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+    ${dots}${hov}`
+  $('startTag').style.top = `${y(start)}px`
+
+  // Axis: 5 labels
+  const spanYears = days[0].slice(0, 4) !== days.at(-1).slice(0, 4)
+  const n = 5
+  $('axis').innerHTML = Array.from({ length: n }, (_, k) => {
+    const d = days[Math.round((k / (n - 1)) * (days.length - 1))]
+    return `<span>${state.range.days > 100 ? monthShort(d, spanYears) : dayShort(d)}</span>`
+  }).join('')
+
+  // Header numbers
+  const i = state.hover ?? values.length - 1
+  const v = values[i], diff = v - start, p = pct(start, v)
+  const dir = diff >= 0 ? 'up' : 'down'
+  $('bigLabel').textContent = state.hover == null ? 'Today' : dayLong(days[i])
+  $('big').textContent = (v < 0 ? '−' : '') + kr(v)
+  $('pill').className = `pill ${dir}`
+  $('pill').textContent = `${diff >= 0 ? '▲' : '▼'} ${signed(diff)} (${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1).replace('.', ',')} %)`
+  $('when').textContent = state.hover == null ? state.range.words : `since ${dayShort(days[0], true)}`
+
+  // Tooltip: what happened that day
+  const tip = $('tip')
+  if (state.hover != null) {
+    const that = events[state.account].filter((e) => e.i === from + i && Math.abs(e.amount) >= 1000)
+    tip.hidden = false
+    tip.textContent = that.length ? that.map((e) => `${e.name} ${signed(e.amount)}`).join(' · ') : dayShort(days[i], true)
+    tip.style.left = `${Math.min(Math.max(x(i), 70), W - 70)}px`
+  } else tip.hidden = true
+}
+
+// This month against last month, both starting on the 1st. Day 1 sits on the left edge.
+function drawMonth() {
+  const all = series[state.account]
+  const a = thisIdx.map((i) => all[i]), b = lastIdx.map((i) => all[i])
+  const el = $('chart'), W = el.clientWidth, H = el.clientHeight, top = 18, bottom = 8
+  let lo = Math.min(...a, ...b), hi = Math.max(...a, ...b)
+  const pad = (hi - lo) * 0.08 || 500; lo -= pad; hi += pad
+  const x = (d) => (d / 30) * W
+  const y = (v) => top + (1 - (v - lo) / (hi - lo)) * (H - top - bottom)
+  const n = a.length, cmp = Math.min(n, b.length) - 1
+  const ahead = a[n - 1] >= b[cmp]
+  const col = ahead ? 'var(--ok)' : 'var(--down-line)'
+  const path = (vs) => `M${vs.map((v, d) => `${x(d).toFixed(1)},${y(v).toFixed(1)}`).join('L')}`
+  const grid = [0.25, 0.5, 0.75].map((f) => { const v = lo + (hi - lo) * f; return `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="4" y="${y(v) - 4}" font-size="10.5" fill="var(--muted-fg)">${kr(v)}</text>` }).join('')
+  const evDots = (idx, vs, faint) => events[state.account].filter((e) => idx.includes(e.i) && Math.abs(e.amount) >= 5000)
+    .map((e) => { const d = idx.indexOf(e.i); return `<circle cx="${x(d)}" cy="${y(vs[d])}" r="${faint ? 3 : 4}" fill="var(--card)" stroke="${faint ? 'var(--muted-fg)' : e.amount > 0 ? 'var(--ok)' : 'var(--muted-fg)'}" stroke-opacity="${faint ? 0.45 : 1}" stroke-width="1.6"/>` }).join('')
+  const h = state.hover
+  let hov = ''
+  if (h != null) {
+    hov = `<line x1="${x(h)}" x2="${x(h)}" y1="${top - 6}" y2="${H}" stroke="var(--ring)"/>`
+    if (h < b.length) hov += `<circle cx="${x(h)}" cy="${y(b[h])}" r="4" fill="var(--muted-fg)" stroke="var(--card)" stroke-width="2"/>`
+    if (h < n) hov += `<circle cx="${x(h)}" cy="${y(a[h])}" r="5" fill="${col}" stroke="var(--card)" stroke-width="2"/>`
+  }
+  $('svg').innerHTML = `
+    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}
+    <path d="${path(b)}" fill="none" stroke="var(--muted-fg)" stroke-opacity=".45" stroke-width="1.75" stroke-linejoin="round"/>
+    <text x="${x(b.length - 1) - 4}" y="${y(b.at(-1)) - 8}" text-anchor="end" font-size="11" fill="var(--muted-fg)">${short3(MON.last)}</text>
+    <path d="${path(a)}L${x(n - 1)},${H}L0,${H}Z" fill="url(#g)"/>
+    <path d="${path(a)}" fill="none" stroke="${col}" stroke-width="2.25" stroke-linejoin="round"/>
+    <circle cx="${x(n - 1)}" cy="${y(a[n - 1])}" r="3.5" fill="${col}"/>
+    <text x="${x(n - 1) + 8}" y="${y(a[n - 1]) + 4}" font-size="11" font-weight="600" fill="var(--fg)">Today</text>
+    ${evDots(lastIdx, b, true)}${evDots(thisIdx, a, false)}${hov}`
+  $('axis').innerHTML = [1, 8, 15, 22, 31].map((d) => `<span>${nth(d)}</span>`).join('')
+
+  // Header: the day you point at (today if none), against the same day last month.
+  const d = h ?? n - 1
+  const tip = $('tip')
+  if (d < n) {
+    const diff = a[d] - b[Math.min(d, b.length - 1)]
+    $('bigLabel').textContent = h == null ? 'Today' : `${d + 1} ${MON.this}`
+    $('big').textContent = (a[d] < 0 ? '−' : '') + kr(a[d])
+    $('pill').className = `pill ${diff >= 0 ? 'up' : 'down'}`
+    $('pill').textContent = `${diff >= 0 ? '▲' : '▼'} ${kr(diff)} ${diff >= 0 ? 'more' : 'less'}`
+    $('when').textContent = `than on ${Math.min(d, b.length - 1) + 1} ${MON.last}`
+  } else {
+    $('bigLabel').textContent = `${d + 1} ${MON.last}`
+    $('big').textContent = kr(b[Math.min(d, b.length - 1)])
+    $('pill').className = 'pill'; $('pill').textContent = ''
+    $('when').textContent = `Last month. ${MON.this} hasn't got here yet.`
+  }
+  if (h != null) {
+    const bits = []
+    if (h < n) bits.push(`${h + 1} ${short3(MON.this)}: ${kr(a[h])}`)
+    if (h < b.length) bits.push(`${h + 1} ${short3(MON.last)}: ${kr(b[h])}`)
+    tip.hidden = false; tip.textContent = bits.join(' · ')
+    tip.style.left = `${Math.min(Math.max(x(h), 110), W - 110)}px`
+  } else tip.hidden = true
+}
+
+function panelsMonth() {
+  const all = series[state.account]
+  const a = thisIdx.map((i) => all[i]), b = lastIdx.map((i) => all[i])
+  const n = a.length, same = b[Math.min(n, b.length) - 1]
+  $('periodName').textContent = `1–${n} ${MON.this}, against the same days in ${MON.last}`
+  $('tiles').innerHTML = [
+    ['Today', kr(a.at(-1)), `${signed(a.at(-1) - same)} against ${n} ${MON.last}`],
+    ['Change since the 1st', signed(a.at(-1) - a[0]), `By now last month: ${signed(same - b[0])}`],
+    ['Lowest so far', kr(Math.min(...a)), `Same days last month: ${kr(Math.min(...b.slice(0, n)))}`],
+    [`${MON.last} ended at`, kr(b.at(-1)), `On ${b.length} ${MON.last}`],
+  ].map(([t, v, c]) => `<div class="panel"><span>${t}</span><b>${v}</b><small>${c}</small></div>`).join('')
+  $('watchRange').textContent = `against ${n} ${MON.last}`
+  $('watch').innerHTML = [{ id: 'all', name: 'All accounts' }, ...ACCOUNTS].map((acc) => {
+    const s = series[acc.id], now = s[thisIdx.at(-1)], then = s[lastIdx[Math.min(n, lastIdx.length) - 1]], up = now >= then
+    const vs = thisIdx.map((i) => s[i]), ps = lastIdx.map((i) => s[i])
+    const lo = Math.min(...vs, ...ps), hi = Math.max(...vs, ...ps)
+    const pl = (arr) => arr.map((v, k) => `${(k / 30) * 90},${28 - ((v - lo) / (hi - lo || 1)) * 26}`).join(' ')
+    return `<button class="acct ${acc.id === state.account ? 'sel' : ''}" data-id="${acc.id}">
+      <span><strong>${acc.name}</strong><small>${kr(now)}</small></span>
+      <svg viewBox="0 0 90 30" style="fill:none"><polyline points="${pl(ps)}" stroke="var(--muted-fg)" stroke-opacity=".4" stroke-width="1.2"/><polyline points="${pl(vs)}" stroke="${up ? 'var(--ok)' : 'var(--down-line)'}" stroke-width="1.5"/></svg>
+      <span class="r"><b class="${up ? 'up' : 'down'}">${signed(now - then)}</b><small>vs last month</small></span>
+    </button>`
+  }).join('')
+  // Where you'd land if the rest of the month goes like last month did.
+  const guess = a.at(-1) + (b.at(-1) - same)
+  $('insight').innerHTML = `If the rest of ${MON.this} goes like the rest of ${MON.last} did, you'll end the month with about <b>${kr(guess)}</b>. That's ${kr(guess - b.at(-1))} ${guess >= b.at(-1) ? 'more' : 'less'} than ${MON.last} ended with.`
+}
+
+function panels() {
+  const { from, values, days, evs } = view()
+  const hiV = Math.max(...values), loV = Math.min(...values)
+  const avg = values.reduce((s, v) => s + v, 0) / values.length
+  const hiDay = days[values.indexOf(hiV)], loDay = days[values.indexOf(loV)]
+  $('periodName').textContent = `${dayShort(days[0], true)} – today`
+  $('tiles').innerHTML = isMonth() ? '' : [
+    ['Highest', kr(hiV), dayShort(hiDay, true)],
+    ['Lowest', (loV < 0 ? '−' : '') + kr(loV), dayShort(loDay, true)],
+    ['Average', kr(avg), 'A typical day'],
+    ['Change', signed(values.at(-1) - values[0]), state.range.words],
+  ].map(([a, b, c]) => `<div class="panel"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')
+
+  // Leave out what comes every month (salary, rent, transfers): those are not news.
+  const regular = (name) => events[state.account].filter((e) => e.name === name).length > 2
+  const big = evs.filter((e) => !regular(e.name)).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, 6).sort((a, b) => b.i - a.i)
+  $('moves').innerHTML = big.length ? big.map((e) => `
+    <div class="move" data-i="${e.i - from}" style="cursor:pointer">
+      <span class="ic">${e.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
+      <span>${e.name}<small>${dayLong(dates[e.i])}</small></span>
+      <b class="${e.amount > 0 ? 'up' : ''}">${signed(e.amount)}</b>
+    </div>`).join('') : '<div class="move"><small>No one-off payments of 5.000 kr or more in this period.</small></div>'
+  document.querySelectorAll('.move[data-i]').forEach((m) => m.onclick = () => { state.hover = isMonth() ? +dates[from + +m.dataset.i].slice(8) - 1 : +m.dataset.i; draw() })
+
+  // Account list with sparklines, like a stock watchlist
+  const f = Math.max(0, DAYS - state.range.days)
+  $('watchRange').textContent = state.range.words
+  $('watch').innerHTML = [{ id: 'all', name: 'All accounts' }, ...ACCOUNTS].map((a) => {
+    const vs = series[a.id].slice(f), s = vs[0], e = vs.at(-1), up = e >= s
+    const lo = Math.min(...vs), hi = Math.max(...vs) || 1
+    const step = Math.max(1, Math.floor(vs.length / 60))
+    const pts = vs.filter((_, k) => k % step === 0 || k === vs.length - 1).map((v, k, arr) => `${(k / (arr.length - 1)) * 90},${28 - ((v - lo) / (hi - lo || 1)) * 26}`).join(' ')
+    return `<button class="acct ${a.id === state.account ? 'sel' : ''}" data-id="${a.id}">
+      <span><strong>${a.name}</strong><small>${kr(e)}</small></span>
+      <svg viewBox="0 0 90 30" style="fill:none"><polyline points="${pts}" stroke="${up ? 'var(--ok)' : 'var(--down-line)'}" stroke-width="1.5"/></svg>
+      <span class="r"><b class="${up ? 'up' : 'down'}">${signed(e - s)}</b><small>${pct(s, e) >= 0 ? '+' : '−'}${Math.abs(pct(s, e)).toFixed(1).replace('.', ',')} %</small></span>
+    </button>`
+  }).join('')
+  document.querySelectorAll('.acct').forEach((b) => b.onclick = () => { state.account = b.dataset.id; state.hover = null; $('acctName').textContent = b.querySelector('strong').textContent; render() })
+
+  if (isMonth()) return panelsMonth()
+  // One plain-words insight
+  const day = series.day.slice(f)
+  const byDom = {}
+  day.forEach((v, k) => { const dm = +dates[f + k].slice(8); (byDom[dm] ??= []).push(v) })
+  const lowDom = Object.entries(byDom).map(([d, vs]) => [d, vs.reduce((s, v) => s + v, 0) / vs.length]).sort((a, b) => a[1] - b[1])[0][0]
+  $('insight').innerHTML = `Your Everyday account is usually lowest around the <b>${lowDom}${['th', 'st', 'nd', 'rd'][(lowDom % 10 > 3 || [11, 12, 13].includes(+lowDom)) ? 0 : lowDom % 10]}</b>, just before payday. That's a normal pattern; it's the line going down year after year that's worth a look.`
+}
+
+function render() {
+  $('modes').innerHTML = MODES.map((m) => `<button role="tab" aria-selected="${m.id === state.mode}" class="${m.id === state.mode ? 'on' : ''}" data-id="${m.id}">${m.label}</button>`).join('')
+  document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => { state.mode = b.dataset.id; state.hover = null; render() })
+  $('ranges').hidden = isMonth()
+  $('ranges').innerHTML = RANGES.map((r) => `<button role="tab" aria-selected="${r === state.range}" class="${r === state.range ? 'on' : ''}" data-id="${r.id}">${r.id}</button>`).join('')
+  document.querySelectorAll('#ranges button').forEach((b) => b.onclick = () => { state.range = RANGES.find((r) => r.id === b.dataset.id); state.hover = null; render() })
+  draw(); panels()
+}
+
+// Scrub like a stock app: hover on desktop, press-and-drag on a phone.
+const chart = $('chart')
+const pick = (ev) => { const r = chart.getBoundingClientRect(); const n = isMonth() ? 31 : view().values.length; state.hover = Math.round(Math.min(Math.max((ev.clientX - r.left) / r.width, 0), 1) * (n - 1)); draw() }
+chart.addEventListener('pointermove', pick)
+chart.addEventListener('pointerdown', pick)
+chart.addEventListener('pointerleave', () => { state.hover = null; draw() })
+addEventListener('resize', draw)
+render()
+</script>
+</body>
+</html>

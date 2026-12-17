@@ -503,6 +503,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
       <StatsView
         v-else-if="view.mode === 'stats'"
         :stats="ledger.stats.value" :month="view.month" :from="view.from" :account="account" :so-far="soFar"
+        :transactions="ledger.allPayments.value" :as-of="asOf"
         :category-color="ledger.categoryColor" @show-category="showCategory" @review="openStory(view.from, view.month, soFar)"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
       ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></StatsView>

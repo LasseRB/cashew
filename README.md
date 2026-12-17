@@ -196,6 +196,16 @@ A payment's category is picked with `CategorySelect.vue`, a select with a colour
 category (after ReUI's c-select-17), in the list and in the details panel. From the keyboard:
 Enter, Space or the arrows open it; arrows, Home/End and letters move; Enter picks.
 
+Your money over time (`BalanceChart.vue`, `src/lib/balance.js`): at the top of Statistics, under the
+review banner. Banks only give today's balance, so each day's balance is counted back from it, minus the
+payments after that day; the line starts at the first payment we have. "Over time" shows 1M, 3M, 6M, 1Y,
+2Y (those the payments reach back to) and All, with a dashed line where the period started. "This month vs
+last" puts the month picked in the header next to the month before, both from the 1st, the earlier one
+toned down; while the month is still going, it guesses the month's end from how the rest of last month went.
+Point at the chart (or drag on a phone, or use the arrow keys) for any day and its biggest payments. Up is
+green, down is amber. Its numbers sit in a column on the right (under the chart on narrow screens). "Hide chart"
+folds it to one line with today's balance; that is kept in this browser (`balanceFolded` in `lebank-app-settings`). The design mockup is `docs/mockups/money-over-time.html`.
+
 Statistics: the Payments | Statistics switch in the header. It covers the months picked
 in the header (`statistics()` in `src/lib/finance.js`): totals, where the money went and
 top places add up the whole range; changes compare it with the same number of months just

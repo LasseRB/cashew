@@ -254,3 +254,39 @@ test('a setup problem is reported and nothing else runs', async () => {
   assert.equal((await call('GET', '/api/banks')).status, 503)
 })
 
+
+test('the waitlist: anyone can sign up, each email once, with one email to the owner', async () => {
+  const sent = []
+  const notify = { name: 'test', send: async (m) => sent.push(m) }
+  // Works without sign-in and without a bank key.
+  const { store, call } = setup({ client: null, problem: 'No key', auth: fakeAuth({}), notify })
+  const join = (input) => call('POST', '/api/waitlist', { body: JSON.stringify(input) })
+
+  assert.equal((await join({ email: '  Ida@Example.DK ' })).status, 200)
+  assert.ok((await store.get('waitlist'))['ida@example.dk'])
+  assert.equal(sent.length, 1)
+  assert.match(sent[0].subject, /ida@example\.dk/)
+
+  assert.equal((await join({ email: 'ida@example.dk' })).status, 200) // same answer, no second email
+  assert.equal(sent.length, 1)
+
+  assert.equal((await join({ email: 'not an email' })).status, 400)
+  assert.equal((await join({ email: 'bot@example.dk', website: 'spam' })).status, 200) // the hidden field
+  assert.equal((await store.get('waitlist'))['bot@example.dk'], undefined)
+
+  // Only from our own pages.
+  assert.equal((await call('POST', '/api/waitlist', { body: '{"email":"x@example.dk"}', origin: 'https://evil.example' })).status, 403)
+})
+
+test('the waitlist keeps a sign-up when the email cannot be sent', async () => {
+  const notify = { name: 'test', send: async () => { throw new Error('down') } }
+  const { store, call } = setup({ notify })
+  const quiet = console.error
+  console.error = () => {}
+  try {
+    assert.equal((await call('POST', '/api/waitlist', { body: '{"email":"bo@example.dk"}' })).status, 200)
+  } finally {
+    console.error = quiet
+  }
+  assert.ok((await store.get('waitlist'))['bo@example.dk'])
+})

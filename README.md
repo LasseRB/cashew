@@ -343,11 +343,24 @@ Set these in Netlify → Site configuration → Environment variables (never in 
 |---|---|
 | `EB_APP_ID` | the Enable Banking application id |
 | `EB_PRIVATE_KEY` | the whole `.pem` file (or `EB_PRIVATE_KEY_BASE64`: the file in base64) |
+| `RESEND_API_KEY` | optional: an API key from [Resend](https://resend.com), for an email per waitlist sign-up |
+| `NOTIFY_EMAIL` | optional: where that email goes (with Resend's test sender, the email your Resend account was made with) |
+| `NOTIFY_FROM` | optional: the sender, once a domain of your own is verified at Resend |
 
 Without them the function refuses to work and says what is missing. Then, at Enable
 Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, and use
 `https://cashew-bank.netlify.app/privacy.html` and `/terms.html` as the privacy and terms URLs.
 POSTs are only accepted from the site itself, as JSON.
+
+### The waitlist
+The forms on the landing page post to `POST /api/waitlist` (`server/waitlist.js`), which anyone
+may use, signed in or not. Each email is kept once: in the `waitlist` table (migration 0004,
+one row per email with the time it signed up, row level security like `store_entries`), or
+without a database under the `waitlist` key in the store. A hidden `website` field catches bots.
+For a new email the backend also sends an email to `NOTIFY_EMAIL` through an email adapter
+(`server/notify.js`, Resend for now); without `RESEND_API_KEY` it sends nothing. If the email
+fails, the sign-up is kept all the same. To see the list: the `waitlist` table in Supabase's
+Table Editor.
 
 ### The database (Supabase)
 The backend keeps its state in Supabase's Postgres, in one table, `store_entries`, with one
@@ -412,7 +425,7 @@ that store on SQL:
 - `supabase.js` opens that pool for Supabase from `SUPABASE_DB_URL`.
 - `migrate.js` applies the migration files to a database Netlify does not manage.
 - To move: write a driver for the new database, run `migrate(driver)` once, and use
-  `sqlStore(driver)` and `sqlChoices(driver)` in `storage()` in `netlify/functions/api.mjs`. Copy the data over with the
+  `sqlStore(driver)`, `sqlChoices(driver)` and `sqlWaitlist(driver)` in `storage()` in `netlify/functions/api.mjs`. Copy the data over with the
   same `withFallback`, the new store first and the old one second. MySQL needs its own upsert
   in `sqlStore`.
 

@@ -6,7 +6,7 @@ The first design lives on the canvas at https://claude.ai/artifact/9D1dAKqN77ZVG
 
 ## Before going live
 
-- **The waitlist form saves nothing yet.** It only swaps in the thank-you text. Hook it up in the `<script>` at the bottom of `index.html`. For example, add `data-netlify="true"` and `name="venteliste"` to the form for Netlify Forms, or post to your own `/api` endpoint.
+- **The waitlist forms save to the backend** (17 Dec 2026): `POST /api/waitlist`, into Supabase's `waitlist` table once `npm run db:migrate` has added it (migration 0004), with an email to you per new sign-up once `RESEND_API_KEY` and `NOTIFY_EMAIL` are set in Netlify. See README, "The waitlist".
 - **No placeholders left (17 Dec 2026).** The price answer says "free in beta, you'll hear in good time"; the bank answer says PSD2 covers most Danish banks and we check yours before your place is ready; the footer says it is run privately by Lasse Bruntse (as the privacy policy does) and links the contact address from there. Change these once there is a price, a confirmed bank list or a company.
 - **Retake the screenshots in `assets/screen-*.jpg|webp` once the app is in Danish.** They come from the app's demo data.
 

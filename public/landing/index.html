@@ -45,13 +45,15 @@
 <main>
   <section class="wrap hero">
     <div class="hero-copy">
-      <span class="pill">Snart i beta · Danske banker</span>
+      <span class="pill">Snart i beta for danske banker</span>
       <h1>Dit bankoverblik. Uden bank­sprog.</h1>
       <p class="hero-lead">cashew samler dine konti ét sted og fortæller i almindeligt dansk, hvad du har brugt, hvad der kommer ind, og hvad der bliver trukket de næste dage.</p>
       <form class="waitlist" id="venteliste">
         <label for="email-top" class="visually-hidden">Din e-mail</label>
         <input id="email-top" type="email" name="email" required placeholder="din@email.dk" autocomplete="email">
+        <input class="trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn btn-dark" type="submit">Skriv mig op</button>
+        <p class="form-error" role="alert" hidden></p>
       </form>
       <p class="thanks" hidden>Tak! Du er på listen. Vi skriver, når din plads er klar.</p>
       <p class="fine">Gratis i beta. Vi skriver kun, når der er nyt. Ingen spam.</p>
@@ -75,9 +77,9 @@
         </div>
         <div class="mock-list">
           <p class="label">Kommer snart</p>
-          <div class="mock-row"><span>Husleje <span class="when">· i morgen</span></span><span class="sum">−6.500 kr.</span></div>
-          <div class="mock-row"><span>Løn <span class="when">· fredag</span></span><span class="sum in">+18.400 kr.</span></div>
-          <div class="mock-row"><span>Streaming <span class="when">· den 20.</span></span><span class="sum">−129 kr.</span></div>
+          <div class="mock-row"><span class="what">Husleje<span class="when">i morgen</span></span><span class="sum">−6.500 kr.</span></div>
+          <div class="mock-row"><span class="what">Løn<span class="when">fredag</span></span><span class="sum in">+18.400 kr.</span></div>
+          <div class="mock-row"><span class="what">Streaming<span class="when">den 20.</span></span><span class="sum">−129 kr.</span></div>
         </div>
         <p class="mock-note">Eksempel med demodata</p>
       </div>
@@ -194,7 +196,9 @@
       <form class="waitlist">
         <label for="email-bottom" class="visually-hidden">Din e-mail</label>
         <input id="email-bottom" type="email" name="email" required placeholder="din@email.dk" autocomplete="email">
+        <input class="trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn btn-light" type="submit">Skriv mig op</button>
+        <p class="form-error" role="alert" hidden></p>
       </form>
       <p class="thanks" hidden>Tak! Du er på listen. Vi skriver, når din plads er klar.</p>
     </div>
@@ -202,7 +206,7 @@
 </main>
 
 <footer class="wrap site-footer">
-  <span>© 2026 cashew · drevet privat af Lasse Bruntse</span>
+  <span>© 2026 cashew, drevet privat af Lasse Bruntse</span>
   <nav aria-label="Om cashew">
     <a href="/privacy.html">Privatlivspolitik</a>
     <a href="/terms.html">Vilkår</a>
@@ -212,13 +216,35 @@
 </footer>
 
 <script>
-// Waitlist forms (top and bottom). TODO before going live: send the email to a real list
-// (for example a Netlify Form, Mailchimp or your own /api endpoint). Right now it only shows the thank-you text.
+// Waitlist forms (top and bottom): saved by the backend (POST /api/waitlist, server/waitlist.js),
+// which also emails whoever runs cashew. The hidden "website" field is only filled in by bots.
 document.querySelectorAll('.waitlist').forEach(function (form) {
+  var button = form.querySelector('button');
+  var error = form.querySelector('.form-error');
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    document.querySelectorAll('.waitlist').forEach(function (f) { f.hidden = true; });
-    document.querySelectorAll('.thanks').forEach(function (t) { t.hidden = false; });
+    if (button.disabled) return;
+    button.disabled = true;
+    error.hidden = true;
+    fetch('/api/waitlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: form.email.value, website: form.website.value }),
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (body) {
+          if (!res.ok) throw new Error(res.status === 400 ? body.error || '' : ''); // only our own wording reaches the page
+        });
+      })
+      .then(function () {
+        document.querySelectorAll('.waitlist').forEach(function (f) { f.hidden = true; });
+        document.querySelectorAll('.thanks').forEach(function (t) { t.hidden = false; });
+      })
+      .catch(function (problem) {
+        error.textContent = problem.message || 'Det gik ikke at skrive dig op lige nu. Prøv igen om lidt.';
+        error.hidden = false;
+      })
+      .then(function () { button.disabled = false; });
   });
 });
 // A thin line under the header once the page has moved.

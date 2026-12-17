@@ -97,14 +97,17 @@ td.m:hover{background:var(--muted)}
 td.m.over{background:color-mix(in oklab,var(--warn) 11%,transparent)}
 td.m.over::after{content:'';display:inline-block;width:6px;height:6px;border-radius:9px;background:var(--warn);margin-left:4px;vertical-align:2px}
 td.m.future{color:var(--muted-fg);font-style:italic}
-td.m.edit{padding:0 3px;cursor:text}
-td.m.edit input{width:100%;min-width:52px;height:30px;border:1px solid transparent;background:transparent;box-shadow:none;text-align:right;font:inherit;font-style:italic;color:var(--muted-fg);padding:0 5px;border-radius:7px}
-td.m.edit input:hover{border-color:var(--input);background:var(--card)}
-td.m.edit input:focus{border-color:var(--ring);background:var(--card);font-style:normal;color:var(--fg);outline:none}
-td.m.edit.own input{font-style:normal;color:var(--fg);font-weight:500;background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
-tr.typed td.m.edit input{font-style:normal;color:var(--fg)}
+td.edit{padding:0;cursor:text;position:relative}
+td.edit input{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;text-align:right;font:inherit;font-style:italic;color:var(--muted-fg);padding:0 8px}
+td.edit:hover{background:var(--muted)}
+td.edit:focus-within{background:color-mix(in oklab,var(--c-blue) 16%,var(--card))}
+td.edit input:focus{font-style:normal;color:var(--fg)}
+td.edit.own{background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
+td.edit.own input{font-style:normal;color:var(--fg);font-weight:500}
+tr.typed td.edit input{font-style:normal;color:var(--fg)}
 tr.typed .hint{display:block;padding-left:26px;font-size:11.5px;font-weight:400;color:var(--muted-fg)}
-tr.typed td.plan input{font-weight:600}
+tr.typed td.plan.edit{min-width:92px}
+tr.typed td.plan.edit input{font-weight:600;width:100%;height:100%;border:0;border-radius:0;font-size:13px}
 td.m.now{background:color-mix(in oklab,var(--muted) 70%,transparent)}
 th.now{color:var(--fg)}
 td.calc{font-variant-numeric:tabular-nums;font-size:13px;background:color-mix(in oklab,var(--muted) 60%,transparent)}
@@ -479,7 +482,7 @@ function tableCard() {
     if (!cats.length) {
       // Nothing dragged in yet: type straight into the cells, like a spreadsheet.
       const r = manualOf(g.id), mv = manualVals(g.id)
-      rows += `<tr class="head typed" data-drop-group="${g.id}"><td><span class="namecell"><span class="fold-gap"></span>${title}</span><small class="hint">Type amounts, or drag categories here</small></td><td class="plan"><input data-man-plan="${g.id}" value="${r.plan ? kr(r.plan) : ''}" placeholder="–" aria-label="Plan a month for ${esc(g.title)}" title="Fills every month. Type in a month to change just that one."></td>${mv.map((v, i) => { const m = i + 1, own = r.months[m] != null; return `<td class="m edit ${isFuture(m) ? 'future' : ''} ${isNow(m) ? 'now' : ''} ${own ? 'own' : ''}"><input data-man="${g.id}|${m}" value="${v ? kr(v) : ''}" placeholder="–" aria-label="${esc(g.title)} in ${LONG[i]}" title="${own ? 'You typed this. Empty it to use the plan again.' : `Type an amount for ${LONG[i]}`}"></td>` }).join('')}${calcCells(g.title, mv)}</tr>`
+      rows += `<tr class="head typed" data-drop-group="${g.id}"><td><span class="namecell"><span class="fold-gap"></span>${title}</span><small class="hint">Type amounts, or drag categories here</small></td><td class="plan edit"><input data-man-plan="${g.id}" value="${r.plan ? kr(r.plan) : ''}" placeholder="–" aria-label="Plan a month for ${esc(g.title)}" title="Fills every month. Type in a month to change just that one."></td>${mv.map((v, i) => { const m = i + 1, own = r.months[m] != null; return `<td class="m edit ${isFuture(m) ? 'future' : ''} ${isNow(m) ? 'now' : ''} ${own ? 'own' : ''}"><input data-man="${g.id}|${m}" value="${v ? kr(v) : ''}" placeholder="–" aria-label="${esc(g.title)} in ${LONG[i]}" title="${own ? 'You typed this. Empty it to use the plan again.' : `Type an amount for ${LONG[i]}`}"></td>` }).join('')}${calcCells(g.title, mv)}</tr>`
       continue
     }
     rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell"><button class="fold ${shut ? 'shut' : ''}" data-fold="${g.id}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} the categories under ${esc(g.title)}">▾</button>${title}${shut ? `<small>${cats.length} ${cats.length === 1 ? 'category' : 'categories'}</small>` : ''}</span></td><td class="num">${kr(monthly)}</td>${vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals)}</tr>`

@@ -144,7 +144,7 @@ function done() {
     <p v-if="needsEmail" class="demo">
       Just looking? <button class="link" @click="$emit('demo')">Use made-up demo data</button>
     </p>
-    <p class="legal"><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of service</a></p>
+    <p class="legal"><a href="/privacy.html">Privacy policy</a> <a href="/terms.html">Terms of service</a></p>
     </div>
     </div>
     <section class="auth-art">

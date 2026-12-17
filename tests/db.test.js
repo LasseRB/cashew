@@ -8,11 +8,12 @@ import { MIGRATIONS, migrate } from '../server/db/migrate.js'
 import { postgresDriver } from '../server/db/postgres.js'
 import { supabaseDatabase } from '../server/db/supabase.js'
 import { memoryStore } from '../server/stores.js'
+import { sqlWaitlist } from '../server/waitlist.js'
 
 // Stands in for a database: understands just the statements the SQL layer sends,
 // so it also catches a statement that changed shape.
 function fakeDb() {
-  const tables = { store_entries: new Map(), schema_migrations: new Map() }
+  const tables = { store_entries: new Map(), schema_migrations: new Map(), waitlist: new Map() }
   const sent = []
   const db = {
     sent,
@@ -33,6 +34,11 @@ function fakeDb() {
       if (sql === 'DELETE FROM store_entries WHERE id = ?') {
         tables.store_entries.delete(params[0])
         return []
+      }
+      if (sql === 'INSERT INTO waitlist (email, signed_up_at) VALUES (?, ?) ON CONFLICT (email) DO NOTHING RETURNING email') {
+        if (tables.waitlist.has(params[0])) return []
+        tables.waitlist.set(params[0], params[1])
+        return [{ email: params[0] }]
       }
       if (sql === 'SELECT name FROM schema_migrations') return [...tables.schema_migrations.keys()].map((name) => ({ name }))
       if (sql === 'INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)') {
@@ -92,10 +98,20 @@ test('migrate runs each migration once, in name order', async () => {
 
 test('the real migrations create the table sqlStore uses', async () => {
   const db = fakeDb()
-  assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql', '0002_lock-store-entries.sql', '0003_choices.sql'])
+  assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql', '0002_lock-store-entries.sql', '0003_choices.sql', '0004_waitlist.sql'])
   assert.ok(db.sent.some((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS store_entries (')))
   assert.ok(db.sent.includes('ALTER TABLE store_entries ENABLE ROW LEVEL SECURITY')) // Supabase's public API is shut out
   assert.ok(db.sent.includes('ALTER TABLE choices ENABLE ROW LEVEL SECURITY'))
+  assert.ok(db.sent.some((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS waitlist (')))
+  assert.ok(db.sent.includes('ALTER TABLE waitlist ENABLE ROW LEVEL SECURITY'))
+})
+
+test('sqlWaitlist adds each email once', async () => {
+  const db = fakeDb()
+  const list = sqlWaitlist(db)
+  assert.equal(await list.add('a@example.dk'), true)
+  assert.equal(await list.add('a@example.dk'), false)
+  assert.equal(db.tables.waitlist.size, 1)
 })
 
 test('postgresDriver numbers the parameters and returns the rows', async () => {

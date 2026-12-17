@@ -4,6 +4,8 @@
 import { randomBytes } from 'node:crypto'
 import { checkChanges, entryKey } from '../src/lib/choiceEntries.js'
 import { storeChoices } from './choices.js'
+import { noNotify } from './notify.js'
+import { cleanEmail, storeWaitlist } from './waitlist.js'
 import { accountInfo, accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
 
 const CACHE_HOURS = 6 // banks limit how often data may be fetched, so reuse it for a while
@@ -27,14 +29,18 @@ const PENDING_MINUTES = 30 // how long a bank login may take
 //   problem      a setup problem to report instead of working (e.g. a missing setting)
 //   choices      where people's choices in the app are kept (server/choices.js); by
 //                default under one key per person in `store`
+//   waitlist     where sign-ups from the landing page go (server/waitlist.js); by default
+//                under one key in `store`
+//   notify       sends an email to whoever runs cashew (server/notify.js); by default nothing
 //
 // Each person's bank connection and data live under an account id. The first account,
 // '1', keeps the old store keys ('session', 'cache', 'history'); others are prefixed
 // ('u2-session'). The app keeps its saved choices per account id too.
-export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null, choices = null }) {
+export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAccounts = {}, timeZone = 'Europe/Copenhagen', problem = null, choices = null, waitlist = null, notify = noNotify }) {
   if (!auth) throw new Error('createApp needs an auth adapter (server/auth/).')
   const keyFor = (account, name) => (account === '1' ? name : `u${account}-${name}`)
   const choiceStore = choices ?? storeChoices(store, keyFor)
+  const waitlistStore = waitlist ?? storeWaitlist(store)
   const legacy = Object.fromEntries(
     Object.entries(legacyAccounts).filter(([email, id]) => email && id).map(([email, id]) => [email.trim().toLowerCase(), String(id)]),
   )
@@ -145,7 +151,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
 
   const json = (status, body, headers = {}) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(body) })
   const redirect = (url, headers = {}) => ({ status: 302, headers: { Location: url, 'Cache-Control': 'no-store', ...headers }, body: '' })
-  const backToApp = (params) => `${appUrl}/?${new URLSearchParams(params)}`
+  const backToApp = (params) => `${appUrl}/login?${new URLSearchParams(params)}` // the app; / is the landing page
   const fail = (status, message) => Object.assign(new Error(message), { status })
   const parse = (text) => {
     try {
@@ -269,6 +275,27 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       return { saved: latest.size }
     },
 
+    // The waitlist on the landing page. Anyone may sign up, signed in or not, and the answer
+    // is the same whether or not the email was on the list already.
+    'POST /api/waitlist': async (req) => {
+      const input = parse(req.body)
+      if (input.website) return { ok: true } // a field people can't see: only bots fill it in
+      const email = cleanEmail(input.email)
+      if (!email) throw fail(400, 'Skriv en e-mailadresse, der ser rigtig ud.')
+      if (await waitlistStore.add(email)) {
+        const when = new Date().toLocaleString('en-GB', { timeZone, dateStyle: 'long', timeStyle: 'short' })
+        try {
+          await notify.send({
+            subject: `New on the cashew waitlist: ${email}`,
+            text: `${email} joined the waitlist on ${when}.\n\nEveryone on the list is in the waitlist table in Supabase.`,
+          })
+        } catch (error) {
+          console.error('Could not send the waitlist email:', error.message) // the sign-up is saved all the same
+        }
+      }
+      return { ok: true }
+    },
+
     'POST /api/disconnect': async (req) => {
       const user = userOf(req)
       const session = await store.get(keyFor(user, 'session'))
@@ -282,6 +309,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
   routes['GET /callback'] = routes['GET /api/callback'] // the address registered for local use
 
   const open = new Set(['GET /api/status'])
+  const anyone = new Set(['POST /api/waitlist']) // works without sign-in, a bank key or the sign-in service
   const noBankNeeded = new Set([...open, 'GET /api/choices', 'POST /api/choices'])
 
   // req: { method, path, query: URLSearchParams, headers: { lower-case name: value }, body: string, ip }
@@ -296,6 +324,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
         return json(403, { error: 'Not allowed' })
       }
     }
+    if (anyone.has(name)) return run(name, route, req)
     if (problem && name !== 'GET /api/status') return json(503, { error: problem })
     if (!problem) {
       try {
@@ -314,6 +343,10 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       return json(401, { error: 'Please sign in.', login: true })
     }
     if (!client && !noBankNeeded.has(name)) return json(503, { error: 'No Enable Banking key is set up on the server.' })
+    return run(name, route, req)
+  }
+
+  async function run(name, route, req) {
     try {
       const result = await route(req)
       return result && typeof result.status === 'number' && 'body' in result ? result : json(200, result)

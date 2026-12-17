@@ -139,7 +139,7 @@ const trendRow = (c) => {
   <div class="stats-view">
     <div class="sv-title">
       <div>
-        <small class="help">{{ isAll ? 'All accounts' : account.name }}{{ previousName ? ` · compared with ${previousName}` : '' }}</small>
+        <small class="help">{{ isAll ? 'All accounts' : account.name }}{{ previousName ? `, compared with ${previousName}` : '' }}</small>
         <h1>{{ soFar ? `${name} so far` : `${name} in numbers` }}</h1>
       </div>
       <slot name="months" />
@@ -229,7 +229,7 @@ const trendRow = (c) => {
           <ol class="panel sv-places">
             <li v-for="p in s.places" :key="p.name" v-bind="calcValue(calcName(p.name), p.value, 'out')">
               <span class="ava" :class="{ tint: paint(p.category).dot && p.category !== UNSORTED }" :style="paint(p.category).dot && p.category !== UNSORTED ? { '--tint': paint(p.category).dot } : null">{{ initials(p.name) }}</span>
-              <span class="sv-place"><strong>{{ p.name }}</strong><small>{{ p.category }} · {{ p.count === 1 ? 'once' : `${p.count} times` }}</small></span>
+              <span class="sv-place"><strong>{{ p.name }}</strong><small>{{ p.category }}, {{ p.count === 1 ? 'once' : `${p.count} times` }}</small></span>
               <b>{{ kr(p.value) }}</b>
             </li>
             <li v-if="!s.places.length" class="empty">No spending in {{ name }}.</li>
@@ -249,7 +249,7 @@ const trendRow = (c) => {
           <div class="panel sv-trends">
             <template v-if="trends.length">
               <div class="sv-trow sv-thead">
-                <span>Category</span><span>{{ s.months.length > 4 ? `${asShort(first)} – ${asShort(month)}` : s.months.map(asShort).join(' · ') }}</span><span>Compared with its usual month</span>
+                <span>Category</span><span>{{ s.months.length > 4 ? `${asShort(first)} – ${asShort(month)}` : s.months.map(asShort).join(', ') }}</span><span>Compared with its usual month</span>
                 <span>{{ latestName }}</span><span>vs {{ s.months.length }}-month average</span>
               </div>
               <div v-for="c in trends" :key="c.name" v-bind="calcValue(calcName(c.name, month, month), c.latest, 'out')" class="sv-trow" :class="{ stands: trendRow(c).stands }" :style="paint(c.name).bar && paint(c.name).bar !== 'sorting' ? { '--tint': paint(c.name).bar } : null">

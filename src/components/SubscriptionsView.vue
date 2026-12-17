@@ -62,15 +62,14 @@ function onRowClick(e, s) {
     </div>
 
     <section v-for="g in subs.groups" :key="g.kind" class="subs-group" :aria-label="g.label">
-      <h2>{{ g.label }} <small>{{ g.items.length }} · {{ money(g.monthly) }} a month</small></h2>
+      <h2>{{ g.label }} <small>{{ g.items.length }} for {{ money(g.monthly) }} a month</small></h2>
       <div class="panel tl-items">
         <div v-for="s in g.items" :key="s.key" class="lrow subs-row" @click="onRowClick($event, s)" @contextmenu="openMenu($event, s, true)">
           <AppAvatar :name="s.name" brand />
           <span class="lwhat">
             <strong><button type="button" class="stub-name" :aria-label="`Last payment to ${s.name}`" @click="emit('open', s.lastPaid.id)">{{ s.name }}</button></strong>
             <small>
-              Last paid {{ dateLabel(s.lastPaid.date) }}
-              <template v-if="account.id === 'all'"> · <i v-if="accountColor(s.account)" class="dot" :style="{ background: colorVar(accountColor(s.account)) }"></i><AccountLabel :label="accountName(s.account)" /></template>
+              Last paid {{ dateLabel(s.lastPaid.date) }}<template v-if="account.id === 'all'">, <i v-if="accountColor(s.account)" class="dot" :style="{ background: colorVar(accountColor(s.account)) }"></i><AccountLabel :label="accountName(s.account)" /></template>
             </small>
             <small v-if="s.wasAmount" :class="{ todo: s.amount > s.wasAmount }">{{ s.amount > s.wasAmount ? 'Price went up' : 'Price went down' }} from {{ money(s.wasAmount) }}</small>
           </span>
@@ -91,7 +90,7 @@ function onRowClick(e, s) {
           <AppAvatar :name="s.name" brand />
           <span class="lwhat">
             <strong>{{ s.name }}</strong>
-            <small>{{ why(s) }} · last paid {{ dateLabel(s.lastPaid.date) }}<template v-if="account.id === 'all'"> · <AccountLabel :label="accountName(s.account)" /></template></small>
+            <small>{{ why(s) }}, last paid {{ dateLabel(s.lastPaid.date) }}<template v-if="account.id === 'all'">, <AccountLabel :label="accountName(s.account)" /></template></small>
           </span>
           <span class="subs-amt">
             <span class="num">{{ money(s.amount) }}</span>
@@ -121,7 +120,7 @@ function onRowClick(e, s) {
           <AppAvatar :name="s.name" brand />
           <span class="lwhat">
             <strong>{{ s.name }}</strong>
-            <small>Last paid {{ dateLabel(s.lastPaid.date) }}<template v-if="account.id === 'all'"> · <AccountLabel :label="accountName(s.account)" /></template></small>
+            <small>Last paid {{ dateLabel(s.lastPaid.date) }}<template v-if="account.id === 'all'">, <AccountLabel :label="accountName(s.account)" /></template></small>
           </span>
           <span class="subs-amt">
             <span class="num">{{ money(s.amount) }}</span>

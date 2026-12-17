@@ -104,8 +104,8 @@ onMounted(() => canPick.value && loadBanks())
 
     <p class="demo">
       Just looking? <button class="link" @click="$emit('demo')">Use made-up demo data</button>
-      <template v-if="auth === 'ok'"> · <button class="link" @click="$emit('sign-out')">Sign out</button></template>
+      <template v-if="auth === 'ok'">, or <button class="link" @click="$emit('sign-out')">sign out</button></template>
     </p>
-    <p class="legal"><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of service</a></p>
+    <p class="legal"><a href="/privacy.html">Privacy policy</a> <a href="/terms.html">Terms of service</a></p>
   </div>
 </template>

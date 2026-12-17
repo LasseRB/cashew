@@ -63,16 +63,16 @@ const sortIcon = (down, up) => (props.view.sort === down ? 'sortDown' : props.vi
         <template v-for="group in groups" :key="group.key">
           <div v-if="group.monthStart" class="monthmark" :data-glide="`month-${group.monthStart.month}`" v-bind="calcValue(`Payments shown, ${monthLabel(group.monthStart.month)}`, group.monthStart.sum)">
             <strong>{{ monthLabel(group.monthStart.month) }}</strong>
-            <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }} · <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
+            <span>{{ group.monthStart.count }} {{ group.monthStart.count === 1 ? 'payment' : 'payments' }}, <span class="num">{{ signed(group.monthStart.sum) }}</span></span>
           </div>
           <div v-if="timeline" class="tl-day" :data-glide="`day-${group.key}`">
             <span class="tl-dot" :class="{ in: daySums(group.items).moneyIn > 0, planned: group.key > today }" aria-hidden="true"></span>
             <h3>
               {{ dayName(group.key, today) }}
               <small>
-                <template v-if="group.key > today">Planned · </template>
+                <template v-if="group.key > today">Planned: </template>
                 <template v-if="daySums(group.items).moneyIn">{{ signed(daySums(group.items).moneyIn) }} in</template>
-                <template v-if="daySums(group.items).moneyIn && daySums(group.items).moneyOut"> · </template>
+                <template v-if="daySums(group.items).moneyIn && daySums(group.items).moneyOut">, </template>
                 <template v-if="daySums(group.items).moneyOut">{{ kr(daySums(group.items).moneyOut) }} out</template>
               </small>
             </h3>

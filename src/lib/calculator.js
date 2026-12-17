@@ -28,7 +28,7 @@ export function createRefs({ accounts, transactions, asOf, accountName = (id) =>
     for (let n = 2; byKey.has(label.toLowerCase()); n++) label = `${base} #${n}`
     byKey.set(label.toLowerCase(), {
       kind: t.amount < 0 ? 'out' : 'in', label, value: t.amount,
-      sub: `${dayMonth(t.date)} ${t.date.slice(0, 4)} · ${accountName(t.account)}`, date: t.date,
+      sub: `${dayMonth(t.date)} ${t.date.slice(0, 4)}, ${accountName(t.account)}`, date: t.date,
     })
     byPayment.set(t.id, label)
   }

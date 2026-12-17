@@ -103,6 +103,18 @@ async function disconnect() {
   load()
 }
 
+// Tells the landing page at / that someone is signed in in this browser, so it sends them
+// straight on to the app (/login). Demo data doesn't count.
+const SIGNED_IN = 'lebank-signed-in'
+watchEffect(() => {
+  const { status, source: from, offline } = state.value
+  try {
+    if ((status === 'ready' && from !== 'demo') || (status === 'connect' && !offline)) localStorage.setItem(SIGNED_IN, '1')
+    else if (status === 'login' || from === 'demo') localStorage.removeItem(SIGNED_IN)
+  } catch {
+    // Storage off: the landing page then just shows itself.
+  }
+})
 watchEffect(() => {
   document.title = state.value.source === 'demo' ? 'cashew (demo data)' : 'cashew'
 })

@@ -22,6 +22,10 @@ Read README.md for structure and the data shape.
   Netlify Database driver kept for later; its creation was refused ("Forbidden", likely
   plan) and any deploy with `@netlify/database` installed tries to create it. Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
+- Landing page (`public/landing/`, Danish) is the front page at `/`; the app is at `/login`
+  (17 Dec 2026). An `app.` subdomain needs a domain of our own first; steps in docs/landing.md.
+  Waitlist sign-ups go to the `waitlist` table (migration 0004, not yet run on Supabase) and
+  email the owner through Resend once RESEND_API_KEY and NOTIFY_EMAIL are set (not yet).
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the
   APP_PASSWORD/SESSION_SECRET password sign-in (3 Dec 2026). APP_EMAIL(_2) stay only until
@@ -31,6 +35,8 @@ Read README.md for structure and the data shape.
 - Style should match ReUI (https://reui.io), recreated in plain CSS. No ReUI Pro
   access: do not try to connect the ReUI MCP.
 - Keep wording plain enough for a finance beginner.
+- No "·" (middle dot) between words in the UI or the landing page: use a comma, a new line or
+  layout instead (all removed 17 Dec 2026). The "··1234" card-number mask is not a separator and stays.
 - Layout: fixed header with account switcher; sticky category sidebar outside the
   main grid; main area uses the full remaining width.
 

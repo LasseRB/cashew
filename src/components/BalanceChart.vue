@@ -146,13 +146,13 @@ const tip = computed(() => {
   if (!isMonth.value) {
     const day = span.value.days[i]
     const pays = (byDay.value.get(day) ?? []).filter((t) => Math.abs(t.amount) >= 500).slice(0, 2)
-    return { left, text: [dayLabel(day), ...pays.map((t) => `${t.name} ${signed(t.amount)}`)].join(' · ') }
+    return { left, text: pays.length ? `${dayLabel(day)}: ${pays.map((t) => `${t.name} ${signed(t.amount)}`).join(', ')}` : dayLabel(day) }
   }
   const { now, last, month, before } = cmp.value
   const bits = []
   if (i < now.length) bits.push(`${i + 1} ${shortMonth(month)}: ${kr(now[i])}`)
   if (last && i < last.length) bits.push(`${i + 1} ${shortMonth(before)}: ${kr(last[i])}`)
-  return { left, text: bits.join(' · ') }
+  return { left, text: bits.join(', ') }
 })
 const marker = computed(() => {
   if (hover.value === null) return null

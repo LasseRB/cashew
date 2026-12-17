@@ -29,12 +29,12 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 // A date, with its year when that isn't this year ("1 July 2027").
 const dateLabel = (d) => (d.slice(0, 4) === props.today.slice(0, 4) ? dayLabel(d) : `${dayLabel(d)} ${d.slice(0, 4)}`)
 function when(b) {
-  if (b.status === 'late') return `Due ${dateLabel(b.due)} · ${plural(b.days, 'day')} ago`
+  if (b.status === 'late') return `Due ${dateLabel(b.due)}, ${plural(b.days, 'day')} ago`
   if (b.status === 'scheduled') return `The bank will pay it ${dateLabel(b.payment?.date ?? b.due)}`
   const left = -b.days
   if (b.kind === 'added' && left === 0) return 'Due today'
   if (b.kind === 'added' && left === 1) return 'Due tomorrow'
-  return `Due ${dateLabel(b.due)}${b.kind === 'added' && left <= 7 ? ` · in ${plural(left, 'day')}` : ''}`
+  return `Due ${dateLabel(b.due)}${b.kind === 'added' && left <= 7 ? `, in ${plural(left, 'day')}` : ''}`
 }
 const day = (d) => {
   const n = +d.slice(8, 10)
@@ -209,12 +209,12 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
 
     <template v-for="part in [
       { key: 'attention', title: 'Needs a look', list: bills.attention },
-      { key: 'coming', title: 'Coming up', hint: 'next 31 days', list: bills.coming },
+      { key: 'coming', title: 'Coming up', hint: 'in the next 31 days', list: bills.coming },
       { key: 'paid', title: 'Paid recently', list: bills.paid },
       { key: 'ahead', title: 'Further ahead', hint: 'more than a month away', list: bills.ahead },
     ]" :key="part.key">
       <section v-if="part.list.length" class="bill-part" :class="part.key" :aria-label="part.title">
-        <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.list.length }}<template v-if="part.hint"> · {{ part.hint }}</template></small></h2>
+        <h2><AppIcon v-if="part.key === 'attention'" name="warning" />{{ part.title }} <small>{{ part.hint ? `${part.list.length} ${part.hint}` : part.list.length }}</small></h2>
         <div class="stubs">
           <article v-for="b in part.list" :key="`${b.kind}-${b.id}`" class="stub" :class="[b.status, { open: openKey === keyOf(b) }]" @contextmenu="openMenu($event, b)" @click="onTicketClick($event, b)">
             <div class="stub-main">
@@ -224,17 +224,17 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
               <small>
                 <template v-if="b.status === 'paid'">Paid {{ dayLabel(b.paidOn) }}</template>
                 <template v-else><span :class="{ todo: b.status === 'late' }">{{ when(b) }}</span></template>
-                <template v-if="b.payment?.account ?? b.account"> · <i v-if="accountColor(b.payment?.account ?? b.account)" class="dot" :style="{ background: colorVar(accountColor(b.payment?.account ?? b.account)) }"></i><AccountLabel :label="accountName(b.payment?.account ?? b.account)" /></template>
+                <template v-if="b.payment?.account ?? b.account">, <i v-if="accountColor(b.payment?.account ?? b.account)" class="dot" :style="{ background: colorVar(accountColor(b.payment?.account ?? b.account)) }"></i><AccountLabel :label="accountName(b.payment?.account ?? b.account)" /></template>
               </small>
               <small v-if="b.kind === 'regular' && b.fixed">
-                Amount and date from the bill. {{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}
+                Amount and date from the bill. {{ EVERY[b.every] }}, last paid {{ dayLabel(b.lastPaid.date) }}
               </small>
               <small v-else-if="b.kind === 'regular' && b.status === 'late'">
                 Usually paid around the {{ day(b.lastPaid.date) }}. We haven't seen this one yet, so check that it went through.
                 <template v-if="b.varies"> The amount and date may be different this time: find the bill in your digital post and choose "Update from the bill" in its ⋯ menu.</template>
               </small>
               <small v-else-if="b.kind === 'regular'">
-                {{ EVERY[b.every] }} · last paid {{ dayLabel(b.lastPaid.date) }}<template v-if="b.varies"> · last time {{ money(b.lastPaid.amount) }}, the next one may differ</template>
+                {{ EVERY[b.every] }}, last paid {{ dayLabel(b.lastPaid.date) }}<template v-if="b.varies">. Last time {{ money(b.lastPaid.amount) }}, the next one may differ</template>
               </small>
               <small v-if="b.note" class="savednote"><AppIcon name="note" />{{ b.note }}</small>
               <small class="bill-acts">
@@ -283,7 +283,8 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
           <AppAvatar :name="h.name" brand />
           <span class="lwhat">
             <strong>{{ h.name }}</strong>
-            <small>{{ h.reason === 'stopped' ? `Stopped ${dayLabel(h.since)}. It comes back if you pay it regularly again.` : 'You said this is not a bill.' }} · <AccountLabel :label="accountName(h.account)" /></small>
+            <small>{{ h.reason === 'stopped' ? `Stopped ${dayLabel(h.since)}. It comes back if you pay it regularly again.` : 'You said this is not a bill.' }}</small>
+            <small><AccountLabel :label="accountName(h.account)" /></small>
           </span>
           <button type="button" @click="emit('unhide', h)">Show again</button>
         </div>
@@ -300,7 +301,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
           <AppAvatar :name="openBill.name" brand />
           <div class="sheet-titles">
             <h2 id="bill-sheet-title">{{ openBill.name }}</h2>
-            <p>{{ openBill.kind === 'regular' ? `${EVERY[openBill.every]} · found in your payments` : 'Added by you' }}</p>
+            <p>{{ openBill.kind === 'regular' ? `${EVERY[openBill.every]}, found in your payments` : 'Added by you' }}</p>
           </div>
           <button ref="sheetClose" type="button" class="sheet-close" aria-label="Close details" @click="closeSheet"><AppIcon name="close" /></button>
         </header>
@@ -315,7 +316,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
           <dl class="facts">
             <div v-if="openBill.payment?.account ?? openBill.account"><dt>Account</dt><dd><AccountLabel :label="accountName(openBill.payment?.account ?? openBill.account)" /></dd></div>
             <div v-if="openBill.kind === 'regular'"><dt>How often</dt><dd>{{ EVERY[openBill.every] }}</dd></div>
-            <div v-if="openBill.kind === 'regular'"><dt>Last paid</dt><dd>{{ dateLabel(openBill.lastPaid.date) }} · {{ money(openBill.lastPaid.amount) }}</dd></div>
+            <div v-if="openBill.kind === 'regular'"><dt>Last paid</dt><dd>{{ dateLabel(openBill.lastPaid.date) }}, {{ money(openBill.lastPaid.amount) }}</dd></div>
             <div v-if="openBill.fixed"><dt>From the bill</dt><dd>{{ money(openBill.amount) }}, pay by {{ dateLabel(openBill.due) }}</dd></div>
             <div v-if="openBill.note"><dt>Note</dt><dd>{{ openBill.note }}</dd></div>
           </dl>
@@ -327,7 +328,7 @@ const money = (v) => (Number.isInteger(v) ? kr(v) : `${v.toLocaleString('da-DK',
             <ul v-if="billPayments.length">
               <li v-for="t in billPayments.slice(0, SHOWN)" :key="t.id">
                 <button type="button" @click="showPayment(t.id)">
-                  <span>{{ dateLabel(t.date) }}<small> · <AccountLabel :label="accountName(t.account)" /><template v-if="t.name !== openBill.name"> · {{ t.name }}</template></small></span>
+                  <span>{{ dateLabel(t.date) }}<small>, <AccountLabel :label="accountName(t.account)" /><template v-if="t.name !== openBill.name">, {{ t.name }}</template></small></span>
                   <span class="num">{{ signed(t.amount) }}</span>
                 </button>
               </li>

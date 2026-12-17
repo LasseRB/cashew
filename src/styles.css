@@ -359,6 +359,8 @@ i.sorting{background:repeating-linear-gradient(135deg,var(--warn) 0 4px,color-mi
 .signin-error{margin:0;color:var(--warn-fg);font-size:13px}
 .legal{display:block;color:var(--muted-fg);font-size:12px}
 .legal a{color:inherit;text-underline-offset:3px}
+.legal a+a{margin-left:16px}
+.meta-pay{margin-left:8px} /* how a payment was paid, after its account and category */ /* links side by side, spaced instead of a dot */
 
 /* Numbers use JetBrains Mono (served with the app), except inside titles: headings
    such as the big balance and card titles keep Inter. Add new number spots here. */

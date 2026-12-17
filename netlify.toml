@@ -18,13 +18,31 @@
     Referrer-Policy = "same-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
-# The landing page (public/landing/): only for people with the link, so out of search engines.
+# The landing page (public/landing/) is the front page at /; the app is at /login.
+# Both are kept out of search engines until the landing page goes live.
+[[headers]]
+  for = "/"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 [[headers]]
   for = "/landing/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
 [[redirects]]
-  from = "/landing"
-  to = "/landing/"
+  from = "/"
+  to = "/landing/index.html"
+  status = 200
+  force = true # dist/index.html is the app, so without force it would win
+
+[[redirects]]
+  from = "/login"
+  to = "/index.html"
+  status = 200
+
+# The landing page's old address (/landing and /landing/ match alike).
+[[redirects]]
+  from = "/landing/"
+  to = "/"
   status = 301
+  force = true

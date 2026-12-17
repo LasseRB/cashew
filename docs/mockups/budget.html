@@ -302,7 +302,7 @@ const state = {
   ],
   phoneMonth: TODAY.m,
   folded: new Set(), // headlines folded to their total
-  openSubs: new Set(), // categories whose regular and added payments are shown
+  openSubs: new Set(['Home', 'Subscriptions', 'Groceries', 'Eating out', 'Transport', 'Health', 'Shopping', 'Fun', 'Saving']), // everything shows until you fold it
   adding: null, // 'item' | 'row'
 }
 
@@ -464,7 +464,6 @@ function tableCard() {
   }
   rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button></div></td></tr>`
   return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Your plan and what really happened.</p></div></div>
-  <div class="toolbar" style="margin-bottom:12px"><button data-act="fold-all">Show headlines only</button><button data-act="unfold-all">Show everything</button></div>
   <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
   ${state.account !== 'all' ? '<p class="soft foot">Only categories with payments on this account.</p>' : ''}</section>`
 }

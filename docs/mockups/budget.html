@@ -102,6 +102,9 @@ td.m.edit input{width:100%;min-width:52px;height:30px;border:1px solid transpare
 td.m.edit input:hover{border-color:var(--input);background:var(--card)}
 td.m.edit input:focus{border-color:var(--ring);background:var(--card);font-style:normal;color:var(--fg);outline:none}
 td.m.edit.own input{font-style:normal;color:var(--fg);font-weight:500;background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
+tr.typed td.m.edit input{font-style:normal;color:var(--fg)}
+tr.typed .hint{display:block;padding-left:26px;font-size:11.5px;font-weight:400;color:var(--muted-fg)}
+tr.typed td.plan input{font-weight:600}
 td.m.now{background:color-mix(in oklab,var(--muted) 70%,transparent)}
 th.now{color:var(--fg)}
 td.calc{font-variant-numeric:tabular-nums;font-size:13px;background:color-mix(in oklab,var(--muted) 60%,transparent)}
@@ -126,7 +129,6 @@ tr.drop-into td{box-shadow:inset 0 -2px 0 var(--c-blue)}
 .htitle{border-radius:6px;padding:2px 6px;margin-left:-6px;cursor:text;outline:none}
 .htitle:hover{background:var(--muted)}
 .htitle:focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in oklab,var(--c-blue) 45%,transparent)}
-tr.emptyhead td{text-align:left;color:var(--muted-fg);font-size:13px;height:52px;border:1.5px dashed var(--border);border-radius:10px;background:color-mix(in oklab,var(--muted) 40%,var(--card))}
 tr.addhead td{text-align:left;height:56px}
 tr.section td{text-align:left;height:56px;background:color-mix(in oklab,var(--muted) 70%,var(--card));font-size:15px;font-weight:600;border-top:1px solid var(--border)}
 tr.section td:first-child{max-width:none}
@@ -332,6 +334,7 @@ const state = {
   ],
   phoneMonth: TODAY.m,
   monthPlans: {},
+  manual: {}, // headlines you type into yourself: id -> { plan, months: { m: amount } }
   folded: new Set(), // headlines folded to their total
   openSubs: new Set(['Home', 'Subscriptions', 'Groceries', 'Eating out', 'Transport', 'Health', 'Shopping', 'Fun', 'Saving']), // everything shows until you fold it
   adding: null, // 'item' | 'row'
@@ -362,6 +365,10 @@ const planOf = (cat) => state.plans[state.year]?.[cat] ?? null
 const repeatsIn = (cat, m) => repeats.filter((r) => r.cat === cat && !r.guess && r.every && r.months.includes(m) && (state.account === 'all' || r.account === state.account))
 const itemsIn = (cat, y, m) => state.items.filter((i) => i.cat === cat && (i.every ? (i.year < y || (i.year === y && i.month <= m)) && ((m - i.month) % i.every + i.every) % i.every === 0 : i.year === y && i.month === m))
 // A month you typed yourself wins over the monthly plan and the payments we found: { year: { cat: { month: kr } } }.
+// A headline with no categories works like a spreadsheet row: a plan a month, and any month typed over it.
+const manualOf = (gid) => (state.manual[state.year] ??= {})[gid] ??= { plan: null, months: {} }
+const manualVals = (gid) => { const r = manualOf(gid); return MONTHS.map((_, i) => r.months[i + 1] ?? r.plan ?? 0) }
+const manualGroups = () => (state.account === 'all' ? state.groups.filter((g) => !g.cats.some(hasData)) : [])
 const ownMonth = (cat, m) => state.monthPlans[state.year]?.[cat]?.[m]
 function planned(cat, m) {
   const own = ownMonth(cat, m)
@@ -393,6 +400,7 @@ const groupOf = (name) => state.groups.find((g) => g.title === name)
 function rowValues(name) {
   if (name === 'Money in') return MONTHS.map((_, i) => IN.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, 1))
   const g = groupOf(name)
+  if (g && !g.cats.some(hasData)) return manualVals(g.id)
   if (g) return MONTHS.map((_, i) => g.cats.reduce((s, c) => s + shown(c, i + 1), 0))
   const own = state.rows.find((r) => r.name === name)
   if (own) { const parts = own.terms.map(([sg, n]) => rowValues(n).map((v) => sg * v)); return MONTHS.map((_, i) => parts.reduce((s, p) => s + p[i], 0)) }
@@ -404,7 +412,7 @@ function rowPlan(name) {
   return MONTHS.map((_, i) => cats.reduce((s, c) => s + (planned(c, i + 1) ?? 0), 0))
 }
 const CALCS = {
-  usual: { label: 'Usual month', help: 'Average of the last 12 whole months', f: (name, vals) => { const g = groupOf(name); if (g) return g.cats.reduce((s, c) => s + usualAll(c), 0); if (name === 'Money in' && state.account === 'all') return IN.reduce((s, c) => s + usualAll(c), 0); if (CATS[name]) return usualAll(name); const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : null } },
+  usual: { label: 'Usual month', help: 'Average of the last 12 whole months', f: (name, vals) => { const g = groupOf(name); if (g && g.cats.some(hasData)) return g.cats.reduce((s, c) => s + usualAll(c), 0); if (name === 'Money in' && state.account === 'all') return IN.reduce((s, c) => s + usualAll(c), 0); if (CATS[name]) return usualAll(name); const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : null } },
   year: { label: 'Year so far', help: 'Everything this year up to today', f: (_, vals) => vals.filter((_, i) => !isFuture(i + 1)).reduce((a, b) => a + b, 0) },
   avg: { label: 'Average this year', help: 'Whole months this year', f: (_, vals) => { const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null } },
   max: { label: 'Biggest month', help: '', f: (_, vals) => { const w = vals.filter((_, i) => !isFuture(i + 1)); return w.length ? Math.max(...w) : null } },
@@ -468,8 +476,13 @@ function tableCard() {
     const monthly = cats.reduce((s, c) => s + (planOf(c) ?? 0) * shareOf(c), 0)
     const title = g.id === 'none' ? `<span class="nm">${esc(g.title)}</span>` : `<span class="nm htitle" contenteditable="plaintext-only" spellcheck="false" data-head="${g.id}" title="Click to rename">${esc(g.title)}</span>`
     const shut = state.folded.has(g.id)
-    rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell">${cats.length ? `<button class="fold ${shut ? 'shut' : ''}" data-fold="${g.id}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} the categories under ${esc(g.title)}">▾</button>` : '<span class="fold-gap"></span>'}${title}${shut ? `<small>${cats.length} ${cats.length === 1 ? 'category' : 'categories'}</small>` : ''}</span></td><td class="num">${cats.length ? kr(monthly) : ''}</td>${cats.length ? vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals) : `<td colspan="${span - 1}"></td>`}</tr>`
-    if (!cats.length) rows += `<tr class="emptyhead" data-drop-group="${g.id}"><td colspan="${span + 1}">Drag categories here</td></tr>`
+    if (!cats.length) {
+      // Nothing dragged in yet: type straight into the cells, like a spreadsheet.
+      const r = manualOf(g.id), mv = manualVals(g.id)
+      rows += `<tr class="head typed" data-drop-group="${g.id}"><td><span class="namecell"><span class="fold-gap"></span>${title}</span><small class="hint">Type amounts, or drag categories here</small></td><td class="plan"><input data-man-plan="${g.id}" value="${r.plan ? kr(r.plan) : ''}" placeholder="–" aria-label="Plan a month for ${esc(g.title)}" title="Fills every month. Type in a month to change just that one."></td>${mv.map((v, i) => { const m = i + 1, own = r.months[m] != null; return `<td class="m edit ${isFuture(m) ? 'future' : ''} ${isNow(m) ? 'now' : ''} ${own ? 'own' : ''}"><input data-man="${g.id}|${m}" value="${v ? kr(v) : ''}" placeholder="–" aria-label="${esc(g.title)} in ${LONG[i]}" title="${own ? 'You typed this. Empty it to use the plan again.' : `Type an amount for ${LONG[i]}`}"></td>` }).join('')}${calcCells(g.title, mv)}</tr>`
+      continue
+    }
+    rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell"><button class="fold ${shut ? 'shut' : ''}" data-fold="${g.id}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} the categories under ${esc(g.title)}">▾</button>${title}${shut ? `<small>${cats.length} ${cats.length === 1 ? 'category' : 'categories'}</small>` : ''}</span></td><td class="num">${kr(monthly)}</td>${vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals)}</tr>`
     for (const c of shut ? [] : cats) {
       const v = rowValues(c), p = rowPlan(c)
       const reps = repeats.filter((r) => r.cat === c && (state.account === 'all' || r.account === state.account))
@@ -498,7 +511,8 @@ function tableCard() {
   // Money in, going out, left over and your own rows: one section that folds as a whole
   const belowStart = rows.length
   const inV = rowValues('Money in')
-  const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, -1))
+  const typed = manualGroups().map((g) => manualVals(g.id))
+  const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, -1) + typed.reduce((s, t) => s + t[i], 0))
   const leftV = inV.map((v, i) => v - outV[i])
   const incomeItems = state.items.filter((i) => IN.includes(i.cat) && i.year === state.year)
   rows += `<tr class="total"><td><span class="namecell"><span class="nm">Money in</span>${incomeItems.map((i) => ` <button class="tag you" data-del-item="${i.id}">+ ${esc(i.name)} in ${MONTHS[i.month - 1]} ✕</button>`).join('')}</span></td><td class="num"><small>${state.account === 'all' ? 'your real income' : 'income and moves in'}</small></td>${inV.map((v, i) => `<td class="m ${isFuture(i + 1) || incomeNotYet(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" title="${isFuture(i + 1) ? 'Your usual income' : incomeNotYet(i + 1) ? 'Not here yet: your salary usually comes on the 24th, so we count your usual income' : ''}">${kr(v)}</td>`).join('')}${calcCells('Money in', inV)}</tr>`
@@ -586,13 +600,19 @@ document.addEventListener('change', (e) => {
     if (v === null) delete row[m]; else row[m] = shareOf(c) ? v / shareOf(c) : v
     return render()
   }
+  if (d.manPlan) { const v = e.target.value.trim() === '' ? null : parseKr(e.target.value); manualOf(d.manPlan).plan = v; return render() }
+  if (d.man) {
+    const [gid, m] = d.man.split('|'), v = e.target.value.trim() === '' ? null : parseKr(e.target.value), r = manualOf(gid)
+    if (v === null || v === r.plan) delete r.months[m]; else r.months[m] = v
+    return render()
+  }
   if (d.plan) { const v = parseKr(e.target.value); if (v === null) return render(); state.plans[state.year][d.plan] = shareOf(d.plan) ? v / shareOf(d.plan) : v; return render() }
   if (d.calc) { state.calc[+d.calc] = e.target.value; return render() }
   if (e.target.id === 'acct') { state.account = e.target.value; return render() }
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('#dlMenu').hidden) { $('#dlMenu').hidden = true; $('#dlBtn').setAttribute('aria-expanded', 'false'); $('#dlBtn').focus() }
-  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.repAmount || e.target.dataset?.month || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
+  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.repAmount || e.target.dataset?.month || e.target.dataset?.man || e.target.dataset?.manPlan || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
   if (e.key === 'Escape' && e.target.dataset?.head) { e.target.textContent = state.groups.find((g) => g.id === e.target.dataset.head).title; e.target.blur() }
 })
 // Renaming a headline: click its name, type, then Enter or click away. Your own rows follow the new name.

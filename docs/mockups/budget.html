@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mockup: Budget</title>
-<meta name="claude:search" content="A clickable mockup of a Budget tab for a personal bank overview app. It opens with one friendly sentence on what is left this month, then soft cards per headline with spent-of-plan bars, a folded year table with plans, averages and totals, and a list of unusual payments to leave out. Uses made-up numbers.">
+<meta name="claude:search" content="A clickable mockup of a yearly budget table for a personal bank overview app. Categories sit under headlines you can rename and add, can be dragged between them, and each row carries a hint of its category colour, with a plan per month, monthly spending, averages and totals. Uses made-up numbers.">
 <style>
 /* Tokens copied from src/styles.css (ReUI look) so the mockup matches the app. */
 :root{--mono:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,monospace;--c-red:oklch(.637 .237 25.3);--c-orange:oklch(.705 .213 47.6);--c-amber:oklch(.769 .188 70.1);--c-green:oklch(.723 .219 149.6);--c-teal:oklch(.704 .14 182.5);--c-blue:oklch(.623 .214 259.8);--c-violet:oklch(.606 .25 292.7);--c-pink:oklch(.656 .241 354.3);--bg:oklch(1 0 0);--fg:oklch(.145 0 0);--card:oklch(1 0 0);--muted:oklch(.97 0 0);--muted-fg:oklch(.52 0 0);--frame:oklch(.985 0 0);--border:oklch(.922 0 0);--input:oklch(.922 0 0);--ring:oklch(.708 0 0);--ok:oklch(.696 .17 162);--ok-fg:oklch(.43 .095 166);--warn:oklch(.795 .184 86);--down:oklch(.47 .114 61);--xs:0 1px 2px #0000000d;color-scheme:light dark}
@@ -100,10 +100,27 @@ td.plan .extra{display:block;font-size:11px;color:var(--muted-fg);line-height:1.
 tr.head td{font-weight:600;height:52px;padding-top:12px;border-bottom-color:var(--border)}
 tr.head td.m{font-weight:600}
 td.num{font-variant-numeric:tabular-nums;font-family:inherit}
-tr.cat td:first-child{padding-left:22px}
+tr.cat td:first-child{padding-left:8px}
+tr.tinted td{background:color-mix(in oklab,var(--tint) 7%,var(--card))}
+tr.repeat.tinted td{background:color-mix(in oklab,var(--tint) 4%,var(--card))}
+tr.tinted td.m.over{background:color-mix(in oklab,var(--warn) 14%,var(--card))}
+tr.tinted td.m.now{background:color-mix(in oklab,var(--tint) 12%,var(--card))}
+.grip{cursor:grab;color:var(--muted-fg);opacity:.45;padding:0 4px;font-size:13px;user-select:none}
+tr.cat:hover .grip{opacity:1}
+tr.dragging{opacity:.4}
+tr.drop-before td{box-shadow:inset 0 2px 0 var(--c-blue)}
+tr.drop-into td{box-shadow:inset 0 -2px 0 var(--c-blue)}
+.htitle{border-radius:6px;padding:2px 6px;margin-left:-6px;cursor:text;outline:none}
+.htitle:hover{background:var(--muted)}
+.htitle:focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in oklab,var(--c-blue) 45%,transparent)}
+tr.emptyhead td{text-align:left;color:var(--muted-fg);font-size:13px;height:52px;border:1.5px dashed var(--border);border-radius:10px;background:color-mix(in oklab,var(--muted) 40%,var(--card))}
+tr.addhead td{text-align:left;height:56px}
+tr.addhead td>*{vertical-align:middle}
+tr.addhead span{color:var(--muted-fg);font-size:13px;margin-left:10px}
+.plus{width:32px;height:32px;border-radius:99px;justify-content:center;font-size:18px;padding:0}
 tr.cat .dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;vertical-align:0}
 tr.sel td{background:color-mix(in oklab,var(--c-blue) 8%,var(--card))}
-tr.repeat td:first-child{padding-left:40px;color:var(--muted-fg);font-size:12.5px}
+tr.repeat td:first-child{padding-left:46px;color:var(--muted-fg);font-size:12.5px}
 tr.repeat td.m{font-size:12px}
 tr.mine td:first-child{font-style:italic}
 tr.total td{font-weight:600;border-bottom:0}
@@ -169,7 +186,7 @@ form.add input,form.add select{width:100%}
 </header>
 
 <main>
-  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: step through the months, open "The whole year" to change a plan or the two maths columns, click a purple "every quarter" tag, leave a payment out, and switch to 2027 for the first-visit screen.</div>
+  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, and switch to 2027 for the first-visit screen.</div>
 
   <div class="titlebar">
     <div><small id="acctName">All accounts</small><h1 id="title">Budget for 2026</h1></div>
@@ -227,6 +244,8 @@ for (const [y, m] of [[2025, 12], ...MONTHS.map((_, i) => [2026, i + 1])]) {
   for (let i = 0; i < 2; i++) put(y, m, 5 + Math.floor(rnd() * 20), 'Fun', ['Nordisk Film', 'Tivoli', 'Steam', 'Vega'][Math.floor(rnd() * 4)], -(180 + rnd() * 380))
   put(y, m, 2, 'Saving', 'To Savings', m === 8 ? 0 : -3000)
   put(y, m, 24, 'Salary', 'Salary', 27800)
+  put(y, m, 1, 'Move', 'To Shared home', -9500, 'day')
+  put(y, m, 1, 'Move', 'From Everyday', 9500, 'home')
   // Quarterly, half-yearly and yearly payments
   if (m % 3 === 0) put(y, m, 1, 'Home', 'Tryg insurance', -1850, 'home')
   if (m === 3 || m === 9) put(y, m, 10, 'Transport', 'Car tax (Motorstyrelsen)', -1320)
@@ -304,6 +323,16 @@ function planned(cat, m) {
   if (IN.includes(cat)) return usualAll(cat) + itemsIn(cat, state.year, m).reduce((s, i) => s + i.amount, 0)
   return base * shareOf(cat) + repeatsIn(cat, m).reduce((s, r) => s + r.amount, 0) + itemsIn(cat, state.year, m).reduce((s, i) => s - i.amount, 0)
 }
+// A category shows on one account only if that account has payments in it (this year or the 12 months before).
+const hasData = (cat) => state.account === 'all' || acctTx().some((t) => t.cat === cat && (t.y === state.year || last12().some(([y, m]) => t.y === y && t.m === m)))
+// Moves between your own accounts cancel out on All accounts. On one account they are its money in or out.
+function moved(m, sign) {
+  if (state.account === 'all') return 0
+  const sum = (y, mm) => acctTx().filter((t) => t.cat === 'Move' && t.y === y && t.m === mm && Math.sign(t.amount) === sign).reduce((s, t) => s + Math.abs(t.amount), 0)
+  if (!isFuture(m)) return sum(state.year, m)
+  const [y, mm] = last12().at(-1)
+  return sum(y, mm)
+}
 const isPast = (m) => state.year < TODAY.y || (state.year === TODAY.y && m < TODAY.m)
 const isNow = (m) => state.year === TODAY.y && m === TODAY.m
 const isFuture = (m) => !isPast(m) && !isNow(m)
@@ -314,7 +343,7 @@ const shown = (cat, m) => (isFuture(m) || (IN.includes(cat) && incomeNotYet(m)) 
 const groupOf = (name) => state.groups.find((g) => g.title === name)
 // A row: a category, a headline (its categories added up), "Money in", or one of your own rows.
 function rowValues(name) {
-  if (name === 'Money in') return MONTHS.map((_, i) => IN.reduce((s, c) => s + shown(c, i + 1), 0))
+  if (name === 'Money in') return MONTHS.map((_, i) => IN.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, 1))
   const g = groupOf(name)
   if (g) return MONTHS.map((_, i) => g.cats.reduce((s, c) => s + shown(c, i + 1), 0))
   const own = state.rows.find((r) => r.name === name)
@@ -327,7 +356,7 @@ function rowPlan(name) {
   return MONTHS.map((_, i) => cats.reduce((s, c) => s + (planned(c, i + 1) ?? 0), 0))
 }
 const CALCS = {
-  usual: { label: 'Usual month', help: 'Average of the last 12 whole months', f: (name, vals) => { const g = groupOf(name); if (g) return g.cats.reduce((s, c) => s + usualAll(c), 0); if (name === 'Money in') return IN.reduce((s, c) => s + usualAll(c), 0); if (CATS[name]) return usualAll(name); const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : null } },
+  usual: { label: 'Usual month', help: 'Average of the last 12 whole months', f: (name, vals) => { const g = groupOf(name); if (g) return g.cats.reduce((s, c) => s + usualAll(c), 0); if (name === 'Money in' && state.account === 'all') return IN.reduce((s, c) => s + usualAll(c), 0); if (CATS[name]) return usualAll(name); const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : null } },
   year: { label: 'Year so far', help: 'Everything this year up to today', f: (_, vals) => vals.filter((_, i) => !isFuture(i + 1)).reduce((a, b) => a + b, 0) },
   avg: { label: 'Average this year', help: 'Whole months this year', f: (_, vals) => { const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null } },
   max: { label: 'Biggest month', help: '', f: (_, vals) => { const w = vals.filter((_, i) => !isFuture(i + 1)); return w.length ? Math.max(...w) : null } },
@@ -347,7 +376,7 @@ function render() {
   $('#years').innerHTML = [2026, 2027].map((y) => `<button class="${y === state.year ? 'on' : ''}" data-year="${y}">${y}</button>`).join('')
   const body = $('#body')
   if (!state.plans[state.year]) { body.innerHTML = firstVisit(); return }
-  body.innerHTML = summary() + monthCard() + yearCard() + sideCards()
+  body.innerHTML = tableCard() + sideCards()
 }
 
 function firstVisit() {
@@ -357,27 +386,6 @@ function firstVisit() {
     <button class="primary" data-act="fill">Make a budget from my last 12 months</button>
     <div style="margin-top:10px"><button class="link" data-act="blank">Start with an empty budget</button></div>
   </div></section>`
-}
-
-function summary() {
-  const m = state.year === TODAY.y ? TODAY.m : 1
-  const plan = OUT.reduce((s, c) => s + (planned(c, m) ?? 0), 0)
-  if (state.year > TODAY.y) {
-    const yearOut = MONTHS.reduce((s, _, i) => s + OUT.reduce((t, c) => t + (planned(c, i + 1) ?? 0), 0), 0)
-    const yearIn = MONTHS.reduce((s, _, i) => s + IN.reduce((t, c) => t + shown(c, i + 1), 0), 0)
-    const left = yearIn - yearOut
-    return `<section class="hero"><p class="eyebrow">${state.year}, as you planned it</p>
-      <p class="big">${left >= 0 ? `About <b>${krs(left)}</b> should be left over this year` : `Your plan spends <b>${krs(-left)}</b> more than comes in`}</p>
-      <p class="soft">You plan ${krs(yearOut)} going out, saving included, and we expect ${krs(yearIn)} coming in from your usual income.</p></section>`
-  }
-  const used = OUT.reduce((s, c) => s + shown(c, m), 0)
-  const left = plan - used
-  const over = OUT.filter((c) => planned(c, m) && shown(c, m) > planned(c, m) * 1.05)
-  const daysLeft = 31 - TODAY.d
-  return `<section class="hero"><p class="eyebrow">${LONG[m - 1]} so far</p>
-    <p class="big">${left >= 0 ? `You have <b>${krs(left)}</b> left for ${LONG[m - 1]}` : `You're <b>${krs(-left)}</b> past your plan for ${LONG[m - 1]}`}</p>
-    <div class="meter" title="Spent of planned"><i class="${left < 0 ? 'over' : ''}" style="width:${Math.min(100, (used / plan) * 100)}%"></i></div>
-    <p class="soft">Spent ${krs(used)} of the ${krs(plan)} you planned, with ${daysLeft} days to go.${over.length ? ` ${over.length === 1 ? 'One thing' : `${over.length} things`} went a bit over: ${over.join(' and ')}. That happens, and you can see why below.` : ' Everything is within its plan.'}</p></section>`
 }
 
 function cell(name, m, v, plan) {
@@ -390,44 +398,47 @@ function cell(name, m, v, plan) {
 }
 const calcCells = (name, vals) => state.calc.map((k) => { const v = CALCS[k].f(name, vals); return `<td class="calc">${v == null ? '–' : kr(v)}</td>` }).join('')
 
-function yearCard() {
-  if (!state.showYear) return `<section class="block"><div class="bhead"><div><h2>The whole year</h2><p class="soft">Your plan for each category, every month side by side, with averages and totals. This is also where you change your plan.</p></div><button data-act="open-year">Show the whole year</button></div></section>`
-  return tableCard()
-}
-
 function tableCard() {
   const head = `<tr><th>Category</th><th>Plan a month</th>${MONTHS.map((m, i) => `<th class="${isNow(i + 1) ? 'now' : ''}">${m}${isNow(i + 1) ? ' ·' : ''}</th>`).join('')}${state.calc.map((k, j) => `<th class="calc"><select data-calc="${j}" title="${esc(CALCS[k].help)}">${Object.entries(CALCS).map(([id, c]) => `<option value="${id}" ${id === k ? 'selected' : ''}>${c.label}</option>`).join('')}</select></th>`).join('')}</tr>`
   let rows = ''
   const grouped = new Set(state.groups.flatMap((g) => g.cats))
   const groups = [...state.groups, ...(OUT.some((c) => !grouped.has(c)) ? [{ id: 'none', title: 'Not grouped', cats: OUT.filter((c) => !grouped.has(c)) }] : [])]
+  const span = 13 + state.calc.length
   for (const g of groups) {
+    const cats = g.cats.filter(hasData)
+    // On one account, headlines with nothing on it are left out; on All accounts an empty one waits for categories.
+    if (!cats.length && (state.account !== 'all' || g.id === 'none')) continue
     const vals = rowValues(g.title), plan = rowPlan(g.title)
-    const monthly = g.cats.reduce((s, c) => s + (planOf(c) ?? 0) * shareOf(c), 0)
-    rows += `<tr class="head ${state.selected === g.title ? 'sel' : ''}"><td><span class="namecell"><span class="nm">${esc(g.title)}</span></span></td><td class="num">${kr(monthly)}</td>${vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('')}${calcCells(g.title, vals)}</tr>`
-    for (const c of g.cats) {
+    const monthly = cats.reduce((s, c) => s + (planOf(c) ?? 0) * shareOf(c), 0)
+    const title = g.id === 'none' ? `<span class="nm">${esc(g.title)}</span>` : `<span class="nm htitle" contenteditable="plaintext-only" spellcheck="false" data-head="${g.id}" title="Click to rename">${esc(g.title)}</span>`
+    rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell">${title}</span></td><td class="num">${cats.length ? kr(monthly) : ''}</td>${cats.length ? vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals) : `<td colspan="${span - 1}"></td>`}</tr>`
+    if (!cats.length) rows += `<tr class="emptyhead" data-drop-group="${g.id}"><td colspan="${span + 1}">Drag categories here</td></tr>`
+    for (const c of cats) {
       const v = rowValues(c), p = rowPlan(c)
       const reps = repeats.filter((r) => r.cat === c && (state.account === 'all' || r.account === state.account))
       const its = state.items.filter((i) => i.cat === c && (i.year === state.year || (i.every && i.year < state.year)))
       const extra = [...reps.filter((r) => r.every).map((r) => `+ ${kr(r.amount)} ${r.every === 12 ? `in ${MONTHS[r.months[0] - 1]}` : r.every === 6 ? 'twice a year' : 'a quarter'}`), ...its.map((i) => `+ ${kr(-i.amount)} in ${MONTHS[i.month - 1]}`)]
       const u = Math.round(usualBase(c) / 50) * 50
-      rows += `<tr class="cat ${state.selected === c ? 'sel' : ''}"><td><span class="namecell">${dot(c)}<span class="nm">${esc(c)}</span></span></td>
+      const tint = `--tint:var(--${CATS[c] ?? 'ring'})`
+      rows += `<tr class="cat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="grip" data-grip title="Drag to move">⠿</span>${dot(c)}<span class="nm">${esc(c)}</span></span></td>
         <td class="plan"><input value="${kr((planOf(c) ?? 0) * shareOf(c))}" data-plan="${esc(c)}" aria-label="Plan a month for ${esc(c)}">${extra.map((e) => `<span class="extra">${e}</span>`).join('')}${state.account === 'all' && Math.abs(u - (planOf(c) ?? 0)) > 50 ? `<button class="link" data-usual="${esc(c)}" title="Your usual month, without the payments that come every quarter or year">Use usual: ${kr(u)}</button>` : ''}</td>
         ${v.map((x, i) => cell(c, i + 1, x, p[i])).join('')}${calcCells(c, v)}</tr>`
       for (const r of reps) {
-        rows += `<tr class="repeat"><td><span class="namecell">${esc(r.name)} <button class="tag ${r.guess ? 'guess' : 'you'}" data-repeat="${r.id}" title="Click to change how often it comes">${EVERY[r.every]}</button></span></td><td class="num">${r.every ? kr(r.amount) : ''}</td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.every && r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+        rows += `<tr class="repeat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell">${esc(r.name)} <button class="tag ${r.guess ? 'guess' : 'you'}" data-repeat="${r.id}" title="Click to change how often it comes">${EVERY[r.every]}</button></span></td><td class="num">${r.every ? kr(r.amount) : ''}</td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.every && r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
       }
       for (const it of its) {
-        rows += `<tr class="repeat mine"><td><span class="namecell"><i class="pen">✎</i> ${esc(it.name)} <button class="tag you" data-del-item="${it.id}" title="Remove">you added · ${EVERY[it.every] === 'not regular' ? 'once' : EVERY[it.every]} ✕</button></span></td><td></td>${MONTHS.map((_, i) => { const hit = itemsIn(c, state.year, i + 1).some((x) => x.id === it.id); return `<td class="m future">${hit ? kr(-it.amount) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+        rows += `<tr class="repeat mine tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><i class="pen">✎</i> ${esc(it.name)} <button class="tag you" data-del-item="${it.id}" title="Remove">you added · ${EVERY[it.every] === 'not regular' ? 'once' : EVERY[it.every]} ✕</button></span></td><td></td>${MONTHS.map((_, i) => { const hit = itemsIn(c, state.year, i + 1).some((x) => x.id === it.id); return `<td class="m future">${hit ? kr(-it.amount) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
       }
     }
   }
+  rows += `<tr class="addhead"><td colspan="${span + 1}"><button class="plus" data-act="add-head" title="New headline" aria-label="New headline">+</button><span>New headline</span></td></tr>`
   // Money in, planned out, left over
   const inV = rowValues('Money in')
-  const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0))
+  const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, -1))
   const leftV = inV.map((v, i) => v - outV[i])
   const incomeItems = state.items.filter((i) => IN.includes(i.cat) && i.year === state.year)
-  rows += `<tr class="total"><td><span class="namecell"><span class="nm">Money in</span>${incomeItems.map((i) => ` <button class="tag you" data-del-item="${i.id}">+ ${esc(i.name)} in ${MONTHS[i.month - 1]} ✕</button>`).join('')}</span></td><td class="num"><small>your real income</small></td>${inV.map((v, i) => `<td class="m ${isFuture(i + 1) || incomeNotYet(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" title="${isFuture(i + 1) ? 'Your usual income' : incomeNotYet(i + 1) ? 'Not here yet: your salary usually comes on the 24th, so we count your usual income' : ''}">${kr(v)}</td>`).join('')}${calcCells('Money in', inV)}</tr>`
-  rows += `<tr class="total"><td>Going out</td><td></td>${outV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${kr(v)}</td>`).join('')}${calcCells('', outV)}</tr>`
+  rows += `<tr class="total"><td><span class="namecell"><span class="nm">Money in</span>${incomeItems.map((i) => ` <button class="tag you" data-del-item="${i.id}">+ ${esc(i.name)} in ${MONTHS[i.month - 1]} ✕</button>`).join('')}</span></td><td class="num"><small>${state.account === 'all' ? 'your real income' : 'income and moves in'}</small></td>${inV.map((v, i) => `<td class="m ${isFuture(i + 1) || incomeNotYet(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" title="${isFuture(i + 1) ? 'Your usual income' : incomeNotYet(i + 1) ? 'Not here yet: your salary usually comes on the 24th, so we count your usual income' : ''}">${kr(v)}</td>`).join('')}${calcCells('Money in', inV)}</tr>`
+  rows += `<tr class="total"><td>Going out</td><td class="num"><small>${state.account === 'all' ? '' : 'with moves out'}</small></td>${outV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${kr(v)}</td>`).join('')}${calcCells('', outV)}</tr>`
   rows += `<tr class="total left"><td>Left over</td><td></td>${leftV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" style="color:${v < 0 ? 'var(--down)' : 'var(--ok-fg)'}">${v < 0 ? '−' : ''}${kr(v)}</td>`).join('')}${calcCells('', leftV)}</tr>`
   // Your own rows
   rows += `<tr class="head"><td>Your own rows</td><td colspan="${13 + state.calc.length}" style="text-align:left;font-weight:400"><small>Add and subtract categories and headlines</small></td></tr>`
@@ -435,10 +446,10 @@ function tableCard() {
     const v = rowValues(r.name)
     rows += `<tr class="cat ${state.selected === r.name ? 'sel' : ''}"><td><span class="namecell"><span class="nm">${esc(r.name)}</span> <small>= ${r.terms.map(([s, n], k) => `${k ? (s < 0 ? ' − ' : ' + ') : s < 0 ? '−' : ''}${esc(n)}`).join('')}</small> <button class="tag you" data-del-row="${r.id}" title="Remove">✕</button></span></td><td></td>${v.map((x, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${x < 0 ? '−' : ''}${kr(x)}</td>`).join('')}${calcCells(r.name, v)}</tr>`
   }
-  rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button><button data-act="add-head">+ Headline</button></div></td></tr>`
-  return `<section class="block" id="year"><div class="bhead"><div><h2>The whole year</h2><p class="soft">Type a new amount in "Plan a month" to change it. Months still to come show your plan in grey. A soft orange month went over.</p></div><button data-act="close-year">Hide</button></div>
+  rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button></div></td></tr>`
+  return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Type an amount in "Plan a month" to change it. Click a headline to rename it, and drag a category by ⠿ to move it. Months still to come show your plan in grey; a small orange dot means a month went over.</p></div></div>
   <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
-  <p class="soft foot">Purple tags are payments we found that come every quarter or once a year: we plan them in the month they're due instead of spreading them out. Blue ones you added yourself.</p></section>`
+  <p class="soft foot">Purple tags are payments we found that come every quarter or once a year: we plan them in the month they're due instead of spreading them out. Blue ones you added yourself.${state.account !== 'all' ? ' Only categories this account has payments in are shown.' : ''}</p></section>`
 }
 
 function addForm() {
@@ -460,34 +471,6 @@ function addForm() {
       <span></span><span></span><span></span><span></span><button type="button" data-act="cancel">Cancel</button><button class="primary">Add row</button></form>`
   }
   return ''
-}
-
-function monthCard() {
-  const m = state.phoneMonth
-  const groups = state.groups.filter((g) => g.cats.length).map((g) => {
-    const rows = g.cats.map((c) => {
-      const v = shown(c, m), p = planned(c, m) ?? 0
-      const over = !isFuture(m) && v > p * 1.05
-      const note = isFuture(m) ? 'planned' : over ? `${kr(v - p)} kr over` : Math.abs(p - v) <= p * 0.02 ? 'Right on plan' : v > p ? `${kr(v - p)} kr over, just a little` : `${kr(p - v)} kr left`
-      const extras = [...repeatsIn(c, m).map((r) => `Includes ${r.name} (${EVERY[r.every]})`), ...itemsIn(c, state.year, m).map((i) => `Includes ${i.name}, which you added`)]
-      return `<div class="prow" data-cell="${esc(c)}|${m}" title="Click to see the payments"><div class="t"><span>${dot(c)}${c}</span><span class="amt">${isFuture(m) ? `${kr(p)} kr` : `${kr(v)} <span class="of">of ${kr(p)} kr</span>`}</span></div>
-        <div class="bar"><i class="${over ? 'over' : ''}" style="width:${isFuture(m) ? 0 : Math.min(100, p ? (v / p) * 100 : 100)}%"></i></div>
-        <div class="sub"><span>${extras.join(' · ')}</span><span class="${over ? 'warmtxt' : ''}">${note}</span></div></div>`
-    }).join('')
-    const t = rowValues(g.title)[m - 1], tp = rowPlan(g.title)[m - 1]
-    return `<section class="gcard"><h3><span>${esc(g.title)}</span><small>${kr(t)} of ${kr(tp)} kr</small></h3>${rows}</section>`
-  }).join('')
-  const inV = rowValues('Money in')[m - 1], outV = OUT.reduce((s, c) => s + shown(c, m), 0)
-  return `<section class="block"><div class="bhead"><div><h2>${LONG[m - 1]}${isNow(m) ? ', so far' : isFuture(m) ? ', planned' : ''}</h2><p class="soft">${isFuture(m) ? 'What you plan to spend on each thing.' : 'How each thing is going against your plan. Click one to see its payments.'}</p></div>
-      <div class="mstep"><button data-act="pm-1" aria-label="Previous month">‹</button><b>${MONTHS[m - 1]} ${state.year}</b><button data-act="pm+1" aria-label="Next month">›</button></div></div>
-    <div class="gcards">${groups}
-      <section class="gcard money"><h3><span>Coming in and left over</span></h3>
-        <div class="prow"><div class="t"><span>Money in</span><span class="amt">${kr(inV)} kr</span></div><div class="sub"><span>${incomeNotYet(m) ? 'Your salary usually comes on the 24th, so we count your usual income' : isFuture(m) ? 'Your usual income' : 'What came in'}</span></div></div>
-        <div class="prow"><div class="t"><span>Going out</span><span class="amt">${kr(outV)} kr</span></div></div>
-        <div class="prow"><div class="t"><b>Left over</b><b class="amt ${inV - outV < 0 ? 'warmtxt' : 'oktxt'}">${inV - outV < 0 ? '−' : ''}${kr(inV - outV)} kr</b></div></div>
-        <div class="acts"><button data-act="add-item">+ Expect a payment</button><button data-act="open-year">Change your plan</button></div>
-      </section>
-    </div>${state.adding === 'item' && !state.showYear ? `<div class="gcard" style="margin-top:20px">${addForm()}</div>` : ''}</section>`
 }
 
 function sideCards() {
@@ -521,13 +504,17 @@ document.addEventListener('click', (e) => {
   if (d.delItem) { state.items = state.items.filter((i) => i.id !== d.delItem); return render() }
   if (d.delRow) { state.rows = state.rows.filter((r) => r.id !== d.delRow); if (!state.rows.some((r) => r.name === state.selected) && !CATS[state.selected] && !groupOf(state.selected)) state.selected = null; return render() }
   const act = d.act
-  if (act === 'open-year') { state.showYear = true; render(); return $('#year')?.scrollIntoView({ behavior: 'smooth' }) }
-  if (act === 'close-year') { state.showYear = false; return render() }
   if (act === 'fill') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, Math.round(usualBase(c) / 50) * 50])); toast('Filled in from your last 12 months. Change any number you like.'); return render() }
   if (act === 'blank') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, 0])); return render() }
   if (act === 'add-item') { state.adding = 'item'; render(); return $('#addItem input')?.focus() }
-  if (act === 'add-row') { state.adding = 'row'; state.showYear = true; render(); return $('#addRow input')?.focus() }
-  if (act === 'add-head') { const t = `New headline ${state.groups.length - 3 || ''}`.trim(); state.groups.push({ id: `g${Date.now()}`, title: t, cats: [] }); toast(`Added "${t}". In the app you name it and drag categories under it.`); return render() }
+  if (act === 'add-row') { state.adding = 'row'; render(); return $('#addRow input')?.focus() }
+  if (act === 'add-head') {
+    const id = `g${Date.now()}`
+    state.groups.push({ id, title: 'New headline', cats: [] })
+    render()
+    const el = $(`[data-head="${id}"]`); el.focus(); getSelection().selectAllChildren(el)
+    return
+  }
   if (act === 'cancel') { state.adding = null; return render() }
   if (act === 'more-term') { const terms = $('#terms'); const s = terms.querySelector('select[name=s]').cloneNode(true); const t = terms.querySelector('select[name=t]').cloneNode(true); terms.insertBefore(s, b); terms.insertBefore(t, b); return }
   if (act === 'pm-1' || act === 'pm+1') { state.phoneMonth = Math.min(12, Math.max(1, state.phoneMonth + (act === 'pm-1' ? -1 : 1))); return render() }
@@ -538,7 +525,49 @@ document.addEventListener('change', (e) => {
   if (d.calc) { state.calc[+d.calc] = e.target.value; return render() }
   if (e.target.id === 'acct') { state.account = e.target.value; return render() }
 })
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.plan) e.target.blur() })
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
+  if (e.key === 'Escape' && e.target.dataset?.head) { e.target.textContent = state.groups.find((g) => g.id === e.target.dataset.head).title; e.target.blur() }
+})
+// Renaming a headline: click its name, type, then Enter or click away. Your own rows follow the new name.
+document.addEventListener('focusout', (e) => {
+  const id = e.target.dataset?.head; if (!id) return
+  const g = state.groups.find((x) => x.id === id)
+  const t = e.target.textContent.replace(/\s+/g, ' ').trim()
+  if (!t || t === g.title) return render()
+  for (const r of state.rows) r.terms = r.terms.map(([sg, n]) => [sg, n === g.title ? t : n])
+  g.title = t
+  render()
+})
+// Dragging a category by its grip: drop it on another category to put it before that one,
+// or on a headline to put it last under it.
+let dragging = null
+document.addEventListener('mousedown', (e) => { const g = e.target.closest('[data-grip]'); if (g) g.closest('tr').draggable = true })
+document.addEventListener('dragstart', (e) => {
+  const tr = e.target.closest?.('tr[data-cat]'); if (!tr) return
+  dragging = tr.dataset.cat; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragging)
+  document.querySelectorAll(`tr[data-cat="${CSS.escape(dragging)}"]`).forEach((r) => r.classList.add('dragging'))
+})
+const dropTarget = (el) => el?.closest?.('tr[data-cat], tr[data-drop-group]')
+const clearMarks = () => document.querySelectorAll('.drop-before, .drop-into').forEach((r) => r.classList.remove('drop-before', 'drop-into'))
+document.addEventListener('dragover', (e) => {
+  const tr = dropTarget(e.target); if (!dragging || !tr) return
+  e.preventDefault(); clearMarks()
+  if (tr.dataset.cat) document.querySelector(`tr.cat[data-cat="${CSS.escape(tr.dataset.cat)}"]`)?.classList.add('drop-before')
+  else tr.classList.add('drop-into')
+})
+document.addEventListener('drop', (e) => {
+  const tr = dropTarget(e.target); if (!dragging || !tr) return
+  e.preventDefault()
+  const target = tr.dataset.cat, gid = tr.dataset.group ?? tr.dataset.dropGroup
+  if (target === dragging) return
+  for (const g of state.groups) g.cats = g.cats.filter((c) => c !== dragging)
+  const g = state.groups.find((x) => x.id === gid)
+  if (g) { const at = target ? g.cats.indexOf(target) : -1; g.cats.splice(at < 0 ? g.cats.length : at, 0, dragging) }
+  dragging = null
+  render()
+})
+document.addEventListener('dragend', () => { dragging = null; clearMarks(); document.querySelectorAll('tr[draggable]').forEach((r) => { r.draggable = false; r.classList.remove('dragging') }) })
 document.addEventListener('submit', (e) => {
   e.preventDefault()
   const f = new FormData(e.target)

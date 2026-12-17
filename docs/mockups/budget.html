@@ -463,10 +463,10 @@ function tableCard() {
     rows += `<tr class="cat ${state.selected === r.name ? 'sel' : ''}"><td><span class="namecell"><span class="nm">${esc(r.name)}</span> <small>= ${r.terms.map(([s, n], k) => `${k ? (s < 0 ? ' − ' : ' + ') : s < 0 ? '−' : ''}${esc(n)}`).join('')}</small> <button class="tag you" data-del-row="${r.id}" title="Remove">✕</button></span></td><td></td>${v.map((x, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${x < 0 ? '−' : ''}${kr(x)}</td>`).join('')}${calcCells(r.name, v)}</tr>`
   }
   rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button></div></td></tr>`
-  return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Type an amount in "Plan a month" to change it. Click a headline to rename it, and drag a category by ⠿ to move it. ▾ folds a headline; the small number by a category shows its payments that don't come every month. Months still to come show your plan in grey; a small orange dot means a month went over.</p></div></div>
+  return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Your plan and what really happened.</p></div></div>
   <div class="toolbar" style="margin-bottom:12px"><button data-act="fold-all">Show headlines only</button><button data-act="unfold-all">Show everything</button></div>
   <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
-  <p class="soft foot">Purple tags are payments we found that come every quarter or once a year: we plan them in the month they're due instead of spreading them out. Blue ones you added yourself.${state.account !== 'all' ? ' Only categories this account has payments in are shown.' : ''}</p></section>`
+  ${state.account !== 'all' ? '<p class="soft foot">Only categories with payments on this account.</p>' : ''}</section>`
 }
 
 function addForm() {

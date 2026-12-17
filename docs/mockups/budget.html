@@ -117,6 +117,9 @@ tr.drop-into td{box-shadow:inset 0 -2px 0 var(--c-blue)}
 .htitle:focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in oklab,var(--c-blue) 45%,transparent)}
 tr.emptyhead td{text-align:left;color:var(--muted-fg);font-size:13px;height:52px;border:1.5px dashed var(--border);border-radius:10px;background:color-mix(in oklab,var(--muted) 40%,var(--card))}
 tr.addhead td{text-align:left;height:56px}
+tr.section td{text-align:left;height:56px;background:color-mix(in oklab,var(--muted) 70%,var(--card));font-size:15px;font-weight:600;border-top:1px solid var(--border)}
+tr.section td:first-child{max-width:none}
+tr.section small{font-weight:400;margin-left:6px}
 .fold{width:22px;height:22px;padding:0;border:0;box-shadow:none;background:none;justify-content:center;color:var(--muted-fg);border-radius:6px;flex:none;transition:transform .15s}
 .fold:hover{background:var(--muted);color:var(--fg)}
 .fold.shut{transform:rotate(-90deg)}
@@ -448,7 +451,8 @@ function tableCard() {
     }
   }
   rows += `<tr class="addhead"><td colspan="${span + 1}"><button class="plus" data-act="add-head" title="New headline" aria-label="New headline">+</button><span>New headline</span></td></tr>`
-  // Money in, planned out, left over
+  // Money in, going out, left over and your own rows: one section that folds as a whole
+  const belowStart = rows.length
   const inV = rowValues('Money in')
   const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, -1))
   const leftV = inV.map((v, i) => v - outV[i])
@@ -463,6 +467,8 @@ function tableCard() {
     rows += `<tr class="cat ${state.selected === r.name ? 'sel' : ''}"><td><span class="namecell"><span class="nm">${esc(r.name)}</span> <small>= ${r.terms.map(([s, n], k) => `${k ? (s < 0 ? ' − ' : ' + ') : s < 0 ? '−' : ''}${esc(n)}`).join('')}</small> <button class="tag you" data-del-row="${r.id}" title="Remove">✕</button></span></td><td></td>${v.map((x, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${x < 0 ? '−' : ''}${kr(x)}</td>`).join('')}${calcCells(r.name, v)}</tr>`
   }
   rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button></div></td></tr>`
+  const below = rows.slice(belowStart), totalsShut = state.folded.has('totals')
+  rows = rows.slice(0, belowStart) + `<tr class="section"><td colspan="${span + 1}"><span class="namecell"><button class="fold ${totalsShut ? 'shut' : ''}" data-fold="totals" aria-expanded="${!totalsShut}" title="${totalsShut ? 'Show' : 'Hide'} totals and your own rows">▾</button><span>Totals and your own rows</span>${totalsShut ? '<small>Money in, going out, left over and your own rows</small>' : ''}</span></td></tr>` + (totalsShut ? '' : below)
   return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Your plan and what really happened.</p></div></div>
   <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
   ${state.account !== 'all' ? '<p class="soft foot">Only categories with payments on this account.</p>' : ''}</section>`

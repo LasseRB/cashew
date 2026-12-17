@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Budget</title>
+<style>
+/* Tokens copied from src/styles.css (ReUI look) so the mockup matches the app. */
+:root{--mono:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,monospace;--c-red:oklch(.637 .237 25.3);--c-orange:oklch(.705 .213 47.6);--c-amber:oklch(.769 .188 70.1);--c-green:oklch(.723 .219 149.6);--c-teal:oklch(.704 .14 182.5);--c-blue:oklch(.623 .214 259.8);--c-violet:oklch(.606 .25 292.7);--c-pink:oklch(.656 .241 354.3);--bg:oklch(1 0 0);--fg:oklch(.145 0 0);--card:oklch(1 0 0);--muted:oklch(.97 0 0);--muted-fg:oklch(.52 0 0);--frame:oklch(.985 0 0);--border:oklch(.922 0 0);--input:oklch(.922 0 0);--ring:oklch(.708 0 0);--ok:oklch(.696 .17 162);--ok-fg:oklch(.43 .095 166);--warn:oklch(.795 .184 86);--down:oklch(.47 .114 61);--xs:0 1px 2px #0000000d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:oklch(.145 0 0);--fg:oklch(.985 0 0);--card:oklch(.205 0 0);--muted:oklch(.269 0 0);--muted-fg:oklch(.708 0 0);--frame:oklch(.178 0 0);--border:oklch(1 0 0/10%);--input:oklch(1 0 0/15%);--ring:oklch(.556 0 0);--ok-fg:oklch(.765 .177 163);--down:oklch(.852 .17 88)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Inter Variable",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{height:32px;border:1px solid var(--input);border-radius:6px;background:var(--card);box-shadow:var(--xs);padding:0 10px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{background:var(--muted)}
+button.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button.primary:hover{opacity:.9}
+button.link{height:auto;border:0;box-shadow:none;background:none;padding:0;color:var(--muted-fg);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+select,input{height:32px;border:1px solid var(--input);border-radius:6px;background:var(--card);padding:0 8px;box-shadow:var(--xs)}
+small{color:var(--muted-fg);font-size:12px}
+h1{font-size:22px;letter-spacing:-.02em;margin:0 0 2px;line-height:1.3;font-weight:600}
+h2{font-size:14px;margin:0;font-weight:600}
+.num{font-family:var(--mono);font-size:.92em;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.frame{background:var(--frame);border:1px solid var(--border);border-radius:12px;padding:3px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--xs);padding:16px;min-width:0}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 13px;min-height:46px}
+.ffoot{padding:8px 13px 6px;display:block}
+
+/* Fake app chrome */
+header{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--border)}
+.tabs{display:flex;gap:2px;background:var(--muted);padding:3px;border-radius:8px}
+.tabs span,.tabs button{padding:4px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg);height:auto;border:0;box-shadow:none;background:none}
+.tabs .on{background:var(--card);color:var(--fg);box-shadow:var(--xs)}
+.note{background:color-mix(in oklch,var(--ok) 10%,transparent);border:1px dashed color-mix(in oklch,var(--ok) 40%,transparent);color:var(--ok-fg);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:16px}
+main{max-width:1400px;margin:0 auto;padding:24px 24px 96px}
+.titlebar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.titlebar .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stack{display:grid;gap:16px}
+
+/* Summary line */
+.sum{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+.sum .k span{display:block;font-size:12.5px;font-weight:500;color:var(--muted-fg)}
+.sum .k b{display:block;font-size:26px;letter-spacing:-.02em;font-weight:600;font-variant-numeric:tabular-nums}
+.sum .k b.ok{color:var(--ok-fg)}.sum .k b.over{color:var(--down)}
+.meter{height:10px;border-radius:99px;background:var(--muted);overflow:hidden;margin-top:14px;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--ok)}
+.meter i.over{background:var(--warn)}
+.meter em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);opacity:.5}
+.sumnote{margin-top:8px;font-size:13px;color:var(--muted-fg)}
+
+/* Chart */
+.chart{position:relative;height:220px;margin-top:8px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.axis{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;font-size:11.5px;color:var(--muted-fg);margin-top:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted-fg);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.legend .ln{height:0;border-top:2px dashed var(--fg);border-radius:0;width:16px;vertical-align:middle}
+.tip{position:absolute;transform:translate(-50%,-100%);background:var(--fg);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;font-weight:500;z-index:3}
+.tip[hidden]{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:99px;background:var(--muted);font-size:12px;font-weight:500}
+.chip button{height:18px;width:18px;padding:0;border:0;box-shadow:none;background:none;justify-content:center}
+
+/* Year table */
+.tablewrap{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:0 6px;height:36px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+th{font-weight:500;color:var(--muted-fg);font-size:12px;position:sticky;top:0;background:var(--card);z-index:1}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:2;min-width:170px;max-width:230px;white-space:normal}
+td.m{font-family:var(--mono);font-size:12px;cursor:pointer;min-width:52px}
+td.m:hover{background:var(--muted)}
+td.m.over{background:color-mix(in oklch,var(--warn) 22%,transparent);color:var(--down)}
+td.m.future{color:var(--muted-fg);font-style:italic}
+td.m.now{box-shadow:inset 0 0 0 1.5px var(--ring)}
+th.now{color:var(--fg)}
+td.calc{font-family:var(--mono);font-size:12.5px;background:color-mix(in oklch,var(--muted) 60%,transparent)}
+th.calc select{height:26px;width:118px;font-size:12px;padding:0 4px;box-shadow:none}
+td.calc:last-child,th.calc:last-child{padding-right:12px}
+td.plan input{width:72px;height:26px;text-align:right;font-family:var(--mono);font-size:12.5px;box-shadow:none}
+td.plan .link{display:block;margin:2px 0 0 auto}
+td.plan .extra{display:block;font-size:11px;color:var(--muted-fg);line-height:1.2}
+tr.head td{background:var(--muted);font-weight:600;height:34px}
+tr.head td:first-child{background:var(--muted)}
+tr.head td.m{font-weight:600}
+tr.cat td:first-child{padding-left:22px}
+tr.cat .dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;vertical-align:0}
+tr.sel td{background:color-mix(in oklch,var(--c-blue) 8%,var(--card))}
+tr.repeat td:first-child{padding-left:40px;color:var(--muted-fg);font-size:12.5px}
+tr.repeat td.m{font-size:12px}
+tr.mine td:first-child{font-style:italic}
+tr.total td{font-weight:600;border-bottom:0}
+tr.total.left td{border-top:1px solid var(--fg)}
+.namecell{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;padding:4px 0}
+.namecell .nm{cursor:pointer}
+.namecell .nm:hover{text-decoration:underline}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:500;background:color-mix(in oklch,var(--c-violet) 12%,transparent);color:var(--c-violet);border:0;box-shadow:none;cursor:pointer}
+.tag.guess::after{content:" · guessed";opacity:.75}
+.tag.you{background:color-mix(in oklch,var(--c-blue) 12%,transparent);color:var(--c-blue)}
+.pen{opacity:.6;font-style:normal}
+.addrow td{border-bottom:0}
+.addrow button{height:28px;font-size:12.5px}
+
+/* Side cards */
+.grid2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.span6{grid-column:span 6}.span4{grid-column:span 4}.span8{grid-column:span 8}
+.list{padding:0}
+.li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--border)}
+.li:first-child{border-top:0}
+.li small{display:block}
+.li b{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.li.faded{opacity:.55}
+.empty{padding:14px 16px;color:var(--muted-fg);font-size:13px}
+form.add{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:12px 16px;border-top:1px solid var(--border);align-items:end}
+form.add label{display:grid;gap:3px;font-size:12px;color:var(--muted-fg);font-weight:500}
+form.add label.w2{grid-column:span 2}
+form.add input,form.add select{width:100%}
+.terms{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.terms select{height:28px}
+
+/* First visit */
+.start{text-align:center;padding:40px 16px}
+.start h2{font-size:18px;margin-bottom:6px}
+.start p{max-width:520px;margin:0 auto 16px;color:var(--muted-fg)}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px #0003;z-index:9}
+.toast[hidden]{display:none}
+
+/* Phone: one month at a time */
+.phone{display:none}
+.mstep{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 10px}
+.mstep b{font-size:15px}
+.mstep button{width:36px;justify-content:center}
+.pgroup{margin-top:10px}
+.pgroup h3{font-size:12px;font-weight:600;color:var(--muted-fg);text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px;display:flex;justify-content:space-between}
+.prow{padding:8px 0;border-top:1px solid var(--border)}
+.prow .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.prow .t .num{white-space:nowrap}
+.prow .bar{height:6px;border-radius:99px;background:var(--muted);margin-top:6px;overflow:hidden}
+.prow .bar i{display:block;height:100%;border-radius:99px}
+.prow small{display:block;margin-top:3px}
+
+@media(max-width:760px){
+  main{padding:16px 12px 80px}
+  header .tabs{display:none}
+  .desk{display:none}
+  .phone{display:block}
+  .sum{gap:16px}.sum .k b{font-size:20px}
+  .chart{height:160px}
+  .span6,.span4,.span8{grid-column:span 12}
+  form.add{grid-template-columns:repeat(2,minmax(0,1fr))}
+  form.add label.w2{grid-column:span 2}
+}
+</style>
+</head>
+<body>
+<header>
+  <strong>cashew</strong>
+  <div class="tabs"><span>Latest</span><span>Payments</span><span>Bills &amp; subscriptions</span><span>Statistics</span><span class="on">Budget</span><span>Saved</span></div>
+  <select id="acct" aria-label="Account">
+    <option value="all">All accounts</option>
+    <option value="day">Everyday</option>
+    <option value="home">Shared home</option>
+  </select>
+</header>
+
+<main>
+  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: type a new plan, click a category name to narrow the chart, change the two maths columns, click a purple "every quarter" tag, switch to 2027 for the first-visit screen, and narrow the window for the phone layout.</div>
+
+  <div class="titlebar">
+    <div><small id="acctName">All accounts</small><h1 id="title">Budget for 2026</h1></div>
+    <div class="ctl">
+      <div class="tabs" role="tablist" aria-label="Year" id="years"></div>
+    </div>
+  </div>
+
+  <div id="body" class="stack"></div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ---------- Made-up data ----------
+const TODAY = { y: 2026, m: 12, d: 17 }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+let seed = 11
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const kr = (v) => `${Math.round(Math.abs(v)).toLocaleString('da-DK')}`
+const krs = (v) => `${Math.round(v) < 0 ? '−' : ''}${kr(v)} kr`
+const parseKr = (s) => {
+  s = String(s).trim().toLowerCase().replace(/\s|kr/g, '')
+  const k = s.endsWith('k'); if (k) s = s.slice(0, -1)
+  const n = parseFloat(s.replace(/\./g, '').replace(',', '.'))
+  return isNaN(n) ? null : Math.round(n * (k ? 1000 : 1))
+}
+
+const CATS = {
+  Home: 'c-blue', Subscriptions: 'c-violet', Groceries: 'c-green', 'Eating out': 'c-orange',
+  Transport: 'c-teal', Health: 'c-pink', Shopping: 'c-amber', Fun: 'c-red', Saving: 'c-green',
+  Salary: 'c-green', 'Other income': 'c-teal',
+}
+const OUT = ['Home', 'Subscriptions', 'Groceries', 'Eating out', 'Transport', 'Health', 'Shopping', 'Fun', 'Saving']
+const IN = ['Salary', 'Other income']
+
+// Payments from Dec 2025 to 17 Dec 2026. Amounts: out negative, in positive.
+const tx = []
+let tid = 0
+const put = (y, m, d, cat, name, amount, account = 'day') => {
+  if (y === TODAY.y && m === TODAY.m && d > TODAY.d) return
+  tx.push({ id: ++tid, y, m, d, cat, name, amount: Math.round(amount), account })
+}
+for (const [y, m] of [[2025, 12], ...MONTHS.map((_, i) => [2026, i + 1])]) {
+  put(y, m, 1, 'Home', 'Rent', -7500, 'home')
+  put(y, m, 3, 'Subscriptions', 'Netflix', -129)
+  put(y, m, 3, 'Subscriptions', 'Spotify', -119)
+  put(y, m, 8, 'Subscriptions', 'Telia', -249 - (m === 6 ? 150 : 0))
+  for (let i = 0; i < 10; i++) put(y, m, 1 + Math.floor(rnd() * 28), 'Groceries', ['Netto', 'Føtex', 'Rema 1000', 'Lidl'][i % 4], -(220 + rnd() * 220), i % 3 ? 'day' : 'home')
+  for (let i = 0; i < 5; i++) put(y, m, 1 + Math.floor(rnd() * 28), 'Eating out', ['Mother', 'Café Norden', 'Joe & The Juice', 'Sticks\'n\'Sushi'][i % 4], -(140 + rnd() * 260) * (m === 12 || m === 7 ? 1.5 : 1))
+  put(y, m, 1, 'Transport', 'Rejsekort', -450)
+  put(y, m, 14, 'Transport', 'Circle K', -(300 + rnd() * 250))
+  put(y, m, 20, 'Health', 'Matas', -(120 + rnd() * 160))
+  for (let i = 0; i < 2; i++) put(y, m, 5 + Math.floor(rnd() * 20), 'Shopping', ['Magasin', 'H&M', 'Zalando', 'IKEA'][Math.floor(rnd() * 4)], -(250 + rnd() * 600) * (m === 11 ? 2.2 : 1))
+  for (let i = 0; i < 2; i++) put(y, m, 5 + Math.floor(rnd() * 20), 'Fun', ['Nordisk Film', 'Tivoli', 'Steam', 'Vega'][Math.floor(rnd() * 4)], -(180 + rnd() * 380))
+  put(y, m, 2, 'Saving', 'To Savings', m === 8 ? 0 : -3000)
+  put(y, m, 24, 'Salary', 'Salary', 27800)
+  // Quarterly, half-yearly and yearly payments
+  if (m % 3 === 0) put(y, m, 1, 'Home', 'Tryg insurance', -1850, 'home')
+  if (m === 3 || m === 9) put(y, m, 10, 'Transport', 'Car tax (Motorstyrelsen)', -1320)
+  if (m === 1) put(y, m, 6, 'Health', 'Fitness World yearly card', -2400)
+  if (m === 10) put(y, m, 12, 'Subscriptions', 'Amazon Prime yearly', -399)
+}
+put(2026, 4, 9, 'Other income', 'Tax refund (Skattestyrelsen)', 3200)
+put(2026, 5, 17, 'Shopping', 'Used bike from DBA', -4500)
+put(2026, 8, 22, 'Shopping', 'Wedding gift for Sara', -2500)
+put(2026, 12, 6, 'Fun', 'Christmas lunch tickets', -850)
+
+// Repeat payments "we found" (like regularBills in src/lib/bills.js).
+const repeats = [
+  { id: 'r1', cat: 'Home', name: 'Tryg insurance', every: 3, months: [3, 6, 9, 12], amount: 1850, guess: true, account: 'home' },
+  { id: 'r2', cat: 'Transport', name: 'Car tax (Motorstyrelsen)', every: 6, months: [3, 9], amount: 1320, guess: true, account: 'day' },
+  { id: 'r3', cat: 'Health', name: 'Fitness World yearly card', every: 12, months: [1], amount: 2400, guess: true, account: 'day' },
+  { id: 'r4', cat: 'Subscriptions', name: 'Amazon Prime yearly', every: 12, months: [10], amount: 399, guess: true, account: 'day' },
+]
+const EVERY = { 0: 'not regular', 1: 'every month', 3: 'every quarter', 6: 'twice a year', 12: 'once a year' }
+
+// ---------- State (would be your choices, synced like goals and notes) ----------
+const state = {
+  year: 2026,
+  account: 'all',
+  selected: null, // a category or headline narrowing the chart
+  calc: ['usual', 'year'],
+  leftOut: new Set([tx.find((t) => t.name === 'Used bike from DBA').id, tx.find((t) => t.name === 'Wedding gift for Sara').id]),
+  plans: { 2026: { Home: 7500, Subscriptions: 500, Groceries: 3400, 'Eating out': 1450, Transport: 850, Health: 200, Shopping: 1200, Fun: 800, Saving: 3000 }, 2027: null },
+  groups: [
+    { id: 'g1', title: 'Fixed costs', cats: ['Home', 'Subscriptions'] },
+    { id: 'g2', title: 'Daily life', cats: ['Groceries', 'Eating out', 'Transport', 'Health'] },
+    { id: 'g3', title: 'Fun and extras', cats: ['Shopping', 'Fun'] },
+    { id: 'g4', title: 'Saving', cats: ['Saving'] },
+  ],
+  items: [
+    { id: 'i1', name: 'Christmas gifts', cat: 'Shopping', amount: -3000, year: 2026, month: 12, every: 0 },
+    { id: 'i2', name: 'Summer holiday', cat: 'Fun', amount: -8000, year: 2027, month: 7, every: 0 },
+    { id: 'i3', name: 'Tax refund', cat: 'Other income', amount: 3000, year: 2027, month: 4, every: 0 },
+  ],
+  rows: [
+    { id: 'o1', name: 'Food', terms: [[1, 'Groceries'], [1, 'Eating out']] },
+    { id: 'o2', name: 'After fixed costs', terms: [[1, 'Money in'], [-1, 'Fixed costs']] },
+  ],
+  phoneMonth: TODAY.m,
+  adding: null, // 'item' | 'row'
+}
+
+// ---------- Sums ----------
+const acctTx = (account = state.account) => tx.filter((t) => account === 'all' || t.account === account)
+const isRepeat = (t) => repeats.some((r) => r.every && r.name === t.name)
+// What a category really spent in a month (positive kr), leaving out what you left out.
+function spent(cat, y, m, { onlyRepeat = null, account } = {}) {
+  let s = 0
+  for (const t of acctTx(account)) {
+    if (t.cat !== cat || t.y !== y || t.m !== m || state.leftOut.has(t.id)) continue
+    if (onlyRepeat === true && !isRepeat(t)) continue
+    if (onlyRepeat === false && isRepeat(t)) continue
+    s += IN.includes(cat) ? t.amount : -t.amount
+  }
+  return s
+}
+const last12 = () => { const l = []; let y = TODAY.y, m = TODAY.m; for (let i = 0; i < 12; i++) { m--; if (!m) { m = 12; y-- } l.unshift([y, m]) } return l }
+// Usual month: average of the 12 whole months before this one, without the repeat payments.
+const usualBase = (cat) => last12().reduce((s, [y, m]) => s + spent(cat, y, m, { onlyRepeat: false }), 0) / 12
+const usualAll = (cat, account) => last12().reduce((s, [y, m]) => s + spent(cat, y, m, { account }), 0) / 12
+// One budget for all accounts. A single account sees the part of each category's plan it usually pays.
+const shareOf = (cat) => { if (state.account === 'all') return 1; const all = usualAll(cat, 'all'); return all ? usualAll(cat) / all : 0 }
+const planOf = (cat) => state.plans[state.year]?.[cat] ?? null
+const repeatsIn = (cat, m) => repeats.filter((r) => r.cat === cat && r.every && r.months.includes(m) && (state.account === 'all' || r.account === state.account))
+const itemsIn = (cat, y, m) => state.items.filter((i) => i.cat === cat && (i.every ? (i.year < y || (i.year === y && i.month <= m)) && ((m - i.month) % i.every + i.every) % i.every === 0 : i.year === y && i.month === m))
+function planned(cat, m) {
+  const base = planOf(cat)
+  if (base === null && !IN.includes(cat)) return null
+  if (IN.includes(cat)) return usualAll(cat) + itemsIn(cat, state.year, m).reduce((s, i) => s + i.amount, 0)
+  return base * shareOf(cat) + repeatsIn(cat, m).reduce((s, r) => s + r.amount, 0) + itemsIn(cat, state.year, m).reduce((s, i) => s - i.amount, 0)
+}
+const isPast = (m) => state.year < TODAY.y || (state.year === TODAY.y && m < TODAY.m)
+const isNow = (m) => state.year === TODAY.y && m === TODAY.m
+const isFuture = (m) => !isPast(m) && !isNow(m)
+// The figure a month cell shows: real spending for past and this month, the plan ahead.
+// Money in this month: what came so far, or your usual income if it hasn't come yet (salary on the 24th).
+const incomeNotYet = (m) => isNow(m) && IN.reduce((s, c) => s + spent(c, state.year, m), 0) < IN.reduce((s, c) => s + usualAll(c), 0) * 0.5
+const shown = (cat, m) => (isFuture(m) || (IN.includes(cat) && incomeNotYet(m)) ? planned(cat, m) ?? 0 : spent(cat, state.year, m))
+const groupOf = (name) => state.groups.find((g) => g.title === name)
+// A row: a category, a headline (its categories added up), "Money in", or one of your own rows.
+function rowValues(name) {
+  if (name === 'Money in') return MONTHS.map((_, i) => IN.reduce((s, c) => s + shown(c, i + 1), 0))
+  const g = groupOf(name)
+  if (g) return MONTHS.map((_, i) => g.cats.reduce((s, c) => s + shown(c, i + 1), 0))
+  const own = state.rows.find((r) => r.name === name)
+  if (own) { const parts = own.terms.map(([sg, n]) => rowValues(n).map((v) => sg * v)); return MONTHS.map((_, i) => parts.reduce((s, p) => s + p[i], 0)) }
+  return MONTHS.map((_, i) => shown(name, i + 1))
+}
+function rowPlan(name) {
+  const g = groupOf(name)
+  const cats = g ? g.cats : CATS[name] ? [name] : []
+  return MONTHS.map((_, i) => cats.reduce((s, c) => s + (planned(c, i + 1) ?? 0), 0))
+}
+const CALCS = {
+  usual: { label: 'Usual month', help: 'Average of the last 12 whole months', f: (name, vals) => { const g = groupOf(name); if (g) return g.cats.reduce((s, c) => s + usualAll(c), 0); if (name === 'Money in') return IN.reduce((s, c) => s + usualAll(c), 0); if (CATS[name]) return usualAll(name); const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : null } },
+  year: { label: 'Year so far', help: 'Everything this year up to today', f: (_, vals) => vals.filter((_, i) => !isFuture(i + 1)).reduce((a, b) => a + b, 0) },
+  avg: { label: 'Average this year', help: 'Whole months this year', f: (_, vals) => { const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null } },
+  max: { label: 'Biggest month', help: '', f: (_, vals) => { const w = vals.filter((_, i) => !isFuture(i + 1)); return w.length ? Math.max(...w) : null } },
+  min: { label: 'Smallest month', help: 'Whole months only', f: (_, vals) => { const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? Math.min(...w) : null } },
+  total: { label: 'Whole year', help: 'Real months plus the plan for the rest', f: (_, vals) => vals.reduce((a, b) => a + b, 0) },
+}
+
+// ---------- Rendering ----------
+const $ = (s, el = document) => el.querySelector(s)
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const dot = (c) => `<span class="dot" style="background:var(--${CATS[c] ?? 'ring'})"></span>`
+const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2600) }
+
+function render() {
+  $('#acctName').textContent = { all: 'All accounts', day: 'Everyday', home: 'Shared home' }[state.account]
+  $('#title').textContent = `Budget for ${state.year}`
+  $('#years').innerHTML = [2026, 2027].map((y) => `<button class="${y === state.year ? 'on' : ''}" data-year="${y}">${y}</button>`).join('')
+  const body = $('#body')
+  if (!state.plans[state.year]) { body.innerHTML = firstVisit(); return }
+  body.innerHTML = summary() + chartCard() + tableCard() + phoneCard() + sideCards()
+  drawChart()
+}
+
+function firstVisit() {
+  return `<section class="frame"><div class="panel start">
+    <h2>Make a budget for ${state.year}</h2>
+    <p>A budget is how much you plan to spend on each thing per month. We can start from what you usually spend, using your last 12 months. You can change every number afterwards.</p>
+    <button class="primary" data-act="fill">Make a budget from my last 12 months</button>
+    <div style="margin-top:10px"><button class="link" data-act="blank">Start with an empty budget</button></div>
+  </div></section>`
+}
+
+function summary() {
+  const m = state.year === TODAY.y ? TODAY.m : 1
+  const cats = OUT
+  const plan = cats.reduce((s, c) => s + (planned(c, m) ?? 0), 0)
+  const used = cats.reduce((s, c) => s + shown(c, m), 0)
+  const left = plan - used
+  const over = cats.filter((c) => planned(c, m) !== null && shown(c, m) > planned(c, m) * 1.05)
+  const daysIn = 31, part = state.year === TODAY.y ? TODAY.d / daysIn : 0
+  const label = state.year === TODAY.y ? `${LONG[m - 1]} so far` : `${LONG[0]} ${state.year} (planned)`
+  if (state.year > TODAY.y) {
+    const inc = IN.reduce((s, c) => s + shown(c, 1), 0)
+    const yearOut = MONTHS.reduce((s, _, i) => s + OUT.reduce((t, c) => t + (planned(c, i + 1) ?? 0), 0), 0)
+    const yearIn = MONTHS.reduce((s, _, i) => s + IN.reduce((t, c) => t + shown(c, i + 1), 0), 0)
+    return `<section class="frame"><div class="fhead"><h2>${state.year} as planned</h2><small>Money in is your usual income</small></div><div class="panel">
+      <div class="sum">
+        <div class="k"><span>Planned in January</span><b>${krs(plan)}</b></div>
+        <div class="k"><span>Money in, a usual month</span><b>${krs(inc)}</b></div>
+        <div class="k"><span>Left over in ${state.year}</span><b class="${yearIn - yearOut >= 0 ? 'ok' : 'over'}">${krs(yearIn - yearOut)}</b></div>
+      </div>
+      <div class="sumnote">Over the whole year you plan ${krs(yearOut)} going out, saving included, and expect ${krs(yearIn)} coming in.</div>
+    </div></section>`
+  }
+  return `<section class="frame"><div class="fhead"><h2>${label}</h2><small>Everything going out, saving included</small></div><div class="panel">
+    <div class="sum">
+      <div class="k"><span>Planned</span><b>${krs(plan)}</b></div>
+      <div class="k"><span>Spent</span><b>${krs(used)}</b></div>
+      <div class="k"><span>${left >= 0 ? 'Left' : 'Over'}</span><b class="${left >= 0 ? 'ok' : 'over'}">${krs(Math.abs(left))}</b></div>
+    </div>
+    <div class="meter" title="Spent of planned"><i class="${left < 0 ? 'over' : ''}" style="width:${Math.min(100, (used / plan) * 100)}%"></i>${part ? `<em style="left:${part * 100}%" title="How far into the month we are"></em>` : ''}</div>
+    <div class="sumnote">${part ? `The line marks how far into ${LONG[m - 1]} we are (day ${TODAY.d} of ${daysIn}). ` : ''}${over.length ? `Over the plan: ${over.map((c) => `<b>${c}</b> (${krs(shown(c, m) - planned(c, m))})`).join(', ')}.` : 'Every category is within its plan.'}</div>
+  </div></section>`
+}
+
+function chartCard() {
+  const sel = state.selected
+  return `<section class="frame"><div class="fhead"><h2>Your year</h2>${sel ? `<span class="chip">${esc(sel)}<button data-act="unselect" aria-label="Show everything">✕</button></span>` : '<small>Click a category or headline in the table to see just that</small>'}</div><div class="panel">
+    <div class="chart" id="chart"><svg id="svg" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true"></svg><div class="tip" id="tip" hidden></div></div>
+    <div class="axis">${MONTHS.map((m, i) => `<span${isNow(i + 1) ? ' style="color:var(--fg);font-weight:600"' : ''}>${m}</span>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Spent, within the plan</span><span><i style="background:var(--warn)"></i>Spent, over the plan</span><span><i style="background:var(--muted);outline:1px dashed var(--ring)"></i>Still to come (the plan)</span><span><i class="ln"></i>Plan</span></div>
+  </div></section>`
+}
+
+function drawChart() {
+  const sel = state.selected
+  const vals = sel ? rowValues(sel) : MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0))
+  const plan = sel ? rowPlan(sel) : MONTHS.map((_, i) => OUT.reduce((s, c) => s + (planned(c, i + 1) ?? 0), 0))
+  const max = Math.max(...vals, ...plan, 1) * 1.12
+  const W = 100, H = 220, y = (v) => H - (v / max) * H
+  let s = ''
+  for (const f of [0.25, 0.5, 0.75]) s += `<line x1="0" x2="1200" y1="${H * f}" y2="${H * f}" stroke="var(--border)" vector-effect="non-scaling-stroke"/>`
+  vals.forEach((v, i) => {
+    const m = i + 1, x = i * W + 22, w = W - 44
+    const fill = isFuture(m) ? 'var(--muted)' : v > plan[i] * 1.05 && plan[i] ? 'var(--warn)' : 'var(--ok)'
+    s += `<rect x="${x}" y="${y(v)}" width="${w}" height="${H - y(v)}" rx="4" fill="${fill}" ${isFuture(m) ? 'stroke="var(--ring)" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"' : ''} opacity="${isNow(m) ? 0.75 : 1}"/>`
+    s += `<rect x="${i * W}" y="0" width="${W}" height="${H}" fill="transparent" data-i="${i}"/>`
+  })
+  let d = ''
+  plan.forEach((p, i) => { d += `${i ? 'L' : 'M'}${i * W + 8},${y(p)} L${i * W + W - 8},${y(p)} ` })
+  s += `<path d="${d}" fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`
+  const svg = $('#svg'); svg.innerHTML = s
+  const tip = $('#tip'), box = $('#chart')
+  svg.onmousemove = (e) => {
+    const i = e.target.dataset?.i; if (i === undefined) { tip.hidden = true; return }
+    const r = box.getBoundingClientRect(), m = +i + 1
+    tip.hidden = false
+    tip.style.left = `${((+i + 0.5) / 12) * r.width}px`
+    tip.style.top = `${y(Math.max(vals[i], plan[i])) / H * r.height - 6}px`
+    tip.textContent = `${LONG[i]}: ${isFuture(m) ? 'plan' : isNow(m) ? 'spent so far' : 'spent'} ${krs(vals[i])}${isFuture(m) ? '' : ` · plan ${krs(plan[i])}`}`
+  }
+  svg.onmouseleave = () => (tip.hidden = true)
+}
+
+function cell(name, m, v, plan) {
+  const cls = ['m']
+  if (isFuture(m)) cls.push('future')
+  if (isNow(m)) cls.push('now')
+  if (!isFuture(m) && plan != null && plan > 0 && v > plan * 1.05) cls.push('over')
+  const title = isFuture(m) ? `Planned for ${LONG[m - 1]}` : plan != null ? `${LONG[m - 1]}${isNow(m) ? ' so far' : ''}: ${krs(v)} of ${krs(plan)} planned${v > plan ? ` (${krs(v - plan)} over)` : ''}. Click for the payments.` : `${LONG[m - 1]}: ${krs(v)}`
+  return `<td class="${cls.join(' ')}" data-cell="${esc(name)}|${m}" title="${esc(title)}">${v ? kr(v) : '–'}</td>`
+}
+const calcCells = (name, vals) => state.calc.map((k) => { const v = CALCS[k].f(name, vals); return `<td class="calc">${v == null ? '–' : kr(v)}</td>` }).join('')
+
+function tableCard() {
+  const head = `<tr><th>Category</th><th>Plan a month</th>${MONTHS.map((m, i) => `<th class="${isNow(i + 1) ? 'now' : ''}">${m}${isNow(i + 1) ? ' ·' : ''}</th>`).join('')}${state.calc.map((k, j) => `<th class="calc"><select data-calc="${j}" title="${esc(CALCS[k].help)}">${Object.entries(CALCS).map(([id, c]) => `<option value="${id}" ${id === k ? 'selected' : ''}>${c.label}</option>`).join('')}</select></th>`).join('')}</tr>`
+  let rows = ''
+  const grouped = new Set(state.groups.flatMap((g) => g.cats))
+  const groups = [...state.groups, ...(OUT.some((c) => !grouped.has(c)) ? [{ id: 'none', title: 'Not grouped', cats: OUT.filter((c) => !grouped.has(c)) }] : [])]
+  for (const g of groups) {
+    const vals = rowValues(g.title), plan = rowPlan(g.title)
+    const monthly = g.cats.reduce((s, c) => s + (planOf(c) ?? 0) * shareOf(c), 0)
+    rows += `<tr class="head ${state.selected === g.title ? 'sel' : ''}"><td><span class="namecell"><span class="nm" data-sel="${esc(g.title)}">${esc(g.title)}</span></span></td><td class="num">${kr(monthly)}</td>${vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('')}${calcCells(g.title, vals)}</tr>`
+    for (const c of g.cats) {
+      const v = rowValues(c), p = rowPlan(c)
+      const reps = repeats.filter((r) => r.cat === c && (state.account === 'all' || r.account === state.account))
+      const its = state.items.filter((i) => i.cat === c && (i.year === state.year || (i.every && i.year < state.year)))
+      const extra = [...reps.filter((r) => r.every).map((r) => `+ ${kr(r.amount)} ${r.every === 12 ? `in ${MONTHS[r.months[0] - 1]}` : r.every === 6 ? 'twice a year' : 'a quarter'}`), ...its.map((i) => `+ ${kr(-i.amount)} in ${MONTHS[i.month - 1]}`)]
+      const u = Math.round(usualBase(c) / 50) * 50
+      rows += `<tr class="cat ${state.selected === c ? 'sel' : ''}"><td><span class="namecell">${dot(c)}<span class="nm" data-sel="${esc(c)}">${esc(c)}</span></span></td>
+        <td class="plan"><input value="${kr((planOf(c) ?? 0) * shareOf(c))}" data-plan="${esc(c)}" aria-label="Plan a month for ${esc(c)}">${extra.map((e) => `<span class="extra">${e}</span>`).join('')}${state.account === 'all' && Math.abs(u - (planOf(c) ?? 0)) > 50 ? `<button class="link" data-usual="${esc(c)}" title="Your usual month, without the payments that come every quarter or year">Use usual: ${kr(u)}</button>` : ''}</td>
+        ${v.map((x, i) => cell(c, i + 1, x, p[i])).join('')}${calcCells(c, v)}</tr>`
+      for (const r of reps) {
+        rows += `<tr class="repeat"><td><span class="namecell">${esc(r.name)} <button class="tag ${r.guess ? 'guess' : 'you'}" data-repeat="${r.id}" title="Click to change how often it comes">${EVERY[r.every]}</button></span></td><td class="num">${r.every ? kr(r.amount) : ''}</td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.every && r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+      }
+      for (const it of its) {
+        rows += `<tr class="repeat mine"><td><span class="namecell"><i class="pen">✎</i> ${esc(it.name)} <button class="tag you" data-del-item="${it.id}" title="Remove">you added · ${EVERY[it.every] === 'not regular' ? 'once' : EVERY[it.every]} ✕</button></span></td><td></td>${MONTHS.map((_, i) => { const hit = itemsIn(c, state.year, i + 1).some((x) => x.id === it.id); return `<td class="m future">${hit ? kr(-it.amount) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+      }
+    }
+  }
+  // Money in, planned out, left over
+  const inV = rowValues('Money in')
+  const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0))
+  const leftV = inV.map((v, i) => v - outV[i])
+  const incomeItems = state.items.filter((i) => IN.includes(i.cat) && i.year === state.year)
+  rows += `<tr class="total"><td><span class="namecell"><span class="nm" data-sel="Money in">Money in</span>${incomeItems.map((i) => ` <button class="tag you" data-del-item="${i.id}">+ ${esc(i.name)} in ${MONTHS[i.month - 1]} ✕</button>`).join('')}</span></td><td class="num"><small>your real income</small></td>${inV.map((v, i) => `<td class="m ${isFuture(i + 1) || incomeNotYet(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" title="${isFuture(i + 1) ? 'Your usual income' : incomeNotYet(i + 1) ? 'Not here yet: your salary usually comes on the 24th, so we count your usual income' : ''}">${kr(v)}</td>`).join('')}${calcCells('Money in', inV)}</tr>`
+  rows += `<tr class="total"><td>Going out</td><td></td>${outV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${kr(v)}</td>`).join('')}${calcCells('', outV)}</tr>`
+  rows += `<tr class="total left"><td>Left over</td><td></td>${leftV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" style="color:${v < 0 ? 'var(--down)' : 'var(--ok-fg)'}">${v < 0 ? '−' : ''}${kr(v)}</td>`).join('')}${calcCells('', leftV)}</tr>`
+  // Your own rows
+  rows += `<tr class="head"><td>Your own rows</td><td colspan="${13 + state.calc.length}" style="text-align:left;font-weight:400"><small>Add and subtract categories and headlines</small></td></tr>`
+  for (const r of state.rows) {
+    const v = rowValues(r.name)
+    rows += `<tr class="cat ${state.selected === r.name ? 'sel' : ''}"><td><span class="namecell"><span class="nm" data-sel="${esc(r.name)}">${esc(r.name)}</span> <small>= ${r.terms.map(([s, n], k) => `${k ? (s < 0 ? ' − ' : ' + ') : s < 0 ? '−' : ''}${esc(n)}`).join('')}</small> <button class="tag you" data-del-row="${r.id}" title="Remove">✕</button></span></td><td></td>${v.map((x, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${x < 0 ? '−' : ''}${kr(x)}</td>`).join('')}${calcCells(r.name, v)}</tr>`
+  }
+  rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button><button data-act="add-head">+ Headline</button></div></td></tr>`
+  return `<section class="frame desk"><div class="fhead"><h2>Month by month</h2><small>Grey italic: the plan for months still to come. Amber: over the plan. Click a month for its payments.</small></div><div class="panel" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
+  <small class="ffoot">Purple tags are payments we found that come every quarter or once a year. They are planned in the month they are due instead of spread out. Blue ones you added yourself.</small></section>`
+}
+
+function addForm() {
+  if (state.adding === 'item') {
+    const opts = [...OUT.filter((c) => c !== 'Saving'), ...IN].map((c) => `<option>${c}</option>`).join('')
+    return `<form class="add" id="addItem"><label class="w2">What is it?<input name="name" placeholder="Holiday in Rome" required></label>
+      <label>Amount<input name="amount" placeholder="6.000" required></label>
+      <label>In or out<select name="dir"><option value="out">Money out</option><option value="in">Money in</option></select></label>
+      <label>Category<select name="cat">${opts}</select></label>
+      <label>Month<select name="month">${MONTHS.map((m, i) => (isPast(i + 1) ? '' : `<option value="${i + 1}">${LONG[i]} ${state.year}</option>`)).join('')}</select></label>
+      <label>How often<select name="every"><option value="0">Once</option><option value="1">Every month</option><option value="3">Every quarter</option><option value="12">Every year</option></select></label>
+      <span></span><span></span><span></span><button type="button" data-act="cancel">Cancel</button><button class="primary">Add</button></form>`
+  }
+  if (state.adding === 'row') {
+    const names = ['Money in', ...state.groups.map((g) => g.title), ...OUT]
+    const sel = (v) => `<select name="t">${names.map((n) => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`
+    return `<form class="add" id="addRow"><label class="w2">Name<input name="name" placeholder="After rent" required></label>
+      <label class="w2" style="grid-column:span 4">Made of<span class="terms" id="terms">${sel('Money in')}<select name="s"><option value="-1">−</option><option value="1">+</option></select>${sel('Home')}<button type="button" class="link" data-act="more-term">+ one more</button></span></label>
+      <span></span><span></span><span></span><span></span><button type="button" data-act="cancel">Cancel</button><button class="primary">Add row</button></form>`
+  }
+  return ''
+}
+
+function phoneCard() {
+  const m = state.phoneMonth
+  const groups = state.groups.map((g) => {
+    const rows = g.cats.map((c) => {
+      const v = shown(c, m), p = planned(c, m) ?? 0
+      const over = !isFuture(m) && v > p * 1.05
+      return `<div class="prow" data-cell="${esc(c)}|${m}"><div class="t"><span>${dot(c)}${c}</span><span class="num">${isFuture(m) ? `${kr(p)} planned` : `${kr(v)} of ${kr(p)}`}</span></div>
+        <div class="bar"><i style="width:${isFuture(m) ? 0 : Math.min(100, p ? (v / p) * 100 : 100)}%;background:var(--${over ? 'warn' : 'ok'})"></i></div>
+        ${repeatsIn(c, m).map((r) => `<small>Includes ${r.name}, ${EVERY[r.every]}</small>`).join('')}${itemsIn(c, state.year, m).map((i) => `<small>✎ Includes ${i.name}</small>`).join('')}${over ? `<small style="color:var(--down)">${kr(v - p)} kr over</small>` : ''}</div>`
+    }).join('')
+    const t = rowValues(g.title)[m - 1]
+    return `<div class="pgroup"><h3><span>${g.title}</span><span class="num">${kr(t)}</span></h3>${rows}</div>`
+  }).join('')
+  const inV = rowValues('Money in')[m - 1], outV = OUT.reduce((s, c) => s + shown(c, m), 0)
+  return `<section class="frame phone"><div class="panel">
+    <div class="mstep"><button data-act="pm-1" aria-label="Previous month">‹</button><b>${LONG[m - 1]} ${state.year}${isNow(m) ? ' so far' : isFuture(m) ? ' (plan)' : ''}</b><button data-act="pm+1" aria-label="Next month">›</button></div>
+    ${groups}
+    <div class="pgroup"><h3><span>Money in</span><span class="num">${kr(inV)}</span></h3><h3><span>Left over</span><span class="num" style="color:${inV - outV < 0 ? 'var(--down)' : 'var(--ok-fg)'}">${inV - outV < 0 ? '−' : ''}${kr(inV - outV)}</span></h3></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button data-act="add-item">+ Expected payment</button></div>
+  </div><small class="ffoot">On a phone the budget shows one month at a time. The year chart is above.</small></section>`
+}
+
+function sideCards() {
+  const out = tx.filter((t) => state.leftOut.has(t.id))
+  const cands = tx.filter((t) => !state.leftOut.has(t.id) && t.y === state.year && Math.abs(t.amount) >= 800 && !isRepeat(t) && !['Rent', 'Salary', 'To Savings'].includes(t.name)).sort((a, b) => a.amount - b.amount).slice(0, 4)
+  return `<div class="grid2">
+    <section class="frame span6"><div class="fhead"><h2>Left out of the budget</h2><small>${out.length} payment${out.length === 1 ? '' : 's'}</small></div>
+      <div class="panel list">${out.length ? out.map((t) => `<div class="li faded"><span><strong>${esc(t.name)}</strong><small>${t.cat} · ${t.d} ${LONG[t.m - 1]} ${t.y}</small></span><b>${krs(t.amount)}</b><button data-count="${t.id}">Count it again</button></div>`).join('') : '<div class="empty">Nothing left out.</div>'}</div>
+      <small class="ffoot">One-off things that would skew your usual month. They still show on Payments, faded. Leave a payment out from its details or its right-click menu.</small></section>
+    <section class="frame span6"><div class="fhead"><h2>Big one-offs this year</h2><small>Leave one out if it was unusual</small></div>
+      <div class="panel list">${cands.map((t) => `<div class="li"><span><strong>${esc(t.name)}</strong><small>${t.cat} · ${t.d} ${LONG[t.m - 1]}</small></span><b>${krs(t.amount)}</b><button data-leave="${t.id}">Leave out</button></div>`).join('') || '<div class="empty">None.</div>'}</div>
+      <small class="ffoot">In the app this is the "Leave out of the budget" item in a payment's menu. Shown here so you can try it.</small></section>
+  </div>`
+}
+
+// ---------- Events ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button, [data-sel], [data-cell]')
+  if (!b) return
+  const d = b.dataset
+  if (d.year) { state.year = +d.year; state.selected = null; state.phoneMonth = state.year === TODAY.y ? TODAY.m : 1; return render() }
+  if (d.sel) { state.selected = state.selected === d.sel ? null : d.sel; return render() }
+  if (d.cell) { const [c, m] = d.cell.split('|'); if (isFuture(+m)) return toast(`${LONG[m - 1]} hasn't happened yet: this is your plan.`); return toast(`Would open Payments for ${c}, ${LONG[m - 1]} ${state.year}.`) }
+  if (d.usual) { state.plans[state.year][d.usual] = Math.round(usualBase(d.usual) / 50) * 50; toast(`${d.usual}: plan set to your usual month.`); return render() }
+  if (d.repeat) {
+    const r = repeats.find((x) => x.id === d.repeat)
+    const order = [3, 6, 12, 1, 0]; const next = order[(order.indexOf(r.every) + 1) % order.length]
+    r.every = next; r.guess = false
+    r.months = next === 0 ? [] : next === 1 ? MONTHS.map((_, i) => i + 1) : Array.from({ length: 12 / next }, (_, k) => ((r.months[0] ?? 1) - 1 + k * next) % 12 + 1).sort((a, b) => a - b)
+    toast(`${r.name}: ${EVERY[next]}. (In the app this is a small menu.)`)
+    return render()
+  }
+  if (d.count) { state.leftOut.delete(+d.count); toast('Counted in the budget again.'); return render() }
+  if (d.leave) { state.leftOut.add(+d.leave); toast('Left out of the budget. Undo with "Count it again".'); return render() }
+  if (d.delItem) { state.items = state.items.filter((i) => i.id !== d.delItem); return render() }
+  if (d.delRow) { state.rows = state.rows.filter((r) => r.id !== d.delRow); if (!state.rows.some((r) => r.name === state.selected) && !CATS[state.selected] && !groupOf(state.selected)) state.selected = null; return render() }
+  const act = d.act
+  if (act === 'unselect') { state.selected = null; return render() }
+  if (act === 'fill') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, Math.round(usualBase(c) / 50) * 50])); toast('Filled in from your last 12 months. Change any number you like.'); return render() }
+  if (act === 'blank') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, 0])); return render() }
+  if (act === 'add-item') { state.adding = 'item'; render(); return $('#addItem input')?.focus() }
+  if (act === 'add-row') { state.adding = 'row'; render(); return $('#addRow input')?.focus() }
+  if (act === 'add-head') { const t = prompt('Name of the new headline', 'Car'); if (t) { state.groups.push({ id: `g${Date.now()}`, title: t, cats: [] }); toast(`In the app you drag categories under "${t}".`); render() } return }
+  if (act === 'cancel') { state.adding = null; return render() }
+  if (act === 'more-term') { const terms = $('#terms'); const s = terms.querySelector('select[name=s]').cloneNode(true); const t = terms.querySelector('select[name=t]').cloneNode(true); terms.insertBefore(s, b); terms.insertBefore(t, b); return }
+  if (act === 'pm-1' || act === 'pm+1') { state.phoneMonth = Math.min(12, Math.max(1, state.phoneMonth + (act === 'pm-1' ? -1 : 1))); return render() }
+})
+document.addEventListener('change', (e) => {
+  const d = e.target.dataset
+  if (d.plan) { const v = parseKr(e.target.value); if (v === null) return render(); state.plans[state.year][d.plan] = shareOf(d.plan) ? v / shareOf(d.plan) : v; return render() }
+  if (d.calc) { state.calc[+d.calc] = e.target.value; return render() }
+  if (e.target.id === 'acct') { state.account = e.target.value; return render() }
+})
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.plan) e.target.blur() })
+document.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const f = new FormData(e.target)
+  if (e.target.id === 'addItem') {
+    const amount = parseKr(f.get('amount')); if (!amount) return toast('Type an amount, like 6.000 or 6k.')
+    const dir = f.get('dir'), cat = f.get('cat')
+    state.items.push({ id: `i${Date.now()}`, name: f.get('name'), cat: dir === 'in' && !IN.includes(cat) ? 'Other income' : cat, amount: dir === 'in' ? amount : -amount, year: state.year, month: +f.get('month'), every: +f.get('every') })
+  } else {
+    const t = f.getAll('t'), s = f.getAll('s')
+    state.rows.push({ id: `o${Date.now()}`, name: f.get('name'), terms: t.map((n, k) => [k ? +s[k - 1] : 1, n]) })
+  }
+  state.adding = null
+  render()
+})
+render()
+</script>
+</body>
+</html>

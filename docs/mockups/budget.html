@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mockup: Budget</title>
+<meta name="claude:search" content="A clickable mockup of a Budget tab for a personal bank overview app. It shows a year table of spending categories under headlines, with plan amounts, monthly actuals, averages and totals, a plan-versus-spent bar chart, and a one-month view for phones. Uses made-up numbers.">
 <style>
 /* Tokens copied from src/styles.css (ReUI look) so the mockup matches the app. */
 :root{--mono:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,monospace;--c-red:oklch(.637 .237 25.3);--c-orange:oklch(.705 .213 47.6);--c-amber:oklch(.769 .188 70.1);--c-green:oklch(.723 .219 149.6);--c-teal:oklch(.704 .14 182.5);--c-blue:oklch(.623 .214 259.8);--c-violet:oklch(.606 .25 292.7);--c-pink:oklch(.656 .241 354.3);--bg:oklch(1 0 0);--fg:oklch(.145 0 0);--card:oklch(1 0 0);--muted:oklch(.97 0 0);--muted-fg:oklch(.52 0 0);--frame:oklch(.985 0 0);--border:oklch(.922 0 0);--input:oklch(.922 0 0);--ring:oklch(.708 0 0);--ok:oklch(.696 .17 162);--ok-fg:oklch(.43 .095 166);--warn:oklch(.795 .184 86);--down:oklch(.47 .114 61);--xs:0 1px 2px #0000000d;color-scheme:light dark}
@@ -564,7 +565,7 @@ document.addEventListener('click', (e) => {
   if (act === 'blank') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, 0])); return render() }
   if (act === 'add-item') { state.adding = 'item'; render(); return $('#addItem input')?.focus() }
   if (act === 'add-row') { state.adding = 'row'; render(); return $('#addRow input')?.focus() }
-  if (act === 'add-head') { const t = prompt('Name of the new headline', 'Car'); if (t) { state.groups.push({ id: `g${Date.now()}`, title: t, cats: [] }); toast(`In the app you drag categories under "${t}".`); render() } return }
+  if (act === 'add-head') { const t = `New headline ${state.groups.length - 3 || ''}`.trim(); state.groups.push({ id: `g${Date.now()}`, title: t, cats: [] }); toast(`Added "${t}". In the app you name it and drag categories under it.`); return render() }
   if (act === 'cancel') { state.adding = null; return render() }
   if (act === 'more-term') { const terms = $('#terms'); const s = terms.querySelector('select[name=s]').cloneNode(true); const t = terms.querySelector('select[name=t]').cloneNode(true); terms.insertBefore(s, b); terms.insertBefore(t, b); return }
   if (act === 'pm-1' || act === 'pm+1') { state.phoneMonth = Math.min(12, Math.max(1, state.phoneMonth + (act === 'pm-1' ? -1 : 1))); return render() }

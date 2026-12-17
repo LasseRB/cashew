@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// The landing page (public/landing/) at /landing/, as Netlify serves it. Vite on its own
-// only serves public files by their full name and sends /landing/ to the app.
+// The landing page (public/landing/) at / and the app at /login, as Netlify serves them
+// (netlify.toml). Vite on its own would serve the app at /.
 const landingPage = () => {
   const rewrite = (req, _res, next) => {
-    if (/^\/landing\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/landing\/?/, '/landing/index.html')
+    if (/^\/(\?|#|$)/.test(req.url)) req.url = req.url.replace(/^\//, '/landing/index.html')
+    else if (/^\/login\/?(\?|#|$)/.test(req.url)) req.url = req.url.replace(/^\/login\/?/, '/index.html')
     next()
   }
   return {

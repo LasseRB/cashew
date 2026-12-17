@@ -59,7 +59,7 @@ test('connecting a bank: login link, callback, data, disconnect', async () => {
 
   const back = await call('GET', `/api/callback?state=${state}&code=c1`)
   assert.equal(back.status, 302)
-  assert.equal(back.headers.Location, `${APP}/?connected=1`)
+  assert.equal(back.headers.Location, `${APP}/login?connected=1`)
   assert.equal(await store.get(`pending-${state}`), null) // used once only
   assert.equal((await store.get('session')).accounts[0].name, 'Grundkonto')
 

@@ -145,7 +145,7 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
 
   const json = (status, body, headers = {}) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(body) })
   const redirect = (url, headers = {}) => ({ status: 302, headers: { Location: url, 'Cache-Control': 'no-store', ...headers }, body: '' })
-  const backToApp = (params) => `${appUrl}/?${new URLSearchParams(params)}`
+  const backToApp = (params) => `${appUrl}/login?${new URLSearchParams(params)}` // the app; / is the landing page
   const fail = (status, message) => Object.assign(new Error(message), { status })
   const parse = (text) => {
     try {

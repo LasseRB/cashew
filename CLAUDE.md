@@ -22,6 +22,8 @@ Read README.md for structure and the data shape.
   Netlify Database driver kept for later; its creation was refused ("Forbidden", likely
   plan) and any deploy with `@netlify/database` installed tries to create it. Privacy policy and
   terms in `public/` (operator: Lasse Bruntse). Netlify settings are in the git-ignored `.env.local`.
+- Landing page (`public/landing/`, Danish) is the front page at `/`; the app is at `/login`
+  (17 Dec 2026). An `app.` subdomain needs a domain of our own first; steps in docs/landing.md.
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the
   APP_PASSWORD/SESSION_SECRET password sign-in (3 Dec 2026). APP_EMAIL(_2) stay only until

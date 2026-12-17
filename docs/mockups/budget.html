@@ -35,6 +35,12 @@ header{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;justify
 .note{background:color-mix(in oklab,var(--ok) 10%,transparent);border:1px dashed color-mix(in oklab,var(--ok) 40%,transparent);color:var(--ok-fg);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:16px}
 main{max-width:1400px;margin:0 auto;padding:24px 24px 96px}
 .titlebar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.dl{position:relative}
+.dlmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:8;min-width:220px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px #0000001f;padding:5px;display:grid;gap:2px}
+.dlmenu[hidden]{display:none}
+.dlmenu button{height:auto;border:0;box-shadow:none;background:none;border-radius:8px;padding:8px 10px;display:grid;justify-items:start;gap:1px;text-align:left}
+.dlmenu button:hover,.dlmenu button:focus-visible{background:var(--muted);outline:none}
+.dlmenu small{font-weight:400}
 .titlebar .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stack{display:grid;gap:16px}
 
@@ -215,12 +221,18 @@ form.add input,form.add select{width:100%}
 </header>
 
 <main>
-  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: type straight into a month in 2027, fold a headline with ▾, scroll the table (the months stay put), click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, and switch to 2027 for the first-visit screen.</div>
+  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: type straight into a month in 2027, fold a headline with ▾, scroll the table (the months stay put), click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, switch to 2027 for the first-visit screen, and try Download as.</div>
 
   <div class="titlebar">
     <div><small id="acctName">All accounts</small><h1 id="title">Budget for 2026</h1></div>
     <div class="ctl">
       <div class="tabs" role="tablist" aria-label="Year" id="years"></div>
+      <div class="dl"><button id="dlBtn" aria-haspopup="menu" aria-expanded="false">Download as <span aria-hidden="true">▾</span></button>
+        <div class="dlmenu" id="dlMenu" role="menu" hidden>
+          <button role="menuitem" data-dl="csv">CSV<small>For any spreadsheet</small></button>
+          <button role="menuitem" data-dl="xlsx">Excel<small>With your headlines and colours</small></button>
+          <button role="menuitem" data-dl="pdf">PDF<small>To print or share</small></button>
+        </div></div>
     </div>
   </div>
 
@@ -501,7 +513,7 @@ function tableCard() {
   rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button><button data-act="add-row">+ Your own row</button></div></td></tr>`
   const below = rows.slice(belowStart), totalsShut = state.folded.has('totals')
   rows = rows.slice(0, belowStart) + `<tr class="section"><td colspan="${span + 1}"><span class="namecell"><button class="fold ${totalsShut ? 'shut' : ''}" data-fold="totals" aria-expanded="${!totalsShut}" title="${totalsShut ? 'Show' : 'Hide'} totals and your own rows">▾</button><span>Totals and your own rows</span>${totalsShut ? '<small>Money in, going out, left over and your own rows</small>' : ''}</span></td></tr>` + (totalsShut ? '' : below)
-  return `<section class="block" id="year"><div class="bhead"><div><h2>Your year, month by month</h2><p class="soft">Your plan and what really happened.</p></div></div>
+  return `<section class="block" id="year">
   <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
   ${state.account !== 'all' ? '<p class="soft foot">Only categories with payments on this account.</p>' : ''}</section>`
 }
@@ -529,6 +541,11 @@ function addForm() {
 
 // ---------- Events ----------
 document.addEventListener('click', (e) => {
+  const menu = $('#dlMenu'), btn = $('#dlBtn')
+  if (e.target.closest('#dlBtn')) { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button').focus(); return }
+  const dl = e.target.closest('[data-dl]')
+  if (dl) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); return toast(`Would download "Budget ${state.year}.${dl.dataset.dl}" for ${$('#acctName').textContent}, as the table shows it now.`) }
+  if (!menu.hidden && !e.target.closest('#dlMenu')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false') }
   const b = e.target.closest('button, [data-cell]')
   if (!b) return
   const d = b.dataset
@@ -580,6 +597,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'acct') { state.account = e.target.value; return render() }
 })
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#dlMenu').hidden) { $('#dlMenu').hidden = true; $('#dlBtn').setAttribute('aria-expanded', 'false'); $('#dlBtn').focus() }
   if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.repAmount || e.target.dataset?.month || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
   if (e.key === 'Escape' && e.target.dataset?.head) { e.target.textContent = state.groups.find((g) => g.id === e.target.dataset.head).title; e.target.blur() }
 })

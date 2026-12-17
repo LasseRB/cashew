@@ -4,8 +4,8 @@ import { colorVar } from '../lib/colors.js'
 import { UNSORTED } from '../lib/finance.js'
 import AppIcon from './AppIcon.vue'
 
-// The filter row above the payments, like ReUI's filters: "Category · is any of ·
-// Shopping, Groceries · ×". Its value (or "Filter" when nothing is filtered) opens a
+// The filter row above the payments, like ReUI's filters: "Category", "is any of",
+// "Shopping, Groceries", "×". Its value (or "Filter" when nothing is filtered) opens a
 // list where each category can be ticked on or off; the list stays open while you tick.
 // Keyboard: arrows, Home/End move; Enter or Space ticks; Escape closes.
 const props = defineProps({

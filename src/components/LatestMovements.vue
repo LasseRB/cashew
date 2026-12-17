@@ -124,7 +124,7 @@ const partText = (line, part) =>
       <div title="Moving money between your own accounts is not income or spending" v-bind="calcValue(calcName('Between your accounts'), latest.moved)"><dt>Between your accounts</dt><dd>{{ kr(latest.moved) }}</dd></div>
       <div v-if="unsorted" class="todo" title="Pick a category and payments with the same name follow">
         <dt>Need a category</dt>
-        <dd><button class="link" @click="$emit('show-unsorted')">{{ plural(unsorted, 'payment', 'payments') }} · Show</button></dd>
+        <dd><button class="link" @click="$emit('show-unsorted')">Show {{ plural(unsorted, 'payment', 'payments') }}</button></dd>
       </div>
     </dl>
 
@@ -147,7 +147,7 @@ const partText = (line, part) =>
           {{ dayName(day.date) }}
           <small>
             <template v-if="day.moneyIn">{{ signed(day.moneyIn) }} in</template>
-            <template v-if="day.moneyIn && day.moneyOut"> · </template>
+            <template v-if="day.moneyIn && day.moneyOut">, </template>
             <template v-if="day.moneyOut">{{ kr(day.moneyOut) }} out</template>
           </small>
         </h2>
@@ -162,9 +162,9 @@ const partText = (line, part) =>
               <span class="lwhat">
                 <strong class="named"><span>{{ item.payment.name }}</span><AppIcon v-if="savedIds.has(item.payment.id)" name="bookmark" class="is-saved" /></strong>
                 <small>
-                  <i v-if="accountColor(item.payment.account)" class="dot" :style="{ background: colorVar(accountColor(item.payment.account)) }"></i><AccountLabel :label="accountName(item.payment.account)" />
-                  · <span :class="{ todo: item.payment.category === UNSORTED }">{{ item.payment.category }}</span>
-                  <template v-if="item.payment.method"> · <PayMethod :method="item.payment.method" /></template>
+                  <i v-if="accountColor(item.payment.account)" class="dot" :style="{ background: colorVar(accountColor(item.payment.account)) }"></i><AccountLabel :label="accountName(item.payment.account)" />,
+                  <span :class="{ todo: item.payment.category === UNSORTED }">{{ item.payment.category }}</span>
+                  <PayMethod v-if="item.payment.method" class="meta-pay" :method="item.payment.method" />
                 </small>
               </span>
               <span class="amt" :class="{ in: item.payment.amount > 0 }">{{ signed(item.payment.amount) }}</span>

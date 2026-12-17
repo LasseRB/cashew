@@ -451,7 +451,7 @@ defineExpose({ toggle, shortcut })
         <span><code>prev</code> line above</span>
         <span>Grey: the line with its numbers filled in</span>
         <span><code>rent = 9200</code> name a number</span>
-        <span><code>20% of</code> · <code>+ 10%</code> · <code>15% off</code></span>
+        <span><code>20% of</code>, <code>+ 10%</code> and <code>15% off</code></span>
         <span>Text and <code>Label:</code> are ignored</span>
         <span>Click a result to copy it</span>
         <span>Shift-click or drag a card with a number to add it</span>

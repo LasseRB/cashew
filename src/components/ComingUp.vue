@@ -26,8 +26,8 @@ const shown = computed(() => (expanded.value ? props.items : props.items.slice(0
     <button class="uptoggle" :aria-expanded="open" aria-controls="upbody" @click="open = !open">
       <h2>Coming up</h2>
       <span v-if="!items.length" class="upline">Nothing found in the next 31 days</span>
-      <span v-else-if="outlook.afterOut >= 0" class="upline">{{ count }} · about <b>{{ kr(outlook.afterOut) }}</b> left after them</span>
-      <span v-else class="upline">{{ count }} · short by about <b class="short">{{ kr(outlook.afterOut) }}</b> before new money</span>
+      <span v-else-if="outlook.afterOut >= 0" class="upline">{{ count }}, about <b>{{ kr(outlook.afterOut) }}</b> left after them</span>
+      <span v-else class="upline">{{ count }}, short by about <b class="short">{{ kr(outlook.afterOut) }}</b> before new money</span>
       <AppIcon name="chevronDown" />
     </button>
     <div v-if="open" id="upbody" class="panel grid-panel">
@@ -47,7 +47,7 @@ const shown = computed(() => (expanded.value ? props.items : props.items.slice(0
       <div v-for="p in shown" :key="`${p.date}|${p.account}|${p.name}|${p.amount}`" class="up">
         <div class="who">
           <AppAvatar :name="p.name" brand />
-          <div><strong>{{ p.name }}</strong><small>{{ dayLabel(p.date) }} · <AccountLabel :label="accountName(p.account)" /></small></div>
+          <div><strong>{{ p.name }}</strong><small>{{ dayLabel(p.date) }}, <AccountLabel :label="accountName(p.account)" /></small></div>
         </div>
         <span class="badge" :class="p.source === 'scheduled' ? 'info' : 'plain'" :title="p.source === 'scheduled' ? 'Listed by the bank. It can still change.' : 'Our guess from earlier months.'">
           {{ p.source === 'scheduled' ? 'Scheduled' : 'Expected' }}

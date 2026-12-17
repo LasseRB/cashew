@@ -56,10 +56,10 @@ const savedOn = (iso) => dayLabel(iso.slice(0, 10))
           <span class="lwhat">
             <strong>{{ payment.name }}</strong>
             <small>
-              {{ dayLabel(payment.date) }} ·
+              {{ dayLabel(payment.date) }},
               <i v-if="accountColor(payment.account)" class="dot" :style="{ background: colorVar(accountColor(payment.account)) }"></i><AccountLabel :label="accountName(payment.account)" />
-              <template v-if="!payment.transferTo"> · <span :class="{ todo: payment.category === UNSORTED }">{{ payment.category }}</span></template>
-              <template v-if="payment.method"> · <PayMethod :method="payment.method" /></template>
+              <template v-if="!payment.transferTo">, <span :class="{ todo: payment.category === UNSORTED }">{{ payment.category }}</span></template>
+              <PayMethod v-if="payment.method" class="meta-pay" :method="payment.method" />
             </small>
             <small v-if="noteFor(payment.id)" class="savednote"><AppIcon name="note" />{{ noteFor(payment.id) }}</small>
             <small v-else class="savednote dim">Saved {{ savedOn(mark.savedAt) }}</small>
@@ -70,7 +70,7 @@ const savedOn = (iso) => dayLabel(iso.slice(0, 10))
           <AppAvatar :name="mark.name" brand />
           <span class="lwhat">
             <strong>{{ mark.name }}</strong>
-            <small>{{ dayLabel(mark.date) }} · <AccountLabel :label="accountName(mark.account)" /> · No longer in your bank's data</small>
+            <small>{{ dayLabel(mark.date) }}, <AccountLabel :label="accountName(mark.account)" />. No longer in your bank's data</small>
           </span>
           <span class="amt dim">{{ signed(mark.amount) }}</span>
         </div>

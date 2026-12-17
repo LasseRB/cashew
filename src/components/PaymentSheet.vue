@@ -116,7 +116,7 @@ function trap(e) {
         </button>
         <div class="sheet-titles">
           <h2 id="sheet-title">{{ payment.name }}</h2>
-          <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.planned ? ' · planned' : payment.pending ? ' · pending' : '' }}</p>
+          <p>{{ direction === 'out' ? 'Money out' : 'Money in' }}{{ payment.planned ? ', planned' : payment.pending ? ', pending' : '' }}</p>
         </div>
         <button
           type="button" class="sheet-close sheet-save" :class="{ on: saved }" :aria-pressed="saved"
@@ -173,7 +173,7 @@ function trap(e) {
           <ul>
             <li v-for="o in related.others" :key="o.id">
               <button type="button" @click="emit('open', o.id)">
-                <span>{{ dayLabel(o.date) }}<small> · <AccountLabel :label="accountName(o.account)" /></small></span>
+                <span>{{ dayLabel(o.date) }}<small>, <AccountLabel :label="accountName(o.account)" /></small></span>
                 <span class="num">{{ signed(o.amount) }}</span>
               </button>
             </li>

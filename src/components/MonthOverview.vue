@@ -92,7 +92,7 @@ const balance = computed(() => (props.account.balance < 0 ? `−${kr(props.accou
     </div>
     <div v-if="unsorted" class="todo" title="Pick a category and payments with the same name follow">
       <dt>Need a category</dt>
-      <dd><button class="link" @click="$emit('show-unsorted')">{{ unsorted }} {{ unsorted === 1 ? 'payment' : 'payments' }} · Show</button></dd>
+      <dd><button class="link" @click="$emit('show-unsorted')">Show {{ unsorted }} {{ unsorted === 1 ? 'payment' : 'payments' }}</button></dd>
     </div>
   </dl>
 </template>

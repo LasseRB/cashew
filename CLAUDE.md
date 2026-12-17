@@ -36,7 +36,7 @@ Read README.md for structure and the data shape.
   access: do not try to connect the ReUI MCP.
 - Keep wording plain enough for a finance beginner.
 - No "·" (middle dot) between words in the UI or the landing page: use a comma, a new line or
-  layout instead. The landing page is clean (17 Dec 2026); the app still has about 50.
+  layout instead (all removed 17 Dec 2026). The "··1234" card-number mask is not a separator and stays.
 - Layout: fixed header with account switcher; sticky category sidebar outside the
   main grid; main area uses the full remaining width.
 

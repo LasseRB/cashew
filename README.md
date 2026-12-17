@@ -234,7 +234,7 @@ colour, or delete it (moving its payments to another category first).
 
 Filtering by category: click a category in the sidebar to show only its payments (click it
 again for all); shift-click to add it to the filter or take it out. The filter row above the
-payments (`CategoryFilter.vue`) shows "Category · is any of · …"; click its value, or
+payments (`CategoryFilter.vue`) shows "Category", "is any of" and the chosen categories side by side; click its value, or
 "Filter" when nothing is filtered, to tick categories on or off. `view.categories` holds the
 list (empty: everything). Switching account, direction or Money in/out clears it.
 

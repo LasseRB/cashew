@@ -84,7 +84,7 @@ const outlook = computed(() => {
       <small>Saving up for</small>
       <h2 id="goal-title">{{ goal.name || 'A goal' }}</h2>
       <p class="goal-amount">{{ kr(saved) }}</p>
-      <p class="goal-of">of {{ kr(goal.target) }} · {{ state.reached ? 'reached' : `${percent}% there, ${kr(state.left)} to go` }}</p>
+      <p class="goal-of">of {{ kr(goal.target) }}, {{ state.reached ? 'reached' : `${percent}% there, ${kr(state.left)} to go` }}</p>
       <p class="goal-outlook">{{ outlook }}</p>
       <div class="goal-buttons"><button type="button" @click="edit">Change the goal</button></div>
     </div>

@@ -392,7 +392,7 @@ function render() {
   $('#years').innerHTML = [2026, 2027].map((y) => `<button class="${y === state.year ? 'on' : ''}" data-year="${y}">${y}</button>`).join('')
   const body = $('#body')
   if (!state.plans[state.year]) { body.innerHTML = firstVisit(); return }
-  body.innerHTML = tableCard() + sideCards()
+  body.innerHTML = tableCard()
   const tw = $('.tablewrap'); if (tw) { tw.scrollLeft = sx; tw.scrollTop = sy }
 }
 
@@ -493,16 +493,6 @@ function addForm() {
       <span></span><span></span><span></span><span></span><button type="button" data-act="cancel">Cancel</button><button class="primary">Add row</button></form>`
   }
   return ''
-}
-
-function sideCards() {
-  const out = tx.filter((t) => state.leftOut.has(t.id))
-  const cands = tx.filter((t) => !state.leftOut.has(t.id) && t.y === state.year && Math.abs(t.amount) >= 800 && !isRepeat(t) && !['Rent', 'Salary', 'To Savings'].includes(t.name)).sort((a, b) => a.amount - b.amount).slice(0, 4)
-  return `<section class="block"><div class="bhead"><div><h2>Unusual payments</h2><p class="soft">A one-off, like a used bike or a gift, can make a normal month look expensive. Leave it out and the budget ignores it. It still shows on Payments.</p></div></div>
-  <div class="gcards">
-    <section class="gcard"><h3><span>Left out</span><small>${out.length}</small></h3>${out.length ? out.map((t) => `<div class="li faded"><span><strong>${esc(t.name)}</strong><small>${t.cat} · ${t.d} ${LONG[t.m - 1]} ${t.y}</small></span><span class="amt">${krs(t.amount)}</span><button data-count="${t.id}">Count it again</button></div>`).join('') : '<div class="empty">Nothing left out.</div>'}</section>
-    <section class="gcard"><h3><span>Big one-offs this year</span><small>Try one</small></h3>${cands.map((t) => `<div class="li"><span><strong>${esc(t.name)}</strong><small>${t.cat} · ${t.d} ${LONG[t.m - 1]}</small></span><span class="amt">${krs(t.amount)}</span><button data-leave="${t.id}">Leave out</button></div>`).join('') || '<div class="empty">None.</div>'}</section>
-  </div></section>`
 }
 
 // ---------- Events ----------

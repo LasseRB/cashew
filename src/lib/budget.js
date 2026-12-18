@@ -8,6 +8,7 @@
 // Your budget choices (`choices.budget`, synced one entry per key, see choiceEntries.js):
 //   groups          [{ id, title, cats }]: the headlines, in order, and their categories
 //   plan:YYYY       { category: kr a month } (all accounts). Missing: no budget that year yet
+//   start:YYYY      how that year's budget started: 'history' or 'empty' (you can switch)
 //   months:YYYY     { category: { month: kr } }: a month you typed over the plan
 //   own:YYYY        { headline id: { plan, months } }: headlines you type into yourself
 //   repeats         { "account|name": { state: 'yes' | 'no', every, amount } }

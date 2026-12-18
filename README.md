@@ -97,7 +97,8 @@ Budget (`BudgetView.vue`, `src/lib/budget.js`, after Statistics): your year as o
 today are real payments; months to come are your plan (in italics). One budget for all accounts: on one
 account each row is the plan times that account's share of the category over your usual year, and rows
 with nothing on that account are left out. A year with no budget offers "Make a budget from my last 12
-months" (each category's usual month, rounded to 50 kr) or an empty one. Categories sit under headlines
+months" (each category's usual month, rounded to 50 kr) or an empty one. The switch next to the years swaps between
+the two later (it replaces the plan and the months you typed, with Undo). Categories sit under headlines
 you rename by clicking, drag between with the grip, fold, and add with "+ New headline"; a headline with no
 categories is typed in like a spreadsheet (a plan a month, and any month typed over it). "Plan a month"
 fills the months to come; type in a month to change only that one. Saving is moves to your savings

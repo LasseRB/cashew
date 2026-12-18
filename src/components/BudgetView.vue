@@ -53,9 +53,21 @@ const toggleSubs = (key) => (closedSubs.has(key) ? closedSubs.delete(key) : clos
 // ---------- Your plan ----------
 const planKey = computed(() => `plan:${props.year}`)
 const plan = computed(() => props.budget[planKey.value] ?? {})
+// How this year's budget started: 'history' (your last 12 months) or 'empty'. You can
+// switch later to try the other: that replaces the plan and the months you typed, with Undo.
+const startKey = computed(() => `start:${props.year}`)
+const started = computed(() => props.budget[startKey.value] ?? (Object.keys(plan.value).length ? 'history' : 'empty'))
 function makePlan(fromHistory) {
+  const keys = [planKey.value, `months:${props.year}`, startKey.value]
+  const before = keys.map((k) => props.budget[k] ?? null)
+  const switching = t.value.hasPlan
   set(planKey.value, fromHistory ? planFromHistory(t.value) : {})
-  emit('message', fromHistory ? `Your ${props.year} budget starts from your last 12 months. Change any number.` : `An empty budget for ${props.year}. Type what you plan a month.`)
+  set(`months:${props.year}`, null)
+  set(startKey.value, fromHistory ? 'history' : 'empty')
+  const undo = { label: 'Undo', run: () => keys.forEach((k, i) => set(k, before[i])) }
+  emit('message', fromHistory
+    ? `Your ${props.year} budget ${switching ? 'now ' : ''}starts from your last 12 months. Change any number.`
+    : `${switching ? 'Your' : 'An empty'} budget for ${props.year}${switching ? ' is empty again' : ''}. Type what you plan a month.`, switching ? [undo] : [])
 }
 // On one account, amounts are that account's part: saved as the amount for all accounts.
 const toAll = (row, v) => (all.value || !row.share ? v : v / row.share)
@@ -258,6 +270,10 @@ const blurOnEnter = (e) => e.key === 'Enter' && e.target.blur()
       </div>
       <nav class="tabs" aria-label="Year">
         <button v-for="y in years" :key="y" type="button" :class="{ on: y === year }" :aria-pressed="y === year" @click="emit('year', y)">{{ y }}</button>
+      </nav>
+      <nav v-if="t.hasPlan" class="tabs bt-noprint" aria-label="Start from" title="Switch to try the other start. It replaces your plan; you can undo it.">
+        <button v-if="t.hasHistory || started === 'history'" type="button" :class="{ on: started === 'history' }" :aria-pressed="started === 'history'" @click="started !== 'history' && makePlan(true)">From my last 12 months</button>
+        <button type="button" :class="{ on: started === 'empty' }" :aria-pressed="started === 'empty'" @click="started !== 'empty' && makePlan(false)">Empty</button>
       </nav>
       <div v-if="t.hasPlan" class="bt-download bt-noprint">
         <button type="button" :aria-expanded="menuOpen" aria-haspopup="menu" @click="menuOpen = !menuOpen"><AppIcon name="download" /> Download as</button>

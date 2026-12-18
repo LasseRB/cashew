@@ -9,6 +9,7 @@ import { subscriptionsOverview } from '../lib/subscriptions.js'
 import { cleanPicture, payeeKey, pictureFor as pictureOf } from '../lib/pictures.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
+import { budgetTable, renameInBudget } from '../lib/budget.js'
 
 const { UNSORTED, TRANSFERS } = finance
 
@@ -57,6 +58,7 @@ export function useLedger(first, storageKey) {
     sort: 'new',
     group: 'date',
     from: months.at(-1), // the first month shown; `month` is the last (the same for one month)
+    budgetYear: +first.asOf.slice(0, 4), // the Budget tab's year
   })
 
   // The cards and wallets each account pays for, read from its payments (src/lib/cards.js).
@@ -332,6 +334,7 @@ export function useLedger(first, storageKey) {
     const taken = [...list, UNSORTED, TRANSFERS].filter((c) => c !== name)
     if (taken.some((c) => c.toLowerCase() === clean.toLowerCase())) return 'That category already exists.'
     for (const t of transactions.value) if (!t.transferTo && t.category === name) setCategory(t, clean)
+    renameInBudget(choices.budget, name, clean)
     for (const [id, c] of Object.entries(choices.edits)) if (c === name) choices.edits[id] = clean
     list.splice(i, 1, clean)
     const color = choices.colors.categories[name]
@@ -546,6 +549,24 @@ export function useLedger(first, storageKey) {
     }
   }
 
+  // The Budget tab (BudgetView.vue): one budget for all accounts, seen per account.
+  const budget = computed(() => budgetTable({
+    payments: transactions.value, accounts: source.value.accounts, categories: choices.categories, showFor: choices.showFor,
+    account: view.account, year: view.budgetYear, asOf: asOf.value, budget: choices.budget, skip: choices.budgetSkip,
+  }))
+  function setBudget(key, value) {
+    if (value === null || value === undefined) delete choices.budget[key]
+    else choices.budget[key] = value
+  }
+  const leftOutOfBudget = (id) => choices.budgetSkip.includes(id)
+  // Leave a payment out of the budget, or count it again. Returns how to undo it.
+  function leaveOutOfBudget(id, out = true) {
+    const was = leftOutOfBudget(id)
+    if (out && !was) choices.budgetSkip.push(id)
+    if (!out && was) choices.budgetSkip.splice(choices.budgetSkip.indexOf(id), 1)
+    return () => leaveOutOfBudget(id, was)
+  }
+
   return {
     choices, refreshCategories, replaceData,
     asOf, view, months, dataMonths, accounts, account, accountName,
@@ -560,6 +581,7 @@ export function useLedger(first, storageKey) {
     goalFor, setGoal, removeGoal,
     bills, billsLate, saveBill, removeBill, setBillPaid, notBillPayment, notABill, stopBill, hiddenBills, unhideBill, regularPaid, fixRegularBill, subscriptions, markSubscription, pictureFor, setPicture,
     sortedByYou: computed(() => new Set(Object.keys(choices.edits))),
+    budget, setBudget, leftOutOfBudget, leaveOutOfBudget,
     statsLayout: computed(() => choices.statsLayout),
     setStatsLayout: (layout) => (choices.statsLayout = layout),
   }

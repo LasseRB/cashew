@@ -7,9 +7,9 @@
 // Used by the app (src/composables/useChoicesSync.js) and the server (server/choices.js).
 
 // One entry per key: { [item]: value }.
-const MAPS = ['edits', 'names', 'notes', 'showFor', 'goals', 'bills', 'billFixes', 'billsStopped', 'subscriptions', 'pictures', 'cardDigits', 'colors.accounts', 'colors.categories']
+const MAPS = ['edits', 'names', 'notes', 'showFor', 'goals', 'bills', 'billFixes', 'billsStopped', 'subscriptions', 'pictures', 'cardDigits', 'colors.accounts', 'colors.categories', 'budget']
 // One entry per list member, no value of its own.
-const SETS = ['dismissed', 'notBills', 'billsHandled']
+const SETS = ['dismissed', 'notBills', 'billsHandled', 'budgetSkip']
 // The whole value in one entry.
 const WHOLE = ['categories', 'colors.custom', 'statsLayout']
 // `saved`: one entry per saved payment, rebuilt in the order they were saved.

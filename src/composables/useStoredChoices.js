@@ -77,6 +77,10 @@ export function useStoredChoices(KEY = 'lebank-vue-v1') {
     pictures: saved.pictures && typeof saved.pictures === 'object' ? { ...saved.pictures } : {},
     subscriptions: saved.subscriptions && typeof saved.subscriptions === 'object' ? { ...saved.subscriptions } : {},
     billFixes: saved.billFixes && typeof saved.billFixes === 'object' ? { ...saved.billFixes } : {},
+    // Your budget (the Budget tab), by key: headlines, plans per year, typed months, repeats,
+    // payments you expect (see src/lib/budget.js). And payments left out of it, by id.
+    budget: saved.budget && typeof saved.budget === 'object' ? { ...saved.budget } : {},
+    budgetSkip: Array.isArray(saved.budgetSkip) ? [...saved.budgetSkip] : [],
     // Where the statistics cards are: [{ id, x }] in order, or null for the default.
     statsLayout: Array.isArray(saved.statsLayout) ? saved.statsLayout : null,
   })

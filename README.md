@@ -93,6 +93,22 @@ are late on any account (a dot on phones). We'd like these to fill in from your 
 but a personal app can't read it: only approved mailbox providers such as mit.dk and e-Boks can, and
 its messages carry no amount or due date anyway (only a title, PDFs and sometimes a pay link).
 
+Budget (`BudgetView.vue`, `src/lib/budget.js`, after Statistics): your year as one table. Months up to
+today are real payments; months to come are your plan (in italics). One budget for all accounts: on one
+account each row is the plan times that account's share of the category over your usual year, and rows
+with nothing on that account are left out. A year with no budget offers "Make a budget from my last 12
+months" (each category's usual month, rounded to 50 kr) or an empty one. Categories sit under headlines
+you rename by clicking, drag between with the grip, fold, and add with "+ New headline"; a headline with no
+categories is typed in like a spreadsheet (a plan a month, and any month typed over it). "Plan a month"
+fills the months to come; type in a month to change only that one. Saving is moves to your savings
+accounts. Payments every 3, 6 or 12 months are found as on the Bills tab and shown under their category
+as suggestions: Add puts them in the plan (and out of the usual month, so they are not counted twice),
+✕ says no. "+ Add an expected payment" adds a one-off. Money in is your real income (your usual income
+for months to come); Going out includes moves to your other accounts on one account. The two sums at
+the end of each row can be changed. "Download as" gives CSV (semicolons, for Danish Excel), Excel
+(`src/lib/sheet.js` writes the .xlsx itself) or PDF (the print dialog). Right-click a payment to leave
+it out of the budget. Kept in your choices: `budget` (by key, see the top of budget.js) and `budgetSkip`.
+
 Subscriptions (`SubscriptionsView.vue`, `src/lib/subscriptions.js`): the other half of the "Bills &
 subscriptions" tab, picked with the Bills / Subscriptions switch at its top (`view.billsPart`; phones
 show the tab as "Bills"). A regular bill is a subscription when it is in a category whose name

@@ -26,6 +26,8 @@ Read README.md for structure and the data shape.
   (17 Dec 2026). An `app.` subdomain needs a domain of our own first; steps in docs/landing.md.
   Waitlist sign-ups go to the `waitlist` table (migration 0004, not yet run on Supabase) and
   email the owner through Resend once RESEND_API_KEY and NOTIFY_EMAIL are set (not yet).
+- Budget tab (18 Dec 2026): the whole-year table from docs/mockups/budget.html, built in
+  `BudgetView.vue` and `src/lib/budget.js`; choices sync as `budget` and `budgetSkip`.
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the
   APP_PASSWORD/SESSION_SECRET password sign-in (3 Dec 2026). APP_EMAIL(_2) stay only until

@@ -10,7 +10,10 @@
 //     handleLink(): Promise<Link | null>      reads a link from an email (confirm, invite,
 //                                             password reset, new email) in the address
 //                                             bar, once per page load
-//     signIn(email, password): Promise<User>
+//     signIn(email, password, { remember }): Promise<User>
+//                                             remember: false signs out when the browser
+//                                             closes (default true: stay signed in)
+//     remembers(): boolean                    the last "Remember me" choice, to start the box
 //     signUp(email, password, { firstName, lastName }): Promise<{ user, confirm }>
 //                                             confirm: true when an email must be confirmed first
 //     signOut(): Promise<void>
@@ -47,6 +50,7 @@ export const noSignIn = {
   signIn: false,
   canSignUp: async () => false,
   handleLink: async () => null,
+  remembers: () => true,
   signIn: nothing,
   signUp: nothing,
   signOut: async () => {},

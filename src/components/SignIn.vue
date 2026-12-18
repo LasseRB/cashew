@@ -29,6 +29,7 @@ const error = ref(props.problem ?? '')
 const sent = ref('') // a message after an email was sent
 const busy = ref(false)
 const canSignUp = ref(false)
+const remember = ref(auth().remembers?.() ?? true)
 
 onMounted(async () => {
   canSignUp.value = await auth().canSignUp()
@@ -67,7 +68,7 @@ async function submit() {
   const a = auth()
   try {
     if (view.value === 'sign-in') {
-      await a.signIn(email.value, password.value)
+      await a.signIn(email.value, password.value, { remember: remember.value })
       return done()
     }
     if (view.value === 'sign-up') {
@@ -131,6 +132,10 @@ function done() {
         />
         <small v-if="newPassword" id="si-hint" class="signin-hint">At least {{ MIN_PASSWORD }} characters.</small>
       </template>
+      <label v-if="view === 'sign-in'" class="signin-remember">
+        <input v-model="remember" type="checkbox" />
+        <span>Remember me <small>(untick on a shared computer)</small></span>
+      </label>
       <p v-if="error" id="si-error" class="signin-error" role="alert">{{ error }}</p>
       <button class="primary" :disabled="busy || (needsEmail && !email) || (needsPassword && !password)">{{ busy ? text.busy : text.button }}</button>
       <div v-if="needsEmail" class="signin-links">

@@ -896,6 +896,8 @@ main{padding-bottom:calc(var(--calc-space,0px) + 100px)}
 .auth .signin-form input{height:40px;padding:0 12px}
 .auth .signin-form button.primary{height:40px;margin-top:14px}
 .auth .signin-sent{max-width:none}
+.signin-form label.signin-remember{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400;font-size:13px;cursor:pointer}
+.signin-form .signin-remember input[type=checkbox]{flex:none;width:16px;height:16px;margin:0;padding:0;box-shadow:none;accent-color:var(--primary);cursor:pointer}
 .auth .demo{margin:20px 0 0;color:var(--muted-fg)}
 .auth .demo+.demo{margin-top:6px}
 .auth .demo .link{color:var(--fg)}

@@ -15,6 +15,14 @@ import {
   updateUser,
 } from '@netlify/identity'
 import { user } from './index.js'
+import { browserJar, forgetIfBrowserClosed, remembers, setRemember } from './remember.js'
+
+// Where the Identity library keeps the sign-in between visits (gotrue-js's key).
+const forgetSavedSignIn = () => {
+  localStorage.removeItem('gotrue.user')
+  browserJar.drop('nf_jwt')
+  browserJar.drop('nf_refresh')
+}
 
 const toUser = (u) =>
   u
@@ -59,6 +67,9 @@ const KINDS = { oauth: 'signed-in', confirmation: 'confirmed', invite: 'invite',
 const EVENTS = { [AUTH_EVENTS.LOGIN]: 'signed-in', [AUTH_EVENTS.LOGOUT]: 'signed-out', [AUTH_EVENTS.USER_UPDATED]: 'updated' }
 
 export function netlifyIdentity() {
+  // Before anything asks Identity who is signed in: someone who unticked "Remember me"
+  // and has since closed the browser starts signed out.
+  forgetIfBrowserClosed(localStorage, browserJar, forgetSavedSignIn)
   return {
     name: 'netlify-identity',
     signIn: true,
@@ -86,7 +97,13 @@ export function netlifyIdentity() {
       }
     },
 
-    signIn: wrap('sign-in', async (email, password) => toUser(await login(email.trim(), password))),
+    remembers: () => remembers(localStorage),
+
+    signIn: wrap('sign-in', async (email, password, { remember = true } = {}) => {
+      const signedIn = toUser(await login(email.trim(), password))
+      setRemember(localStorage, browserJar, remember)
+      return signedIn
+    }),
 
     signUp: wrap('sign-up', async (email, password, { firstName, lastName } = {}) => {
       const named = (firstName ?? '').trim() || (lastName ?? '').trim()

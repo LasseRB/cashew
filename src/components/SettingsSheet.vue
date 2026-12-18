@@ -186,8 +186,9 @@ function onKey(e) {
               <span>
                 <strong>Notes on the app</strong>
                 <small>
-                  Adds an "Add a note" button in the bottom right corner. Click it, click anything in the app,
-                  and write what is missing, confusing or wrong. Your notes are passed on to whoever builds cashew.
+                  Right-click anything in the app and pick "Add a note here" to write
+                  what is missing, confusing or wrong. Your notes are passed on to whoever builds cashew, and the
+                  button in the bottom right corner lists them.
                 </small>
               </span>
             </label>

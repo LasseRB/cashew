@@ -370,12 +370,15 @@ Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, an
 POSTs are only accepted from the site itself, as JSON.
 
 ### Notes on the app
-Settings → App settings → "Notes on the app" (`notesOn` in `lebank-app-settings`) adds an "Add a
-note" button in the bottom right corner (`FeedbackLayer.vue`, `src/lib/annotate.js`), a little like
-comments in Vercel's toolbar: click it, click anything in the app, and write what should change.
+Settings → App settings → "Notes on the app" (`notesOn` in `lebank-app-settings`) adds "Add a
+note here" to the right-click menu (`FeedbackLayer.vue`, `src/lib/annotate.js`), a little like
+comments in Vercel's toolbar: right-click anything and write what should change. On things with
+their own right-click menu (payments, categories, accounts, bills) it is the last item of that menu
+(`extra` in `useColorMenu.js`); anywhere else a menu with just that item opens. Fields and links keep
+the browser's own menu. Phones without right-click (iPhone) can't add notes yet.
 Each open note shows as a pin with the writer's initial where it was left (found again by the element
-pointed at, or by the spot if that element is gone); the button beside it lists every note, with
-Show (goes to the page and points at the pin), Done, Open again and Delete.
+pointed at, or by the spot if that element is gone); the button in the bottom right corner lists every
+note, with Show (goes to the page and points at the pin), Done, Open again and Delete.
 
 The backend (`server/feedback.js`, `/api/feedback`) keeps the notes in the `feedback` table
 (migration 0005, not yet run on Supabase) or under the `feedback` key in the store. The owners

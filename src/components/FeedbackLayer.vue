@@ -1,11 +1,15 @@
 <script setup>
 // Notes on the app, a little like comments in Vercel's toolbar. Switched on in Settings →
-// App settings ("Notes on the app"): a button in the bottom right corner lets you point at
-// anything and write what should change. Each open note shows as a pin where it was left.
+// App settings ("Notes on the app"): right-click anything and pick "Add a note here" to write
+// what should change. On things that have their own right-click menu (payments, categories,
+// accounts, bills) it is the last item of that menu (LedgerApp passes it to the colour menu);
+// anywhere else this component shows the menu itself, through the same colour menu.
+// Each open note shows as a pin where it was left; the button in the bottom right corner lists them.
 // The people who run cashew see everyone's notes (the backend decides, server/feedback.js),
 // hear about new ones when they log in, and get a daily email.
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
+import { useColorMenu } from '../composables/useColorMenu.js'
 import { useAppSettings } from '../composables/useAppSettings.js'
 import { addNote, deleteNote, listNotes, setNoteStatus } from '../data/feedback.js'
 import { anchorAt, locate, pageLabel, pointedAt, targetText } from '../lib/annotate.js'
@@ -72,42 +76,27 @@ watch([open, here, active], async () => {
 }, { deep: true })
 
 // --- Leaving a note ----------------------------------------------------------------------
-const picking = ref(false) // pointing at the spot
-const hover = ref(null) // the outline round what the pointer is on
 const draft = ref(null) // { x, y, anchor, target, page, text }
 const saving = ref(false)
 const draftBox = ref(null)
+const menu = useColorMenu()
 
-function layerEl(el) {
-  return el?.closest?.('.notes-layer, .notes-ui')
-}
+// Our own pins and popovers, and the right-click menu, are never what a note is about.
+const ours = (el) => el?.closest?.('.notes-layer, .notes-ui, .colormenu')
 function underPointer(x, y) {
-  return document.elementsFromPoint(x, y).find((el) => !layerEl(el) && el !== document.documentElement && el !== document.body)
+  return document.elementsFromPoint(x, y).find((el) => !ours(el) && el !== document.documentElement && el !== document.body)
 }
-function startPicking() {
-  draft.value = null
+// Starts a note about what is at (x, y) in the window.
+async function noteAt(x, y) {
   picked.value = null
-  picking.value = true
-}
-function stopPicking() {
-  picking.value = false
-  hover.value = null
-}
-function pointerMove(e) {
-  const el = underPointer(e.clientX, e.clientY)
-  if (!el) return (hover.value = null)
-  const r = pointedAt(el).getBoundingClientRect()
-  hover.value = { left: r.left, top: r.top, width: r.width, height: r.height }
-}
-async function pickSpot(e) {
-  const el = underPointer(e.clientX, e.clientY)
-  stopPicking()
+  await nextTick() // the right-click menu is gone
+  const el = underPointer(x, y)
   if (!el) return
   const target = pointedAt(el)
   draft.value = {
-    x: e.clientX,
-    y: e.clientY,
-    anchor: anchorAt(target, e.clientX, e.clientY),
+    x,
+    y,
+    anchor: anchorAt(target, x, y),
     target: targetText(target),
     page: {
       mode: here.value.mode,
@@ -119,6 +108,13 @@ async function pickSpot(e) {
   }
   await nextTick()
   draftBox.value?.querySelector('textarea')?.focus()
+}
+// A right-click anywhere without its own menu: a menu with just "Add a note here". Fields
+// and links keep the browser's own menu (copy, paste, open in a new tab).
+function rightClick(e) {
+  if (!settings.notesOn || e.defaultPrevented || ours(e.target)) return
+  if (e.target.closest?.('input, textarea, select, a[href], [contenteditable="true"]')) return
+  menu(e, { label: 'Notes', actions: [], colors: false })
 }
 async function save() {
   const d = draft.value
@@ -214,8 +210,7 @@ const popStyle = (x, y, w = 300, h = 220) => ({
 
 function keys(e) {
   if (e.key !== 'Escape') return
-  if (picking.value) stopPicking()
-  else if (picked.value) picked.value = null
+  if (picked.value) picked.value = null
   else if (listOpen.value) listOpen.value = false
   else return
   e.stopPropagation()
@@ -225,6 +220,7 @@ onMounted(async () => {
   window.addEventListener('scroll', placeSoon, { passive: true })
   window.addEventListener('resize', placeSoon)
   window.addEventListener('keydown', keys, true)
+  window.addEventListener('contextmenu', rightClick)
   timer = setInterval(place, 1000) // the page can move under a pin (data coming in, a panel folding)
   await load()
   place()
@@ -251,10 +247,11 @@ onUnmounted(() => {
   window.removeEventListener('scroll', placeSoon)
   window.removeEventListener('resize', placeSoon)
   window.removeEventListener('keydown', keys, true)
+  window.removeEventListener('contextmenu', rightClick)
   clearInterval(timer)
   cancelAnimationFrame(frame)
 })
-defineExpose({ openList, startPicking })
+defineExpose({ openList, noteAt })
 </script>
 
 <template>
@@ -270,19 +267,10 @@ defineExpose({ openList, startPicking })
       >{{ initial(p.note) }}</button>
 
       <div class="notes-ui notes-bar" role="toolbar" aria-label="Notes on the app">
-        <button v-if="settings.notesOn" type="button" class="notes-add" :class="{ on: picking }" :aria-pressed="picking" @click="picking ? stopPicking() : startPicking()">
-          <AppIcon name="comment" /><span>{{ picking ? 'Cancel' : 'Add a note' }}</span>
-        </button>
         <button type="button" class="notes-count" :aria-label="`All notes, ${open.length} open`" title="All notes" @click="openList">
           <AppIcon name="list" /><b>{{ open.length }}</b><i v-if="unseen.length" class="notes-new" aria-hidden="true"></i>
         </button>
       </div>
-    </div>
-
-    <!-- Pointing at the spot: the page is covered, and what's under the pointer is outlined. -->
-    <div v-if="picking" class="notes-ui notes-pick" @pointermove="pointerMove" @click="pickSpot">
-      <div v-if="hover" class="notes-hover" :style="{ left: `${hover.left}px`, top: `${hover.top}px`, width: `${hover.width}px`, height: `${hover.height}px` }"></div>
-      <p class="notes-hint" role="status">Click where your note is about. Esc to stop.</p>
     </div>
 
     <!-- Writing a note. -->
@@ -326,7 +314,7 @@ defineExpose({ openList, startPicking })
         </div>
         <div class="sheet-body">
           <p v-if="!listed.length" class="empty">
-            {{ listShows === 'open' ? (settings.notesOn ? 'No open notes. Use "Add a note" and click anywhere to leave one.' : 'No open notes.') : 'Nothing marked done yet.' }}
+            {{ listShows === 'open' ? (settings.notesOn ? 'No open notes. Right-click anything in the app and pick "Add a note here" to leave one.' : 'No open notes.') : 'Nothing marked done yet.' }}
           </p>
           <article v-for="n in listed" :key="n.id" class="note-card">
             <div class="notes-who">

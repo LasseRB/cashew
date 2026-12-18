@@ -322,7 +322,12 @@ const calcOpen = ref(false)
 const calcRefs = computed(() =>
   createRefs({ accounts: accounts.value, transactions: ledger.allPayments.value, asOf: asOf.value, accountName }),
 )
-const colorMenu = provideColorMenu()
+// With notes on the app switched on (Settings → App settings), every right-click menu ends
+// with "Add a note here" (FeedbackLayer.vue).
+const notes = ref(null)
+const colorMenu = provideColorMenu({
+  extra: (x, y) => (props.source === 'live' && appSettings.notesOn ? [{ label: 'Add a note here', icon: 'comment', run: () => notes.value?.noteAt(x, y) }] : []),
+})
 // Every round payee picture asks this one (AppAvatar.vue): your choice, else a known logo.
 provide('payee-picture', ledger.pictureFor)
 providePaymentMenu({ open: (event, id) => openPaymentMenu(event, id), isSaved: (id) => ledger.isSaved(id) })
@@ -595,7 +600,7 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
   />
   <CalculatorDrawer v-model:open="calcOpen" :refs="calcRefs" :storage-key="`${storageKey}-calc`" :inert="sidebarOpen || sheetOpen" @toast="show" />
   <MonthStory :review="story" :account-name="account.id === 'all' ? null : accountName(account.id)" @close="storyRange = null" @show-months="showStoryMonths" @sort="sortStoryMonths" />
-  <FeedbackLayer v-if="source === 'live'" :view="view" :account-name="accountName" :storage-key="storageKey" @go="goToNote" @toast="show" />
+  <FeedbackLayer v-if="source === 'live'" ref="notes" :view="view" :account-name="accountName" :storage-key="storageKey" @go="goToNote" @toast="show" />
   <AppToast :toast="toast" @dismiss="dismiss" />
   <div class="syncnote" role="status" aria-live="polite">
     <span v-if="updating" class="syncpill"><span class="syncspin" aria-hidden="true"></span>Checking your bank for new payments…</span>

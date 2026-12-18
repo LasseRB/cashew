@@ -136,3 +136,39 @@ test('sqlFeedback keeps each note as a row', async () => {
   await feedback.remove('b')
   assert.deepEqual((await feedback.list()).map((n) => n.text), ['A'])
 })
+
+test('replies: the writer and the owners can answer each other on a note', async () => {
+  const { call } = setup({ owners: ['owner@example.dk'] })
+  const note = (await call('POST', '/api/feedback', { as: 'mette', body: { text: 'Bigger numbers?', ...where } })).body.note
+  assert.deepEqual(note.replies, [])
+
+  const asked = await call('POST', '/api/feedback/reply', { as: 'lasse', body: { id: note.id, text: ' Which numbers do you mean? ' } })
+  assert.equal(asked.status, 200)
+  assert.equal(asked.body.note.replies[0].text, 'Which numbers do you mean?')
+  assert.equal(asked.body.note.replies[0].author.name, 'Lasse')
+  const answered = await call('POST', '/api/feedback/reply', { as: 'mette', body: { id: note.id, text: 'The balance at the top' } })
+  assert.deepEqual(answered.body.note.replies.map((r) => r.author.name), ['Lasse', 'Mette'])
+  assert.equal((await call('GET', '/api/feedback', { as: 'mette' })).body.notes[0].replies.length, 2)
+
+  assert.equal((await call('POST', '/api/feedback/reply', { as: 'mette', body: { id: note.id, text: '  ' } })).status, 400)
+  assert.equal((await call('POST', '/api/feedback/reply', { as: 'mette', body: { id: 'nope', text: 'Hi' } })).status, 404)
+  const own = (await call('POST', '/api/feedback', { as: 'lasse', body: { text: 'Mine', ...where } })).body.note
+  assert.equal((await call('POST', '/api/feedback/reply', { as: 'mette', body: { id: own.id, text: 'Hi' } })).status, 403)
+})
+
+test('feedbackDigest also emails replies from others, not the owners\' own', async () => {
+  const store = memoryStore()
+  const feedback = storeFeedback(store)
+  const reply = (id, createdAt, email) => ({ id, createdAt, author: { name: email.split('@')[0], email }, text: `Reply ${id}` })
+  await feedback.add({
+    id: 'n', createdAt: '2026-12-10T10:00:00Z', status: 'open', author: { name: 'mette', email: 'mette@example.dk' }, text: 'Old note',
+    replies: [reply('q', '2026-12-17T20:00:00Z', 'owner@example.dk'), reply('a', '2026-12-17T21:00:00Z', 'mette@example.dk')],
+  })
+  const sent = []
+  const args = { feedback, store, notify: { send: async (e) => sent.push(e) }, owners: ['owner@example.dk'], appUrl: APP, now: new Date('2026-12-18T07:00:00Z') }
+  assert.equal(await feedbackDigest(args), 1)
+  assert.equal(sent[0].subject, '1 reply on cashew from mette')
+  assert.match(sent[0].text, /mette replied, .*, to "Old note"\nReply a\nOpen it: https:\/\/cashew.example\/login\?note=n/)
+  assert.doesNotMatch(sent[0].text, /Reply q/)
+  assert.equal(await feedbackDigest({ ...args, now: new Date('2026-12-19T07:00:00Z') }), 0)
+})

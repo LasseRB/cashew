@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto'
 import { checkChanges, entryKey } from '../src/lib/choiceEntries.js'
 import { storeChoices } from './choices.js'
-import { cleanNote, storeFeedback } from './feedback.js'
+import { cleanNote, cleanReply, storeFeedback } from './feedback.js'
 import { noNotify } from './notify.js'
 import { cleanEmail, storeWaitlist } from './waitlist.js'
 import { accountInfo, accountKey, accountName, keepHistory, statusSummary, toAppData } from './map.js'
@@ -316,11 +316,12 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       const saved = {
         id: randomBytes(8).toString('hex'),
         account: userOf(req),
-        author: { name: who.firstName || who.name || (who.email ? who.email.split('@')[0] : null), email: who.email },
+        author: authorOf(who),
         ...note,
         createdAt: new Date().toISOString(),
         status: 'open',
         doneAt: null,
+        replies: [],
       }
       await notes.add(saved)
       return { note: saved }
@@ -330,6 +331,16 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
       if (!['open', 'done'].includes(status)) throw fail(400, 'That is not a status a note can have.')
       await mayChange(req, id)
       return { note: await notes.update(id, { status, doneAt: status === 'done' ? new Date().toISOString() : null }) }
+    },
+    // A reply on a note, from its writer or an owner: a question back, or an answer to one.
+    'POST /api/feedback/reply': async (req) => {
+      const input = parse(req.body)
+      const note = await mayChange(req, input.id)
+      const { text, error } = cleanReply(input)
+      if (error) throw fail(400, error)
+      if ((note.replies ?? []).length >= 100) throw fail(400, 'This note has too many replies. Start a new note.')
+      const reply = { id: randomBytes(8).toString('hex'), account: userOf(req), author: authorOf(req.who), text, createdAt: new Date().toISOString() }
+      return { note: await notes.update(note.id, { replies: [...(note.replies ?? []), reply] }) }
     },
     'POST /api/feedback/delete': async (req) => {
       const { id } = parse(req.body)
@@ -352,17 +363,19 @@ export function createApp({ client, store, appUrl, redirectUrl, auth, legacyAcco
     if (!auth.signIn) return true
     return Boolean(who?.email && ownerEmails.has(who.email.toLowerCase()))
   }
-  // Only the note's author and the owners may mark it done or delete it.
+  const authorOf = (who) => ({ name: who.firstName || who.name || (who.email ? who.email.split('@')[0] : null), email: who.email })
+  // Only the note's author and the owners may mark it done, reply or delete it.
   async function mayChange(req, id) {
     const note = typeof id === 'string' ? (await notes.list()).find((n) => n.id === id) : null
     if (!note) throw fail(404, 'That note is gone.')
     if (!isOwner(req.who) && note.account !== userOf(req)) throw fail(403, 'Only the person who wrote it can change that note.')
+    return note
   }
   routes['GET /callback'] = routes['GET /api/callback'] // the address registered for local use
 
   const open = new Set(['GET /api/status'])
   const anyone = new Set(['POST /api/waitlist']) // works without sign-in, a bank key or the sign-in service
-  const noBankNeeded = new Set([...open, 'GET /api/choices', 'POST /api/choices', 'GET /api/feedback', 'POST /api/feedback', 'POST /api/feedback/status', 'POST /api/feedback/delete'])
+  const noBankNeeded = new Set([...open, 'GET /api/choices', 'POST /api/choices', 'GET /api/feedback', 'POST /api/feedback', 'POST /api/feedback/status', 'POST /api/feedback/reply', 'POST /api/feedback/delete'])
 
   // req: { method, path, query: URLSearchParams, headers: { lower-case name: value }, body: string, ip }
   return async function handle(req) {

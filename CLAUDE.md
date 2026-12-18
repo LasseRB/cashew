@@ -28,7 +28,7 @@ Read README.md for structure and the data shape.
   email the owner through Resend once RESEND_API_KEY and NOTIFY_EMAIL are set (not yet).
 - Notes on the app (17 Dec 2026): Settings → App settings turns on a Vercel-style "Add a note
   here" in the right-click menu; notes go to the `feedback` table (migration 0005, not yet run on Supabase). Owners
-  (OWNER_EMAILS, else NOTIFY_EMAIL) see all notes and a daily email (scheduled function
+  (OWNER_EMAILS, else NOTIFY_EMAIL) see all notes, can reply on them (18 Dec), and get a daily email (scheduled function
   `feedback-digest`, needs Resend set up).
 - Budget tab (18 Dec 2026): the whole-year table from docs/mockups/budget.html, built in
   `BudgetView.vue` and `src/lib/budget.js`; choices sync as `budget` and `budgetSkip`.

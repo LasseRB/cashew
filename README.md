@@ -137,6 +137,17 @@ brings it up to date. Without a choice, `brandLogo` in `src/lib/logos.js` guesse
 shows Amazon's mark). The app's own logos are in `src/assets/brands/` (from card-logo.com); `BRAND_CHOICES`
 lists them.
 
+Shop logos from Logo.dev (`src/lib/logoDev.js`, only when `VITE_LOGO_DEV_KEY` is set at build): a payee
+with no choice and no logo of our own asks img.logo.dev for one, by the web address in the bank's text
+(NETFLIX.COM) or else the first two words of the name without card words and numbers ("NETTO 1234 KBH" asks
+for "netto kbh"). Only shops are looked up: payees paid by card, wallet or Betalingsservice (`shopPayees`),
+or with a web address; MobilePay and transfers are often to people. With `fallback=404` an unknown shop
+shows its letters. The picture window also shows Logo.dev's logo for what you type (a name or web address)
+and a guess before you type; picking it keeps `{ site, image }` like a Dashboard Icons logo (only `{ site }`
+if the browser may not read the image). Settings, App settings, "Find shop logos" turns the guesses off
+(`shopLogos`, on by default). The free plan wants a visible "Logos provided by Logo.dev" link on a public
+page: it is in the landing page footer and the picture window; the privacy policy says what Logo.dev sees.
+
 Saved (`SavedView.vue`, the fifth tab): payments to come back to, for example one to ask the shop
 or the bank about. Right-click any payment (Latest, Payments, Saved) for a menu with Save for later
 (or Remove from saved) and, for sorted payments, its category's colour (`usePaymentMenu.js`, using the
@@ -364,6 +375,7 @@ Set these in Netlify → Site configuration → Environment variables (never in 
 | `NOTIFY_EMAIL` | optional: where that email goes (with Resend's test sender, the email your Resend account was made with) |
 | `NOTIFY_FROM` | optional: the sender, once a domain of your own is verified at Resend |
 | `OWNER_EMAILS` | optional: the sign-in emails of who runs cashew (comma between them): they see everyone's notes on the app. Without it, `NOTIFY_EMAIL` |
+| `VITE_LOGO_DEV_KEY` | optional: the *publishable* key (`pk_...`) from [Logo.dev](https://www.logo.dev), for shop logos. Read when the app is built, so redeploy after setting it. It ends up in the browser, which Logo.dev allows for `pk_` keys; limit it to the site's domain in Logo.dev's dashboard. Never the secret `sk_` key |
 
 Without them the function refuses to work and says what is missing. Then, at Enable
 Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, and use

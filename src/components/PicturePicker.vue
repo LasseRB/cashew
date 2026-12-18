@@ -1,10 +1,12 @@
 <script setup>
 // The picture window: choosing a payee's round picture (opened from a payment's details).
-// Search about 3,500 logos from Dashboard Icons (src/lib/iconSearch.js), pick one of the
+// Search about 3,500 logos from Dashboard Icons (src/lib/iconSearch.js) and shop logos on
+// Logo.dev (src/lib/logoDev.js, when it is set up), pick one of the
 // app's own logos, upload your own picture (a person, a shop), use the letters, or go back
 // to our guess. It shows by every payment with the same name (src/lib/pictures.js).
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { iconUrl, searchIcons, suggestIcons } from '../lib/iconSearch.js'
+import { LOGO_DEV_KEY, guessSite, logoDevUrl, searchSite, siteLabel } from '../lib/logoDev.js'
 import { BRAND_CHOICES } from '../lib/logos.js'
 import { logoUrl } from '../lib/logoUrls.js'
 import { shrinkImage, shrinkLogo } from '../lib/shrinkImage.js'
@@ -59,6 +61,26 @@ function upload(e) {
   if (chosen) make('upload', async () => ({ image: await shrinkImage(chosen) }))
 }
 const pickIcon = (icon) => make(icon, async () => ({ icon, image: await shrinkLogo(iconUrl(icon)) }))
+
+// Logo.dev: one logo for what you typed (a name or a web address), or a guess from the
+// payee's name before you type. One Logo.dev has no logo for is left out.
+const missing = ref(new Set())
+const site = computed(() => {
+  if (!LOGO_DEV_KEY) return null
+  const s = query.value.trim() ? searchSite(query.value) : guessSite(props.name)
+  return s && !missing.value.has(s) ? s : null
+})
+const siteUrl = (s, size = 64) => logoDevUrl(s, { size })
+const noLogo = (s) => (missing.value = new Set(missing.value).add(s))
+// Kept small like the others; if the browser may not read the logo, the address is kept instead.
+const pickSite = (s) =>
+  make(s, async () => {
+    try {
+      return { site: s, image: await shrinkLogo(siteUrl(s, 96)) }
+    } catch {
+      return { site: s }
+    }
+  })
 // Clicking the dimmed backdrop (outside the window) closes it.
 const onClick = (e) => e.target === dialog.value && emit('close')
 </script>
@@ -94,10 +116,23 @@ const onClick = (e) => e.target === dialog.value && emit('close')
 
         <div class="picker-scroll">
           <template v-if="query.trim()">
+            <template v-if="site">
+              <h3>From Logo.dev</h3>
+              <div class="picker-logos" role="list">
+              <button
+                v-if="site" :key="site" type="button" role="listitem" :disabled="!!busy"
+                :class="{ on: current?.site === site, busy: busy === site }" :aria-pressed="current?.site === site" :title="`${siteLabel(site)} (Logo.dev)`"
+                @click="pickSite(site)"
+              >
+                <span class="ava logo"><img :src="siteUrl(site)" alt="" @error="noLogo(site)" /></span>
+                <small>{{ siteLabel(site) }}</small>
+              </button>
+              </div>
+            </template>
             <p v-if="indexProblem" class="help">The logo list could not be loaded. Check your internet connection.</p>
             <p v-else-if="!index" class="help">Loading logos…</p>
-            <p v-else-if="!results.length" class="help">No logo found for “{{ query.trim() }}”. Try a shorter word, or upload your own picture.</p>
-            <template v-else>
+            <p v-else-if="!results.length && !site" class="help">No logo found for “{{ query.trim() }}”. Try a shorter word, or upload your own picture.</p>
+            <template v-else-if="results.length">
               <h3>{{ results.length > LIMIT ? `First ${LIMIT} logos` : `${results.length} ${results.length === 1 ? 'logo' : 'logos'}` }}</h3>
               <div class="picker-logos" role="list">
                 <button
@@ -113,9 +148,17 @@ const onClick = (e) => e.target === dialog.value && emit('close')
           </template>
 
           <template v-else>
-            <template v-if="suggested.length">
+            <template v-if="suggested.length || site">
               <h3>Might be this one</h3>
               <div class="picker-logos" role="list">
+              <button
+                v-if="site" :key="site" type="button" role="listitem" :disabled="!!busy"
+                :class="{ on: current?.site === site, busy: busy === site }" :aria-pressed="current?.site === site" :title="`${siteLabel(site)} (Logo.dev)`"
+                @click="pickSite(site)"
+              >
+                <span class="ava logo"><img :src="siteUrl(site)" alt="" @error="noLogo(site)" /></span>
+                <small>{{ siteLabel(site) }}</small>
+              </button>
                 <button
                   v-for="r in suggested" :key="r.name" type="button" role="listitem" :disabled="!!busy"
                   :class="{ on: current?.icon === r.name, busy: busy === r.name }" :aria-pressed="current?.icon === r.name" :title="label(r.name)"
@@ -143,6 +186,7 @@ const onClick = (e) => e.target === dialog.value && emit('close')
         <p class="picker-credit">
           A picture you upload is cut to a small square and kept with your other choices, so your other devices show it too.
           Logos found by search come from <a href="https://dashboardicons.com" target="_blank" rel="noopener noreferrer">Dashboard Icons</a>
+          <template v-if="LOGO_DEV_KEY"> and <a href="https://logo.dev" target="_blank" rel="noopener noreferrer">Logo.dev</a></template>
           and belong to their companies.
         </p>
       </div>

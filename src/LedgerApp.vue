@@ -38,6 +38,7 @@ import { useAppSettings } from './composables/useAppSettings.js'
 import { localToday, monthName } from './lib/format.js'
 import { calcPeriod } from './lib/calcCard.js'
 import { goalOutlook, monthReview, savingPace } from './lib/review.js'
+import { LOGO_DEV_KEY } from './lib/logoDev.js'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -329,7 +330,8 @@ const colorMenu = provideColorMenu({
   extra: (x, y) => (props.source === 'live' && appSettings.notesOn ? [{ label: 'Add a note here', icon: 'comment', run: () => notes.value?.noteAt(x, y) }] : []),
 })
 // Every round payee picture asks this one (AppAvatar.vue): your choice, else a known logo.
-provide('payee-picture', ledger.pictureFor)
+// Shop logos from Logo.dev (src/lib/logoDev.js) when it is set up and not switched off.
+provide('payee-picture', (name) => ledger.pictureFor(name, { lookup: Boolean(LOGO_DEV_KEY) && appSettings.shopLogos }))
 providePaymentMenu({ open: (event, id) => openPaymentMenu(event, id), isSaved: (id) => ledger.isSaved(id) })
 
 // The numbers row and "Coming up" are hidden for now. Set to true to bring them back.

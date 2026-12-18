@@ -1355,3 +1355,12 @@ button.bt-tag{height:22px;padding:0 8px;border-radius:99px;box-shadow:none;font-
   .bt th,.bt td{height:auto;padding:3px 5px;font-size:9px;position:static}
   .bt td.plan input,.bt td.edit input{position:static;border:0;width:100%;height:auto;padding:0;font-size:9px;background:none}
 }
+.notes-replies{display:grid;gap:8px;padding-left:10px;border-left:2px solid var(--border)}
+.notes-reply{display:grid;gap:2px}
+.notes-reply.new .notes-who b::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;vertical-align:middle;border-radius:99px;background:var(--c-blue)}
+.notes-replyform{display:flex;gap:6px;align-items:flex-end}
+.notes-replyform textarea{flex:1;min-width:0;font:inherit;color:inherit;min-height:32px;resize:vertical;padding:6px 10px;border:1px solid var(--input);border-radius:6px;background:var(--card);box-shadow:var(--xs)}
+.notes-replyform textarea:focus-visible{outline:0;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 50%,transparent)}
+.notes-replyform button{height:32px;font-size:13px;flex:none}
+.notes-newtag{padding:0 6px;border-radius:99px;background:color-mix(in oklab,var(--c-blue) 14%,var(--card));color:var(--c-blue);font-size:11px;font-weight:600;line-height:18px}
+.notes-pop .notes-replies{max-height:180px;overflow:auto}

@@ -9,11 +9,14 @@
 // Blobs). Both have the same shape:
 //   list()               → every note, oldest first
 //   add(note)
-//   update(id, changes)  → the changed note, or null when there is none
+//   update(id, changes)  → the changed note, or null when there is none (replies are saved
+//                          this way too: the whole `replies` list)
 //   remove(id)
 //
 // A note: { id, account, author: { name, email }, text, page, anchor, target, viewport,
-//           createdAt, status: 'open' | 'done', doneAt }
+//           createdAt, status: 'open' | 'done', doneAt, replies: [Reply] }
+// A reply, from the writer or an owner (a question back, an answer):
+//   { id, account, author: { name, email }, text, createdAt }
 // page, anchor, target and viewport say where it was left; see cleanNote and src/lib/annotate.js.
 
 export const NOTE_TEXT_MAX = 2000
@@ -98,33 +101,47 @@ export function sqlFeedback(db) {
   }
 }
 
-// The daily email to whoever runs cashew: the notes left since the last one, if any.
+// The text of a reply, checked. Returns { text } or { error }.
+export function cleanReply(input) {
+  const text = short(input?.text, NOTE_TEXT_MAX)
+  return text ? { text } : { error: 'Write something first.' }
+}
+
+// The daily email to whoever runs cashew: the notes and replies left since the last one, if any.
 // `owners` are their emails: their own notes are left out. The time of the newest note
 // sent is kept under `key` in `store`, so a note is never sent twice; when the email fails,
 // it is tried again the next day. The first time, it looks back one day.
-// Returns how many notes were in the email.
+// Returns how many notes and replies were in the email.
 export async function feedbackDigest({ feedback, store, notify, owners = [], appUrl, timeZone = 'Europe/Copenhagen', now = new Date(), key = 'feedback-digest' }) {
   const last = (await store.get(key))?.sentUntil ?? new Date(now.getTime() - 86_400_000).toISOString()
   const mine = new Set(owners.map((e) => e.toLowerCase()))
-  const fresh = (await feedback.list()).filter(
-    (n) => n.createdAt > last && n.status === 'open' && !mine.has(String(n.author?.email ?? '').toLowerCase()),
-  )
-  if (!fresh.length) return 0
+  const byOwner = (x) => mine.has(String(x.author?.email ?? '').toLowerCase())
+  const all = await feedback.list()
+  const fresh = all.filter((n) => n.createdAt > last && n.status === 'open' && !byOwner(n))
+  // Replies from others on any note (an answer to a question you asked).
+  const answers = all.flatMap((n) => (n.replies ?? []).filter((r) => r.createdAt > last && !byOwner(r)).map((r) => ({ note: n, reply: r })))
+  if (!fresh.length && !answers.length) return 0
   const when = (iso) => new Date(iso).toLocaleString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-  const people = [...new Set(fresh.map((n) => n.author?.name || n.author?.email || 'Someone'))]
+  const name = (x) => x.author?.name || x.author?.email || 'Someone'
+  const people = [...new Set([...fresh.map(name), ...answers.map((a) => name(a.reply))])]
   const lines = fresh.map((n) =>
     [
-      `${n.author?.name || n.author?.email || 'Someone'}, ${when(n.createdAt)}, on ${n.page?.label || n.page?.mode || 'the app'}`,
+      `${name(n)}, ${when(n.createdAt)}, on ${n.page?.label || n.page?.mode || 'the app'}`,
       n.target ? `At: "${n.target}"` : null,
       n.text,
       `Open it: ${appUrl}/login?note=${n.id}`,
     ].filter(Boolean).join('\n'),
   )
+  const replyLines = answers.map(({ note, reply }) =>
+    [`${name(reply)} replied, ${when(reply.createdAt)}, to "${note.text.length > 80 ? `${note.text.slice(0, 79)}…` : note.text}"`, reply.text, `Open it: ${appUrl}/login?note=${note.id}`].join('\n'),
+  )
+  const count = fresh.length + answers.length
+  const what = [fresh.length && `${fresh.length} new ${fresh.length === 1 ? 'note' : 'notes'}`, answers.length && `${answers.length} ${answers.length === 1 ? 'reply' : 'replies'}`].filter(Boolean).join(' and ')
   await notify.send({
-    subject: `${fresh.length} new ${fresh.length === 1 ? 'note' : 'notes'} on cashew from ${people.join(' and ')}`,
-    text: `${lines.join('\n\n')}\n\nAll notes are in the app, behind the Notes button in the bottom right corner.`,
+    subject: `${what} on cashew from ${people.join(' and ')}`,
+    text: `${[...lines, ...replyLines].join('\n\n')}\n\nAll notes are in the app, behind the notes button in the bottom right corner.`,
   })
-  const newest = fresh.reduce((a, n) => (n.createdAt > a ? n.createdAt : a), last)
+  const newest = [...fresh, ...answers.map((a) => a.reply)].reduce((a, n) => (n.createdAt > a ? n.createdAt : a), last)
   await store.set(key, { sentUntil: newest, sentAt: now.toISOString() })
-  return fresh.length
+  return count
 }

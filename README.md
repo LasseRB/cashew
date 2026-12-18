@@ -378,7 +378,10 @@ their own right-click menu (payments, categories, accounts, bills) it is the las
 the browser's own menu. Phones without right-click (iPhone) can't add notes yet.
 Each open note shows as a pin with the writer's initial where it was left (found again by the element
 pointed at, or by the spot if that element is gone); the button in the bottom right corner lists every
-note, with Show (goes to the page and points at the pin), Done, Open again and Delete.
+note, with Show (goes to the page and points at the pin), Done, Open again and Delete. The writer and the
+owners can reply on a note (a question back, an answer), in the list or on its pin; replies are kept with
+the note (`replies`, `POST /api/feedback/reply`). At login a message says who replied, and the list marks
+notes with something new.
 
 The backend (`server/feedback.js`, `/api/feedback`) keeps the notes in the `feedback` table
 (migration 0005, not yet run on Supabase) or under the `feedback` key in the store. The owners
@@ -388,7 +391,7 @@ whenever there are open notes, even with the setting off, and at login a message
 ones (kept in `<storage key>-notes-seen` once you open the list).
 
 Once a day (`netlify/functions/feedback-digest.mjs`, a Netlify scheduled function at 07:00 UTC) the
-notes left since the last email by anyone but the owners go to `NOTIFY_EMAIL` through Resend, each
+notes and replies left since the last email by anyone but the owners go to `NOTIFY_EMAIL` through Resend, each
 with a link (`/login?note=<id>`) that opens it. No new notes, no email; without `RESEND_API_KEY` and
 `NOTIFY_EMAIL`, nothing is sent.
 

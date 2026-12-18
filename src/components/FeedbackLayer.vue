@@ -7,11 +7,11 @@
 // Each open note shows as a pin where it was left; the button in the bottom right corner lists them.
 // The people who run cashew see everyone's notes (the backend decides, server/feedback.js),
 // hear about new ones when they log in, and get a daily email.
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { useColorMenu } from '../composables/useColorMenu.js'
 import { useAppSettings } from '../composables/useAppSettings.js'
-import { addNote, deleteNote, listNotes, setNoteStatus } from '../data/feedback.js'
+import { addNote, deleteNote, listNotes, replyToNote, setNoteStatus } from '../data/feedback.js'
 import { anchorAt, locate, pageLabel, pointedAt, targetText } from '../lib/annotate.js'
 
 const props = defineProps({
@@ -29,20 +29,24 @@ const loaded = ref(false)
 
 const open = computed(() => notes.value.filter((n) => n.status === 'open'))
 const fromOthers = (n) => n.account !== me.value
-// The button shows when notes are switched on, or for an owner while there are open notes.
-const active = computed(() => settings.notesOn || (owner.value && open.value.length > 0))
-
-// Seen: the newest note an owner had seen in the list, kept in this browser.
+// Seen: the newest note or reply you had seen in the list, kept in this browser.
 const seenKey = `${props.storageKey}-notes-seen`
 const seenUntil = ref((() => {
   try { return localStorage.getItem(seenKey) ?? '' } catch { return '' }
 })())
-const unseen = computed(() => (owner.value ? open.value.filter((n) => fromOthers(n) && n.createdAt > seenUntil.value) : []))
+// What others wrote since then: new notes (only owners see others' notes) and replies.
+const newNotes = computed(() => (owner.value ? open.value.filter((n) => fromOthers(n) && n.createdAt > seenUntil.value) : []))
+const newReplies = computed(() => notes.value.flatMap((n) => (n.replies ?? []).filter((r) => fromOthers(r) && r.createdAt > seenUntil.value)))
+const unseen = computed(() => [...newNotes.value, ...newReplies.value])
 function markSeen() {
-  const newest = notes.value.reduce((a, n) => (n.createdAt > a ? n.createdAt : a), seenUntil.value)
+  const times = notes.value.flatMap((n) => [n.createdAt, ...(n.replies ?? []).map((r) => r.createdAt)])
+  const newest = times.reduce((a, t) => (t > a ? t : a), seenUntil.value)
   seenUntil.value = newest
   try { localStorage.setItem(seenKey, newest) } catch { /* works, just won't remember */ }
 }
+// The button shows when notes are switched on, for an owner while there are open notes, and
+// for anyone with a reply they haven't seen.
+const active = computed(() => settings.notesOn || (owner.value && open.value.length > 0) || unseen.value.length > 0)
 
 async function load() {
   try {
@@ -148,8 +152,12 @@ const confirmDelete = ref(null)
 const flash = ref(null)
 const listClose = ref(null)
 
+const shownFrom = ref('') // what was seen when the list opened, to mark what's new in it
+const isNew = (x) => fromOthers(x) && x.createdAt > shownFrom.value
+const hasNew = (n) => (owner.value && isNew(n)) || (n.replies ?? []).some(isNew)
 function openList() {
   picked.value = null
+  shownFrom.value = seenUntil.value
   listOpen.value = true
   markSeen()
   nextTick(() => listClose.value?.focus())
@@ -163,6 +171,28 @@ async function setStatus(note, status) {
     emit('toast', error.message)
   }
 }
+// Replies: a question back from you, or an answer from the writer.
+const replyText = reactive({}) // note id → what is being written
+const replying = ref(null)
+async function reply(note) {
+  const text = (replyText[note.id] ?? '').trim()
+  if (!text || replying.value) return
+  replying.value = note.id
+  try {
+    const changed = await replyToNote(note.id, text)
+    notes.value = notes.value.map((n) => (n.id === note.id ? changed : n))
+    if (picked.value?.note.id === note.id) picked.value = { ...picked.value, note: changed }
+    replyText[note.id] = ''
+    markSeen()
+  } catch (error) {
+    emit('toast', `Couldn't send the reply: ${error.message}`)
+  }
+  replying.value = null
+}
+function replyKeys(e, note) {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) reply(note)
+}
+
 async function remove(note) {
   if (confirmDelete.value !== note.id) return (confirmDelete.value = note.id)
   confirmDelete.value = null
@@ -236,11 +266,16 @@ onMounted(async () => {
       return show(note)
     }
   }
-  // Owners hear about new notes from others when they log in.
-  const fresh = unseen.value
-  if (fresh.length) {
-    const names = [...new Set(fresh.map(who))].join(' and ')
-    emit('toast', `${names} left ${fresh.length === 1 ? 'a note' : `${fresh.length} notes`} on the app`, [{ label: 'Show', run: openList }])
+  // At login: new notes from others (for owners) and replies you haven't seen.
+  const fresh = newNotes.value
+  const answers = newReplies.value
+  if (fresh.length || answers.length) {
+    const names = [...new Set(unseen.value.map(who))].join(' and ')
+    const what = [
+      fresh.length && `left ${fresh.length === 1 ? 'a note' : `${fresh.length} notes`} on the app`,
+      answers.length && `replied ${answers.length === 1 ? 'to a note' : `${answers.length} times`}`,
+    ].filter(Boolean).join(' and ')
+    emit('toast', `${names} ${what}`, [{ label: 'Show', run: openList }])
   }
 })
 onUnmounted(() => {
@@ -286,9 +321,19 @@ defineExpose({ openList, noteAt })
     </form>
 
     <!-- A pin's note. -->
-    <div v-if="picked" class="notes-ui notes-pop" role="dialog" :aria-label="`Note from ${who(picked.note)}`" :style="popStyle(picked.x, picked.y)">
+    <div v-if="picked" class="notes-ui notes-pop" role="dialog" :aria-label="`Note from ${who(picked.note)}`" :style="popStyle(picked.x, picked.y, 300, 340)">
       <div class="notes-who"><span class="ava">{{ initial(picked.note) }}</span><b>{{ who(picked.note) }}</b><small>{{ when(picked.note.createdAt) }}</small></div>
       <p class="notes-text">{{ picked.note.text }}</p>
+      <div v-if="picked.note.replies?.length" class="notes-replies">
+              <div v-for="r in picked.note.replies" :key="r.id" class="notes-reply" :class="{ new: isNew(r) }">
+                <div class="notes-who"><b>{{ who(r) }}</b><small>{{ when(r.createdAt) }}</small></div>
+                <p class="notes-text">{{ r.text }}</p>
+              </div>
+            </div>
+            <form v-if="canChange(picked.note)" class="notes-replyform" @submit.prevent="reply(picked.note)">
+              <textarea v-model="replyText[picked.note.id]" rows="1" maxlength="2000" :aria-label="`Reply to ${who(picked.note)}`" :placeholder="picked.note.account === me ? 'Add more…' : 'Ask or answer…'" @keydown="replyKeys($event, picked.note)"></textarea>
+              <button type="submit" :disabled="!(replyText[picked.note.id] ?? '').trim() || replying === picked.note.id">{{ replying === picked.note.id ? 'Sending…' : 'Reply' }}</button>
+            </form>
       <div class="notes-actions">
         <button type="button" @click="picked = null">Close</button>
         <button v-if="canChange(picked.note)" type="button" class="primary" @click="setStatus(picked.note, 'done')"><AppIcon name="check" />Done</button>
@@ -302,7 +347,7 @@ defineExpose({ openList, noteAt })
         <header class="sheet-head">
           <div class="sheet-titles">
             <h2 id="notes-title">Notes on the app</h2>
-            <p>{{ owner ? 'Everything people have pointed out. Mark a note done when it is handled.' : 'The notes you left. They are passed on to whoever builds cashew.' }}</p>
+            <p>{{ owner ? 'Everything people have pointed out. Reply to ask what they mean, and mark a note done when it is handled.' : 'The notes you left. They are passed on to whoever builds cashew, who may reply here with a question.' }}</p>
           </div>
           <button ref="listClose" type="button" class="sheet-close" aria-label="Close notes" @click="listOpen = false"><AppIcon name="close" /></button>
         </header>
@@ -318,11 +363,21 @@ defineExpose({ openList, noteAt })
           </p>
           <article v-for="n in listed" :key="n.id" class="note-card">
             <div class="notes-who">
-              <span class="ava">{{ initial(n) }}</span><b>{{ who(n) }}</b>
+              <span class="ava">{{ initial(n) }}</span><b>{{ who(n) }}</b><span v-if="hasNew(n)" class="notes-newtag">New</span>
               <small>{{ when(n.createdAt) }}, on {{ n.page?.label || 'the app' }}</small>
             </div>
             <small v-if="n.target" class="notes-target">{{ n.target }}</small>
             <p class="notes-text">{{ n.text }}</p>
+            <div v-if="n.replies?.length" class="notes-replies">
+              <div v-for="r in n.replies" :key="r.id" class="notes-reply" :class="{ new: isNew(r) }">
+                <div class="notes-who"><b>{{ who(r) }}</b><small>{{ when(r.createdAt) }}</small></div>
+                <p class="notes-text">{{ r.text }}</p>
+              </div>
+            </div>
+            <form v-if="canChange(n)" class="notes-replyform" @submit.prevent="reply(n)">
+              <textarea v-model="replyText[n.id]" rows="1" maxlength="2000" :aria-label="`Reply to ${who(n)}`" :placeholder="n.account === me ? 'Add more…' : 'Ask or answer…'" @keydown="replyKeys($event, n)"></textarea>
+              <button type="submit" :disabled="!(replyText[n.id] ?? '').trim() || replying === n.id">{{ replying === n.id ? 'Sending…' : 'Reply' }}</button>
+            </form>
             <div class="notes-actions">
               <button type="button" @click="show(n)"><AppIcon name="pin" />Show</button>
               <template v-if="canChange(n)">

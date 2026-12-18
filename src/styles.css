@@ -1284,16 +1284,22 @@ body.calc-open .notes-bar{visibility:hidden}
 .bt td.edit input:focus{font-style:normal;color:var(--fg)}
 .bt td.edit.own{background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
 .bt td.edit.own input{font-style:normal;color:var(--fg);font-weight:500}
-.bt td.plan{min-width:96px}
-.bt td.plan input{width:80px;height:30px;text-align:right;font-size:13px;box-shadow:none;border-radius:8px;padding:0 8px}
-.bt td.plan input.small{width:74px;height:26px;font-size:12px}
-.bt td.plan .link{display:block;margin:2px 0 0 auto;font-size:12px}
+.bt td.plan{min-width:96px;padding:0;vertical-align:top;cursor:text}
+.bt td.plan:hover{background:var(--muted)}
+.bt td.plan:focus-within{background:color-mix(in oklab,var(--c-blue) 16%,var(--card))}
+.bt td.plan input{display:block;width:100%;height:44px;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;text-align:right;font:inherit;font-weight:500;padding:0 8px}
+.bt td.plan input.small{height:38px;font-size:12px;font-weight:400}
+.bt td.plan .link{display:block;margin:-6px 8px 6px auto;font-size:12px}
+.bt td.plan .bt-extra{padding:0 8px}
+.bt td.plan input+.bt-extra{margin-top:-6px}
+.bt td.plan .bt-extra:last-of-type{padding-bottom:6px}
 .bt-extra{display:block;font-size:11px;color:var(--muted-fg);line-height:1.25}
 .bt-name{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .bt-name small{font-weight:400;color:var(--muted-fg);margin-left:4px}
 .bt-head td{font-weight:600;height:52px;padding-top:10px;border-bottom-color:var(--border)}
 .bt-head.typed td.edit input{font-style:normal;color:var(--fg)}
-.bt-head.typed td.plan input{position:absolute;width:100%;height:100%;border:0;border-radius:0;font-weight:600;background:transparent}
+.bt-head.typed td.plan{vertical-align:middle}
+.bt-head.typed td.plan input{position:absolute;inset:0;height:100%;font-weight:600}
 .bt-hint{display:block;padding-left:26px;font-size:11.5px;font-weight:400;color:var(--muted-fg)}
 .bt-gap{display:inline-block;width:22px;flex:none}
 .bt-htitle{border-radius:6px;padding:2px 6px;margin-left:-2px;outline:none}

@@ -1252,3 +1252,108 @@ body.calc-open .notes-bar{visibility:hidden}
 .note-card button.danger{background:none;color:var(--c-red);border-color:var(--input)}
 .note-card button.danger:hover{background:color-mix(in oklab,var(--c-red) 10%,var(--card))}
 @media(max-width:860px){.notes-bar{bottom:calc(86px + env(safe-area-inset-bottom,0px))}.notes-add span{display:none}}
+/* Budget (BudgetView.vue): the year as one table. Past months are real, months to come are
+   your plan (in italics), and cells you can type in fill the whole square. */
+.budget-view{display:flex;flex-direction:column;gap:16px;min-width:0}
+.bt-title{display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap}
+.bt-title>div:first-child{margin-right:auto}
+.bt-download{position:relative}
+.bt-download>button svg{width:15px;height:15px}
+.bt-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;display:grid;gap:2px;padding:4px;background:var(--pop);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #0000001f}
+.bt-menu button{height:auto;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:0;padding:7px 10px;border:0;box-shadow:none;background:none;text-align:left}
+.bt-menu button:hover,.bt-menu button:focus-visible{background:var(--muted)}
+.bt-menu small{font-weight:400;font-size:12px;color:var(--muted-fg)}
+.bt-start{max-width:560px}
+.bt-start p{margin:6px 0 14px;color:var(--muted-fg)}
+.bt-start-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bt-frame{padding:0;overflow:hidden}
+.bt-wrap{overflow:auto;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);overscroll-behavior:contain}
+.bt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.bt th,.bt td{padding:0 8px;height:44px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--card);border-bottom:1px solid color-mix(in oklab,var(--border) 65%,transparent);border-right:1px solid color-mix(in oklab,var(--border) 55%,transparent)}
+.bt th:last-child,.bt td:last-child,.bt td[colspan]{border-right:0}
+.bt th{font-weight:500;color:var(--muted-fg);font-size:12px;position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--border)}
+.bt th.now{color:var(--fg);font-weight:600}
+.bt th:first-child,.bt td:first-child{text-align:left;position:sticky;left:0;z-index:2;min-width:180px;max-width:260px;white-space:normal}
+.bt tr th:first-child{z-index:5}
+.bt td.future{color:var(--muted-fg);font-style:italic}
+.bt td.now{background:color-mix(in oklab,var(--muted) 70%,var(--card))}
+.bt td.bt-calc{background:color-mix(in oklab,var(--muted) 60%,var(--card))}
+.bt th.bt-calc select{height:26px;width:124px;font-size:12px;padding:0 4px;box-shadow:none}
+.bt td.edit{padding:0;cursor:text;position:relative;min-width:58px}
+.bt td.edit input{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;text-align:right;font:inherit;font-style:italic;color:var(--muted-fg);padding:0 8px}
+.bt td.edit:hover{background:var(--muted)}
+.bt td.edit:focus-within{background:color-mix(in oklab,var(--c-blue) 16%,var(--card))}
+.bt td.edit input:focus{font-style:normal;color:var(--fg)}
+.bt td.edit.own{background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
+.bt td.edit.own input{font-style:normal;color:var(--fg);font-weight:500}
+.bt td.plan{min-width:96px}
+.bt td.plan input{width:80px;height:30px;text-align:right;font-size:13px;box-shadow:none;border-radius:8px;padding:0 8px}
+.bt td.plan input.small{width:74px;height:26px;font-size:12px}
+.bt td.plan .link{display:block;margin:2px 0 0 auto;font-size:12px}
+.bt-extra{display:block;font-size:11px;color:var(--muted-fg);line-height:1.25}
+.bt-name{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.bt-name small{font-weight:400;color:var(--muted-fg);margin-left:4px}
+.bt-head td{font-weight:600;height:52px;padding-top:10px;border-bottom-color:var(--border)}
+.bt-head.typed td.edit input{font-style:normal;color:var(--fg)}
+.bt-head.typed td.plan input{position:absolute;width:100%;height:100%;border:0;border-radius:0;font-weight:600;background:transparent}
+.bt-hint{display:block;padding-left:26px;font-size:11.5px;font-weight:400;color:var(--muted-fg)}
+.bt-gap{display:inline-block;width:22px;flex:none}
+.bt-htitle{border-radius:6px;padding:2px 6px;margin-left:-2px;outline:none}
+.bt-htitle[contenteditable]{cursor:text}
+.bt-htitle[contenteditable]:hover{background:var(--muted)}
+.bt-htitle[contenteditable]:focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in oklab,var(--c-blue) 45%,transparent)}
+.bt-fold{width:22px;height:22px;padding:0;border:0;box-shadow:none;background:none;color:var(--muted-fg);border-radius:6px;flex:none;transition:transform .15s}
+.bt-fold:hover{background:var(--muted);color:var(--fg)}
+.bt-fold.shut{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){.bt-fold{transition:none}}
+.bt-cat td,.bt-sub td{background:color-mix(in oklab,var(--tint) 7%,var(--card))}
+.bt-sub td{background:color-mix(in oklab,var(--tint) 3.5%,var(--card));height:38px;font-size:12px}
+.bt-cat td.now{background:color-mix(in oklab,var(--tint) 13%,var(--card))}
+.bt-cat td.edit:hover{background:var(--muted)}
+.bt-cat td.edit:focus-within{background:color-mix(in oklab,var(--c-blue) 16%,var(--card))}
+.bt-cat td.edit.own{background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
+.bt-cat .dot{margin-right:3px}
+.bt-grip{display:inline-flex;cursor:grab;color:var(--muted-fg);opacity:.4;padding:2px 0;margin-left:-4px}
+.bt-grip svg{width:14px;height:14px}
+.bt-cat:hover .bt-grip{opacity:1}
+.bt tr.dragging td{opacity:.45}
+.bt tr.over td{box-shadow:inset 0 2px 0 var(--c-blue)}
+.bt-head.over td{box-shadow:inset 0 -2px 0 var(--c-blue)}
+.bt-subs{height:20px;padding:0 7px;border:0;box-shadow:none;border-radius:99px;font-size:11px;font-weight:500;background:color-mix(in oklab,var(--tint,var(--ring)) 16%,var(--card));color:var(--muted-fg)}
+.bt-subs:hover{color:var(--fg)}
+.bt-sub td:first-child{padding-left:40px;color:var(--muted-fg)}
+.bt-sub select{height:22px;padding:0 4px;border-radius:99px;font-size:11px;box-shadow:none;border:0;background:color-mix(in oklab,var(--c-violet) 12%,transparent);color:var(--c-violet)}
+.bt-sub.suggested td:not(:first-child){opacity:.7}
+.bt-sub.suggested .bt-subname{font-style:italic}
+.bt-tag{font-size:11px;font-weight:500;color:var(--muted-fg)}
+button.bt-tag{height:22px;padding:0 8px;border-radius:99px;box-shadow:none;font-weight:500;margin-left:4px}
+.bt-mini{height:22px;padding:0 9px;font-size:11.5px;border-radius:99px;box-shadow:none}
+.bt-mini.yes{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.bt-x{width:22px;height:22px;padding:0;border:0;box-shadow:none;background:none;color:var(--muted-fg);border-radius:99px;font-size:11px}
+.bt-x:hover{color:var(--c-red);background:var(--muted)}
+.bt-addhead td{text-align:left;height:56px}
+.bt-addhead span{color:var(--muted-fg);margin-left:10px}
+.bt-plus{width:32px;height:32px;border-radius:99px;font-size:18px;padding:0}
+.bt-section td{text-align:left;height:52px;background:color-mix(in oklab,var(--muted) 70%,var(--card));font-size:14px;font-weight:600;border-top:1px solid var(--border)}
+.bt-section td:first-child{max-width:none}
+.bt-total td{font-weight:600}
+.bt-total td.expected{font-weight:500}
+.bt-total.left td.ok{color:var(--ok-fg)}
+.bt-total.left td.short{color:var(--c-red)}
+.bt-addrow td{text-align:left;height:56px}
+.bt-addrow td:first-child{max-width:none}
+.bt-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:10px 0}
+.bt-form label{display:grid;gap:3px;font-size:12px;font-weight:500;color:var(--muted-fg)}
+.bt-form input{width:150px}
+.bt-foot{margin:0}
+@media(max-width:640px){.bt th:first-child,.bt td:first-child{min-width:140px;max-width:170px}.bt-wrap{max-height:none}.bt-sub td:first-child{padding-left:16px}}
+@media print{
+  @page{size:landscape;margin:10mm}
+  body *{visibility:hidden}
+  .budget-view,.budget-view *{visibility:visible}
+  .budget-view{position:absolute;left:0;top:0;width:100%}
+  .bt-noprint,.bt-title nav,.bt th.bt-calc select{display:none}
+  .bt-wrap{max-height:none;overflow:visible}
+  .bt th,.bt td{height:auto;padding:3px 5px;font-size:9px;position:static}
+  .bt td.plan input,.bt td.edit input{position:static;border:0;width:100%;height:auto;padding:0;font-size:9px;background:none}
+}

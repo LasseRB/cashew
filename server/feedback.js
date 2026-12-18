@@ -17,7 +17,7 @@
 // page, anchor, target and viewport say where it was left; see cleanNote and src/lib/annotate.js.
 
 export const NOTE_TEXT_MAX = 2000
-const MODES = ['latest', 'payments', 'stats', 'bills', 'saved']
+const MODES = ['latest', 'payments', 'stats', 'bills', 'saved', 'budget']
 
 const short = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 const fraction = (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0)

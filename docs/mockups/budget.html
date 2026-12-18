@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Budget</title>
+<meta name="claude:search" content="A clickable mockup of a yearly budget table for a personal bank overview app. Categories sit under headlines you can rename and add, can be dragged between them, and each row carries a hint of its category colour, with a plan per month, monthly spending, averages and totals. Uses made-up numbers.">
+<style>
+/* Tokens copied from src/styles.css (ReUI look) so the mockup matches the app. */
+:root{--mono:"JetBrains Mono Variable",ui-monospace,SFMono-Regular,Menlo,monospace;--c-red:oklch(.637 .237 25.3);--c-orange:oklch(.705 .213 47.6);--c-amber:oklch(.769 .188 70.1);--c-green:oklch(.723 .219 149.6);--c-teal:oklch(.704 .14 182.5);--c-blue:oklch(.623 .214 259.8);--c-violet:oklch(.606 .25 292.7);--c-pink:oklch(.656 .241 354.3);--bg:oklch(1 0 0);--fg:oklch(.145 0 0);--card:oklch(1 0 0);--muted:oklch(.97 0 0);--muted-fg:oklch(.52 0 0);--frame:oklch(.985 0 0);--border:oklch(.922 0 0);--input:oklch(.922 0 0);--ring:oklch(.708 0 0);--ok:oklch(.696 .17 162);--ok-fg:oklch(.43 .095 166);--warn:oklch(.795 .184 86);--down:oklch(.47 .114 61);--xs:0 1px 2px #0000000d;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:oklch(.145 0 0);--fg:oklch(.985 0 0);--card:oklch(.205 0 0);--muted:oklch(.269 0 0);--muted-fg:oklch(.708 0 0);--frame:oklch(.178 0 0);--border:oklch(1 0 0/10%);--input:oklch(1 0 0/15%);--ring:oklch(.556 0 0);--ok-fg:oklch(.765 .177 163);--down:oklch(.852 .17 88)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Inter Variable",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{height:32px;border:1px solid var(--input);border-radius:6px;background:var(--card);box-shadow:var(--xs);padding:0 10px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{background:var(--muted)}
+button.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button.primary:hover{opacity:.9}
+button.link{height:auto;border:0;box-shadow:none;background:none;padding:0;color:var(--muted-fg);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+select,input{height:32px;border:1px solid var(--input);border-radius:6px;background:var(--card);padding:0 8px;box-shadow:var(--xs)}
+small{color:var(--muted-fg);font-size:12px}
+h1{font-size:22px;letter-spacing:-.02em;margin:0 0 2px;line-height:1.3;font-weight:600}
+h2{font-size:14px;margin:0;font-weight:600}
+.num{font-family:var(--mono);font-size:.92em;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.frame{background:var(--frame);border:1px solid var(--border);border-radius:12px;padding:3px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:var(--xs);padding:16px;min-width:0}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 13px;min-height:46px}
+.ffoot{padding:8px 13px 6px;display:block}
+
+/* Fake app chrome */
+header{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--border)}
+.tabs{display:flex;gap:2px;background:var(--muted);padding:3px;border-radius:8px}
+.tabs span,.tabs button{padding:4px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg);height:auto;border:0;box-shadow:none;background:none}
+.tabs .on{background:var(--card);color:var(--fg);box-shadow:var(--xs)}
+.note{background:color-mix(in oklab,var(--ok) 10%,transparent);border:1px dashed color-mix(in oklab,var(--ok) 40%,transparent);color:var(--ok-fg);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:16px}
+main{max-width:1400px;margin:0 auto;padding:24px 24px 96px}
+.titlebar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.dl{position:relative}
+.dlmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:8;min-width:220px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px #0000001f;padding:5px;display:grid;gap:2px}
+.dlmenu[hidden]{display:none}
+.dlmenu button{height:auto;border:0;box-shadow:none;background:none;border-radius:8px;padding:8px 10px;display:grid;justify-items:start;gap:1px;text-align:left}
+.dlmenu button:hover,.dlmenu button:focus-visible{background:var(--muted);outline:none}
+.dlmenu small{font-weight:400}
+.titlebar .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stack{display:grid;gap:16px}
+
+/* Softer page: one friendly sentence on top, roomy sections, gentle colours */
+.stack{gap:48px}
+.stack>*,.block,.card,.gcards,.gcard{min-width:0}
+.hero{padding:28px 32px;border-radius:20px;background:color-mix(in oklab,var(--ok) 9%,var(--card));border:1px solid color-mix(in oklab,var(--ok) 18%,transparent)}
+.eyebrow{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--muted-fg)}
+.big{margin:0;font-size:26px;line-height:1.3;letter-spacing:-.015em;font-weight:500;max-width:30ch}
+.big b{font-weight:650;color:var(--ok-fg);white-space:nowrap}
+.soft{margin:8px 0 0;color:var(--muted-fg);font-size:14px;line-height:1.55;max-width:70ch}
+.meter{height:12px;border-radius:99px;background:color-mix(in oklab,var(--ok) 14%,var(--card));overflow:hidden;margin-top:18px;max-width:640px}
+.meter i{display:block;height:100%;border-radius:99px;background:color-mix(in oklab,var(--ok) 70%,var(--card))}
+.meter i.over{background:color-mix(in oklab,var(--warn) 75%,var(--card))}
+.block .bhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.block h2{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.block .bhead .soft{margin-top:4px}
+.foot{font-size:13px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--xs)}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.gcard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 22px 12px;box-shadow:var(--xs)}
+.gcard h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;font-weight:600;margin:0 0 6px}
+.gcard h3 small{font-weight:400;font-variant-numeric:tabular-nums}
+.gcard.money{background:color-mix(in oklab,var(--muted) 55%,var(--card))}
+.prow{padding:12px 0;border-top:1px solid color-mix(in oklab,var(--border) 70%,transparent);cursor:pointer}
+.prow:first-of-type{border-top:0}
+.gcard.money .prow{cursor:default}
+.prow .t{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;align-items:baseline}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.amt .of{color:var(--muted-fg);font-weight:400}
+.prow .bar{height:8px;border-radius:99px;background:var(--muted);margin-top:8px;overflow:hidden}
+.prow .bar i{display:block;height:100%;border-radius:99px;background:color-mix(in oklab,var(--ok) 65%,var(--card))}
+.prow .bar i.over{background:color-mix(in oklab,var(--warn) 75%,var(--card))}
+.prow .sub>span:last-child{white-space:nowrap}
+.prow .sub{display:flex;justify-content:space-between;gap:12px;margin-top:5px;font-size:12.5px;color:var(--muted-fg)}
+.warmtxt{color:var(--down)}.oktxt{color:var(--ok-fg)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 8px}
+.mstep{display:flex;align-items:center;gap:10px}
+.mstep b{font-size:14px;font-weight:600;min-width:76px;text-align:center}
+.mstep button{width:36px;height:36px;justify-content:center;border-radius:99px}
+button{border-radius:8px}
+
+/* Year table */
+.tablewrap{overflow:auto;max-height:calc(100vh - 150px);overscroll-behavior:contain}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:0 8px;height:46px;text-align:right;white-space:nowrap;border-bottom:1px solid color-mix(in oklab,var(--border) 65%,transparent);border-right:1px solid color-mix(in oklab,var(--border) 55%,transparent)}
+th:last-child,td:last-child,td[colspan]{border-right:0}
+.tablewrap{border-radius:16px}
+th{font-weight:500;color:var(--muted-fg);font-size:12px;position:sticky;top:0;background:var(--card);z-index:3;box-shadow:0 1px 0 var(--border)}
+tr th:first-child{z-index:5}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:2;min-width:170px;max-width:230px;white-space:normal}
+td.m{font-variant-numeric:tabular-nums;font-size:13px;cursor:pointer;min-width:52px}
+td.m:hover{background:var(--muted)}
+td.m.over{background:color-mix(in oklab,var(--warn) 11%,transparent)}
+td.m.over::after{content:'';display:inline-block;width:6px;height:6px;border-radius:9px;background:var(--warn);margin-left:4px;vertical-align:2px}
+td.m.future{color:var(--muted-fg);font-style:italic}
+td.edit{padding:0;cursor:text;position:relative}
+td.edit input{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;text-align:right;font:inherit;font-style:italic;color:var(--muted-fg);padding:0 8px}
+td.edit:hover{background:var(--muted)}
+td.edit:focus-within{background:color-mix(in oklab,var(--c-blue) 16%,var(--card))}
+td.edit input:focus{font-style:normal;color:var(--fg)}
+td.edit.own{background:color-mix(in oklab,var(--c-blue) 9%,var(--card))}
+td.edit.own input{font-style:normal;color:var(--fg);font-weight:500}
+tr.typed td.edit input{font-style:normal;color:var(--fg)}
+tr.typed .hint{display:block;padding-left:26px;font-size:11.5px;font-weight:400;color:var(--muted-fg)}
+tr.typed td.plan.edit{min-width:92px}
+tr.typed td.plan.edit input{font-weight:600;width:100%;height:100%;border:0;border-radius:0;font-size:13px}
+td.m.now{background:color-mix(in oklab,var(--muted) 70%,transparent)}
+th.now{color:var(--fg)}
+td.calc{font-variant-numeric:tabular-nums;font-size:13px;background:color-mix(in oklab,var(--muted) 60%,transparent)}
+th.calc select{height:26px;width:118px;font-size:12px;padding:0 4px;box-shadow:none}
+td.calc:last-child,th.calc:last-child{padding-right:12px}
+td.plan input{width:76px;height:30px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;box-shadow:none;border-radius:8px}
+td.plan .link{display:block;margin:2px 0 0 auto}
+td.plan .extra{display:block;font-size:11px;color:var(--muted-fg);line-height:1.2}
+tr.head td{font-weight:600;height:52px;padding-top:12px;border-bottom-color:var(--border)}
+tr.head td.m{font-weight:600}
+td.num{font-variant-numeric:tabular-nums;font-family:inherit}
+tr.cat td:first-child{padding-left:8px}
+tr.tinted td{background:color-mix(in oklab,var(--tint) 7%,var(--card))}
+tr.repeat.tinted td{background:color-mix(in oklab,var(--tint) 4%,var(--card))}
+tr.tinted td.m.over{background:color-mix(in oklab,var(--warn) 14%,var(--card))}
+tr.tinted td.m.now{background:color-mix(in oklab,var(--tint) 12%,var(--card))}
+.grip{cursor:grab;color:var(--muted-fg);opacity:.45;padding:0 4px;font-size:13px;user-select:none}
+tr.cat:hover .grip{opacity:1}
+tr.dragging{opacity:.4}
+tr.drop-before td{box-shadow:inset 0 2px 0 var(--c-blue)}
+tr.drop-into td{box-shadow:inset 0 -2px 0 var(--c-blue)}
+.htitle{border-radius:6px;padding:2px 6px;margin-left:-6px;cursor:text;outline:none}
+.htitle:hover{background:var(--muted)}
+.htitle:focus{background:var(--card);box-shadow:0 0 0 2px color-mix(in oklab,var(--c-blue) 45%,transparent)}
+tr.addhead td{text-align:left;height:56px}
+tr.section td{text-align:left;height:56px;background:color-mix(in oklab,var(--muted) 70%,var(--card));font-size:15px;font-weight:600;border-top:1px solid var(--border)}
+tr.section td:first-child{max-width:none}
+tr.section small{font-weight:400;margin-left:6px}
+.fold{width:22px;height:22px;padding:0;border:0;box-shadow:none;background:none;justify-content:center;color:var(--muted-fg);border-radius:6px;flex:none;transition:transform .15s}
+.fold:hover{background:var(--muted);color:var(--fg)}
+.fold.shut{transform:rotate(-90deg)}
+.fold-gap{display:inline-block;width:22px;flex:none}
+.subs{height:20px;padding:0 7px;border:0;box-shadow:none;border-radius:99px;font-size:11px;font-weight:500;background:color-mix(in oklab,var(--tint,var(--ring)) 14%,var(--card));color:var(--muted-fg)}
+.subs:hover{color:var(--fg)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar button{height:30px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.fold{transition:none}}
+tr.addhead td>*{vertical-align:middle}
+tr.addhead span{color:var(--muted-fg);font-size:13px;margin-left:10px}
+.plus{width:32px;height:32px;border-radius:99px;justify-content:center;font-size:18px;padding:0}
+tr.cat .dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;vertical-align:0}
+tr.sel td{background:color-mix(in oklab,var(--c-blue) 8%,var(--card))}
+select.often{height:22px;padding:0 4px;border-radius:99px;font-size:11px;font-weight:500;box-shadow:none;border:0;background:color-mix(in oklab,var(--c-violet) 12%,transparent);color:var(--c-violet)}
+.mini{height:22px;padding:0 8px;font-size:11.5px;border-radius:99px;box-shadow:none}
+.mini.yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mini.del{width:22px;padding:0;justify-content:center;border:0;background:none;color:var(--muted-fg)}
+.mini.del:hover{color:var(--down);background:var(--muted)}
+.sugtag{font-size:11px;font-weight:500;color:var(--muted-fg)}
+tr.suggested td{opacity:.72}
+tr.suggested td:first-child{opacity:1}
+tr.suggested .rname{font-style:italic;color:var(--muted-fg)}
+td.plan input.repamt{width:72px;height:26px;font-size:12px}
+tr.repeat td:first-child{max-width:290px;padding-left:46px;color:var(--muted-fg);font-size:12.5px}
+tr.repeat td.m{font-size:12px}
+tr.mine td:first-child{font-style:italic}
+tr.total td{font-weight:600;border-bottom:0}
+tr.total.left td{border-top:1px solid var(--border)}
+.namecell{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;padding:4px 0}
+.namecell .nm{cursor:pointer}
+.namecell .nm:hover{text-decoration:underline}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;font-size:11px;font-weight:500;background:color-mix(in oklab,var(--c-violet) 12%,transparent);color:var(--c-violet);border:0;box-shadow:none;cursor:pointer}
+.tag.guess::after{content:" · guessed";opacity:.75}
+.tag.you{background:color-mix(in oklab,var(--c-blue) 12%,transparent);color:var(--c-blue)}
+.pen{opacity:.6;font-style:normal}
+.addrow td{border-bottom:0}
+.addrow button{height:28px;font-size:12.5px}
+
+/* Side cards */
+.grid2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.span6{grid-column:span 6}.span4{grid-column:span 4}.span8{grid-column:span 8}
+.list{padding:0}
+.li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid color-mix(in oklab,var(--border) 70%,transparent)}
+.gcard h3+.li{border-top:0}
+.li small{display:block}
+.li b{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.li.faded{opacity:.55}
+.empty{padding:12px 0;color:var(--muted-fg);font-size:13px}
+form.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:16px 18px;border-top:1px solid var(--border);align-items:end}
+form.add label{display:grid;gap:3px;font-size:12px;color:var(--muted-fg);font-weight:500}
+form.add label.w2{grid-column:span 2}
+form.add input,form.add select{width:100%}
+.terms{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.terms select{height:28px}
+
+/* First visit */
+.start{text-align:center;padding:48px 16px;border-radius:20px}
+.start h2{font-size:18px;margin-bottom:6px}
+.start p{max-width:520px;margin:0 auto 16px;color:var(--muted-fg)}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px #0003;z-index:9}
+.toast[hidden]{display:none}
+
+@media(max-width:760px){
+  main{padding:16px 12px 80px}
+  header .tabs{display:none}
+  .stack{gap:36px}
+  .hero{padding:22px 20px}
+  .big{font-size:21px}
+  .gcard{padding:16px 16px 8px}
+  .span6,.span4,.span8{grid-column:span 12}
+  form.add{grid-template-columns:repeat(2,minmax(0,1fr))}
+  form.add label.w2{grid-column:span 2}
+}
+</style>
+</head>
+<body>
+<header>
+  <strong>cashew</strong>
+  <div class="tabs"><span>Latest</span><span>Payments</span><span>Bills &amp; subscriptions</span><span>Statistics</span><span class="on">Budget</span><span>Saved</span></div>
+  <select id="acct" aria-label="Account">
+    <option value="all">All accounts</option>
+    <option value="day">Everyday</option>
+    <option value="home">Shared home</option>
+  </select>
+</header>
+
+<main>
+  <div class="note">Mockup only. Numbers are made up; today is 17 December 2026. Try: type straight into a month in 2027, fold a headline with ▾, scroll the table (the months stay put), click a headline to rename it, press + for a new one, drag a category by ⠿, type a new plan, pick "Shared home" in the top right, switch to 2027 for the first-visit screen, and try Download as.</div>
+
+  <div class="titlebar">
+    <div><small id="acctName">All accounts</small><h1 id="title">Budget for 2026</h1></div>
+    <div class="ctl">
+      <div class="tabs" role="tablist" aria-label="Year" id="years"></div>
+      <div class="dl"><button id="dlBtn" aria-haspopup="menu" aria-expanded="false">Download as <span aria-hidden="true">▾</span></button>
+        <div class="dlmenu" id="dlMenu" role="menu" hidden>
+          <button role="menuitem" data-dl="csv">CSV<small>For any spreadsheet</small></button>
+          <button role="menuitem" data-dl="xlsx">Excel<small>With your headlines and colours</small></button>
+          <button role="menuitem" data-dl="pdf">PDF<small>To print or share</small></button>
+        </div></div>
+    </div>
+  </div>
+
+  <div id="body" class="stack"></div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ---------- Made-up data ----------
+const TODAY = { y: 2026, m: 12, d: 17 }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+let seed = 11
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const kr = (v) => `${Math.round(Math.abs(v)).toLocaleString('da-DK')}`
+const krs = (v) => `${Math.round(v) < 0 ? '−' : ''}${kr(v)} kr`
+const parseKr = (s) => {
+  s = String(s).trim().toLowerCase().replace(/\s|kr/g, '')
+  const k = s.endsWith('k'); if (k) s = s.slice(0, -1)
+  const n = parseFloat(s.replace(/\./g, '').replace(',', '.'))
+  return isNaN(n) ? null : Math.round(n * (k ? 1000 : 1))
+}
+
+const CATS = {
+  Home: 'c-blue', Subscriptions: 'c-violet', Groceries: 'c-green', 'Eating out': 'c-orange',
+  Transport: 'c-teal', Health: 'c-pink', Shopping: 'c-amber', Fun: 'c-red', Saving: 'c-green',
+  Salary: 'c-green', 'Other income': 'c-teal',
+}
+const OUT = ['Home', 'Subscriptions', 'Groceries', 'Eating out', 'Transport', 'Health', 'Shopping', 'Fun', 'Saving']
+const IN = ['Salary', 'Other income']
+
+// Payments from Dec 2025 to 17 Dec 2026. Amounts: out negative, in positive.
+const tx = []
+let tid = 0
+const put = (y, m, d, cat, name, amount, account = 'day') => {
+  if (y === TODAY.y && m === TODAY.m && d > TODAY.d) return
+  tx.push({ id: ++tid, y, m, d, cat, name, amount: Math.round(amount), account })
+}
+for (const [y, m] of [[2025, 12], ...MONTHS.map((_, i) => [2026, i + 1])]) {
+  put(y, m, 1, 'Home', 'Rent', -7500, 'home')
+  put(y, m, 3, 'Subscriptions', 'Netflix', -129)
+  put(y, m, 3, 'Subscriptions', 'Spotify', -119)
+  put(y, m, 8, 'Subscriptions', 'Telia', -249 - (m === 6 ? 150 : 0))
+  for (let i = 0; i < 10; i++) put(y, m, 1 + Math.floor(rnd() * 28), 'Groceries', ['Netto', 'Føtex', 'Rema 1000', 'Lidl'][i % 4], -(220 + rnd() * 220), i % 3 ? 'day' : 'home')
+  for (let i = 0; i < 5; i++) put(y, m, 1 + Math.floor(rnd() * 28), 'Eating out', ['Mother', 'Café Norden', 'Joe & The Juice', 'Sticks\'n\'Sushi'][i % 4], -(140 + rnd() * 260) * (m === 12 || m === 7 ? 1.5 : 1))
+  put(y, m, 1, 'Transport', 'Rejsekort', -450)
+  put(y, m, 14, 'Transport', 'Circle K', -(300 + rnd() * 250))
+  put(y, m, 20, 'Health', 'Matas', -(120 + rnd() * 160))
+  for (let i = 0; i < 2; i++) put(y, m, 5 + Math.floor(rnd() * 20), 'Shopping', ['Magasin', 'H&M', 'Zalando', 'IKEA'][Math.floor(rnd() * 4)], -(250 + rnd() * 600) * (m === 11 ? 2.2 : 1))
+  for (let i = 0; i < 2; i++) put(y, m, 5 + Math.floor(rnd() * 20), 'Fun', ['Nordisk Film', 'Tivoli', 'Steam', 'Vega'][Math.floor(rnd() * 4)], -(180 + rnd() * 380))
+  put(y, m, 2, 'Saving', 'To Savings', m === 8 ? 0 : -3000)
+  put(y, m, 24, 'Salary', 'Salary', 27800)
+  put(y, m, 1, 'Move', 'To Shared home', -9500, 'day')
+  put(y, m, 1, 'Move', 'From Everyday', 9500, 'home')
+  // Quarterly, half-yearly and yearly payments
+  if (m % 3 === 0) put(y, m, 1, 'Home', 'Tryg insurance', -1850, 'home')
+  if (m === 3 || m === 9) put(y, m, 10, 'Transport', 'Car tax (Motorstyrelsen)', -1320)
+  if (m === 1) put(y, m, 6, 'Health', 'Fitness World yearly card', -2400)
+  if (m === 10) put(y, m, 12, 'Subscriptions', 'Amazon Prime yearly', -399)
+}
+put(2026, 4, 9, 'Other income', 'Tax refund (Skattestyrelsen)', 3200)
+put(2026, 5, 17, 'Shopping', 'Used bike from DBA', -4500)
+put(2026, 8, 22, 'Shopping', 'Wedding gift for Sara', -2500)
+put(2026, 12, 6, 'Fun', 'Christmas lunch tickets', -850)
+
+// Repeat payments "we found" (like regularBills in src/lib/bills.js).
+const repeats = [
+  { id: 'r1', cat: 'Home', name: 'Tryg insurance', every: 3, months: [3, 6, 9, 12], amount: 1850, guess: false, account: 'home' },
+  { id: 'r2', cat: 'Transport', name: 'Car tax (Motorstyrelsen)', every: 6, months: [3, 9], amount: 1320, guess: false, account: 'day' },
+  { id: 'r3', cat: 'Health', name: 'Fitness World yearly card', every: 12, months: [1], amount: 2400, guess: true, account: 'day' },
+  { id: 'r4', cat: 'Subscriptions', name: 'Amazon Prime yearly', every: 12, months: [10], amount: 399, guess: true, account: 'day' },
+]
+const EVERY = { 0: 'not regular', 1: 'every month', 3: 'every quarter', 6: 'twice a year', 12: 'once a year' }
+
+// ---------- State (would be your choices, synced like goals and notes) ----------
+const state = {
+  year: 2026,
+  account: 'all',
+  selected: null, // a category or headline narrowing the chart
+  calc: ['usual', 'year'],
+  leftOut: new Set([tx.find((t) => t.name === 'Used bike from DBA').id, tx.find((t) => t.name === 'Wedding gift for Sara').id]),
+  plans: { 2026: { Home: 7500, Subscriptions: 500, Groceries: 3400, 'Eating out': 1450, Transport: 850, Health: 200, Shopping: 1200, Fun: 800, Saving: 3000 }, 2027: null },
+  groups: [
+    { id: 'g1', title: 'Fixed costs', cats: ['Home', 'Subscriptions'] },
+    { id: 'g2', title: 'Daily life', cats: ['Groceries', 'Eating out', 'Transport', 'Health'] },
+    { id: 'g3', title: 'Fun and extras', cats: ['Shopping', 'Fun'] },
+    { id: 'g4', title: 'Saving', cats: ['Saving'] },
+  ],
+  items: [
+    { id: 'i1', name: 'Christmas gifts', cat: 'Shopping', amount: -3000, year: 2026, month: 12, every: 0 },
+    { id: 'i2', name: 'Summer holiday', cat: 'Fun', amount: -8000, year: 2027, month: 7, every: 0 },
+    { id: 'i3', name: 'Tax refund', cat: 'Other income', amount: 3000, year: 2027, month: 4, every: 0 },
+  ],
+  rows: [
+    { id: 'o1', name: 'Food', terms: [[1, 'Groceries'], [1, 'Eating out']] },
+    { id: 'o2', name: 'After fixed costs', terms: [[1, 'Money in'], [-1, 'Fixed costs']] },
+  ],
+  phoneMonth: TODAY.m,
+  monthPlans: {},
+  manual: {}, // headlines you type into yourself: id -> { plan, months: { m: amount } }
+  folded: new Set(), // headlines folded to their total
+  openSubs: new Set(['Home', 'Subscriptions', 'Groceries', 'Eating out', 'Transport', 'Health', 'Shopping', 'Fun', 'Saving']), // everything shows until you fold it
+  adding: null, // 'item' | 'row'
+}
+
+// ---------- Sums ----------
+const acctTx = (account = state.account) => tx.filter((t) => account === 'all' || t.account === account)
+const isRepeat = (t) => repeats.some((r) => r.every && !r.guess && r.name === t.name)
+// What a category really spent in a month (positive kr), leaving out what you left out.
+function spent(cat, y, m, { onlyRepeat = null, account } = {}) {
+  let s = 0
+  for (const t of acctTx(account)) {
+    if (t.cat !== cat || t.y !== y || t.m !== m || state.leftOut.has(t.id)) continue
+    if (onlyRepeat === true && !isRepeat(t)) continue
+    if (onlyRepeat === false && isRepeat(t)) continue
+    s += IN.includes(cat) ? t.amount : -t.amount
+  }
+  return s
+}
+const last12 = () => { const l = []; let y = TODAY.y, m = TODAY.m; for (let i = 0; i < 12; i++) { m--; if (!m) { m = 12; y-- } l.unshift([y, m]) } return l }
+// Usual month: average of the 12 whole months before this one, without the repeat payments.
+const usualBase = (cat) => last12().reduce((s, [y, m]) => s + spent(cat, y, m, { onlyRepeat: false }), 0) / 12
+const usualAll = (cat, account) => last12().reduce((s, [y, m]) => s + spent(cat, y, m, { account }), 0) / 12
+// One budget for all accounts. A single account sees the part of each category's plan it usually pays.
+const shareOf = (cat) => { if (state.account === 'all') return 1; const all = usualAll(cat, 'all'); return all ? usualAll(cat) / all : 0 }
+const planOf = (cat) => state.plans[state.year]?.[cat] ?? null
+// Only payments you added to the plan count; our suggestions wait for your yes.
+const repeatsIn = (cat, m) => repeats.filter((r) => r.cat === cat && !r.guess && r.every && r.months.includes(m) && (state.account === 'all' || r.account === state.account))
+const itemsIn = (cat, y, m) => state.items.filter((i) => i.cat === cat && (i.every ? (i.year < y || (i.year === y && i.month <= m)) && ((m - i.month) % i.every + i.every) % i.every === 0 : i.year === y && i.month === m))
+// A month you typed yourself wins over the monthly plan and the payments we found: { year: { cat: { month: kr } } }.
+// A headline with no categories works like a spreadsheet row: a plan a month, and any month typed over it.
+const manualOf = (gid) => (state.manual[state.year] ??= {})[gid] ??= { plan: null, months: {} }
+const manualVals = (gid) => { const r = manualOf(gid); return MONTHS.map((_, i) => r.months[i + 1] ?? r.plan ?? 0) }
+const manualGroups = () => (state.account === 'all' ? state.groups.filter((g) => !g.cats.some(hasData)) : [])
+const ownMonth = (cat, m) => state.monthPlans[state.year]?.[cat]?.[m]
+function planned(cat, m) {
+  const own = ownMonth(cat, m)
+  if (own != null) return own * shareOf(cat)
+  const base = planOf(cat)
+  if (base === null && !IN.includes(cat)) return null
+  if (IN.includes(cat)) return usualAll(cat) + itemsIn(cat, state.year, m).reduce((s, i) => s + i.amount, 0)
+  return base * shareOf(cat) + repeatsIn(cat, m).reduce((s, r) => s + r.amount, 0) + itemsIn(cat, state.year, m).reduce((s, i) => s - i.amount, 0)
+}
+// A category shows on one account only if that account has payments in it (this year or the 12 months before).
+const hasData = (cat) => state.account === 'all' || acctTx().some((t) => t.cat === cat && (t.y === state.year || last12().some(([y, m]) => t.y === y && t.m === m)))
+// Moves between your own accounts cancel out on All accounts. On one account they are its money in or out.
+function moved(m, sign) {
+  if (state.account === 'all') return 0
+  const sum = (y, mm) => acctTx().filter((t) => t.cat === 'Move' && t.y === y && t.m === mm && Math.sign(t.amount) === sign).reduce((s, t) => s + Math.abs(t.amount), 0)
+  if (!isFuture(m)) return sum(state.year, m)
+  const [y, mm] = last12().at(-1)
+  return sum(y, mm)
+}
+const isPast = (m) => state.year < TODAY.y || (state.year === TODAY.y && m < TODAY.m)
+const isNow = (m) => state.year === TODAY.y && m === TODAY.m
+const isFuture = (m) => !isPast(m) && !isNow(m)
+// The figure a month cell shows: real spending for past and this month, the plan ahead.
+// Money in this month: what came so far, or your usual income if it hasn't come yet (salary on the 24th).
+const incomeNotYet = (m) => isNow(m) && IN.reduce((s, c) => s + spent(c, state.year, m), 0) < IN.reduce((s, c) => s + usualAll(c), 0) * 0.5
+const shown = (cat, m) => (isFuture(m) || (IN.includes(cat) && incomeNotYet(m)) ? planned(cat, m) ?? 0 : spent(cat, state.year, m))
+const groupOf = (name) => state.groups.find((g) => g.title === name)
+// A row: a category, a headline (its categories added up), "Money in", or one of your own rows.
+function rowValues(name) {
+  if (name === 'Money in') return MONTHS.map((_, i) => IN.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, 1))
+  const g = groupOf(name)
+  if (g && !g.cats.some(hasData)) return manualVals(g.id)
+  if (g) return MONTHS.map((_, i) => g.cats.reduce((s, c) => s + shown(c, i + 1), 0))
+  const own = state.rows.find((r) => r.name === name)
+  if (own) { const parts = own.terms.map(([sg, n]) => rowValues(n).map((v) => sg * v)); return MONTHS.map((_, i) => parts.reduce((s, p) => s + p[i], 0)) }
+  return MONTHS.map((_, i) => shown(name, i + 1))
+}
+function rowPlan(name) {
+  const g = groupOf(name)
+  const cats = g ? g.cats : CATS[name] ? [name] : []
+  return MONTHS.map((_, i) => cats.reduce((s, c) => s + (planned(c, i + 1) ?? 0), 0))
+}
+const CALCS = {
+  usual: { label: 'Usual month', help: 'Average of the last 12 whole months', f: (name, vals) => { const g = groupOf(name); if (g && g.cats.some(hasData)) return g.cats.reduce((s, c) => s + usualAll(c), 0); if (name === 'Money in' && state.account === 'all') return IN.reduce((s, c) => s + usualAll(c), 0); if (CATS[name]) return usualAll(name); const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : null } },
+  year: { label: 'Year so far', help: 'Everything this year up to today', f: (_, vals) => vals.filter((_, i) => !isFuture(i + 1)).reduce((a, b) => a + b, 0) },
+  avg: { label: 'Average this year', help: 'Whole months this year', f: (_, vals) => { const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null } },
+  max: { label: 'Biggest month', help: '', f: (_, vals) => { const w = vals.filter((_, i) => !isFuture(i + 1)); return w.length ? Math.max(...w) : null } },
+  min: { label: 'Smallest month', help: 'Whole months only', f: (_, vals) => { const w = vals.filter((_, i) => isPast(i + 1)); return w.length ? Math.min(...w) : null } },
+  total: { label: 'Whole year', help: 'Real months plus the plan for the rest', f: (_, vals) => vals.reduce((a, b) => a + b, 0) },
+}
+
+// ---------- Rendering ----------
+const $ = (s, el = document) => el.querySelector(s)
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const dot = (c) => `<span class="dot" style="background:var(--${CATS[c] ?? 'ring'})"></span>`
+const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2600) }
+
+function render() {
+  const keep = $('.tablewrap'), sx = keep?.scrollLeft ?? 0, sy = keep?.scrollTop ?? 0
+  $('#acctName').textContent = { all: 'All accounts', day: 'Everyday', home: 'Shared home' }[state.account]
+  $('#title').textContent = `Budget for ${state.year}`
+  $('#years').innerHTML = [2026, 2027].map((y) => `<button class="${y === state.year ? 'on' : ''}" data-year="${y}">${y}</button>`).join('')
+  const body = $('#body')
+  if (!state.plans[state.year]) { body.innerHTML = firstVisit(); return }
+  body.innerHTML = tableCard()
+  const tw = $('.tablewrap'); if (tw) { tw.scrollLeft = sx; tw.scrollTop = sy }
+}
+
+function firstVisit() {
+  return `<section class="card"><div class="start">
+    <h2>Make a budget for ${state.year}</h2>
+    <p>A budget is how much you plan to spend on each thing per month. We can start from what you usually spend, using your last 12 months. You can change every number afterwards.</p>
+    <button class="primary" data-act="fill">Make a budget from my last 12 months</button>
+    <div style="margin-top:10px"><button class="link" data-act="blank">Start with an empty budget</button></div>
+  </div></section>`
+}
+
+// A month still to come: type your own amount for it. Empty it again to go back to the plan.
+function planCell(c, m, v) {
+  const own = ownMonth(c, m) != null
+  return `<td class="m future edit ${own ? 'own' : ''}"><input data-month="${esc(c)}|${m}" value="${v ? kr(v) : ''}" placeholder="–" aria-label="Plan for ${esc(c)} in ${LONG[m - 1]}" title="${own ? 'You typed this. Empty it to use the plan again.' : `Type your own amount for ${LONG[m - 1]}`}"></td>`
+}
+
+function cell(name, m, v, plan) {
+  const cls = ['m']
+  if (isFuture(m)) cls.push('future')
+  if (isNow(m)) cls.push('now')
+  if (!isFuture(m) && plan != null && plan > 0 && v > plan * 1.05) cls.push('over')
+  const title = isFuture(m) ? `Planned for ${LONG[m - 1]}` : plan != null ? `${LONG[m - 1]}${isNow(m) ? ' so far' : ''}: ${krs(v)} of ${krs(plan)} planned${v > plan ? ` (${krs(v - plan)} over)` : ''}. Click for the payments.` : `${LONG[m - 1]}: ${krs(v)}`
+  return `<td class="${cls.join(' ')}" data-cell="${esc(name)}|${m}" title="${esc(title)}">${v ? kr(v) : '–'}</td>`
+}
+const calcCells = (name, vals) => state.calc.map((k) => { const v = CALCS[k].f(name, vals); return `<td class="calc">${v == null ? '–' : kr(v)}</td>` }).join('')
+
+function tableCard() {
+  const head = `<tr><th>Category</th><th>Plan a month</th>${MONTHS.map((m, i) => `<th class="${isNow(i + 1) ? 'now' : ''}">${m}${isNow(i + 1) ? ' ·' : ''}</th>`).join('')}${state.calc.map((k, j) => `<th class="calc"><select data-calc="${j}" title="${esc(CALCS[k].help)}">${Object.entries(CALCS).map(([id, c]) => `<option value="${id}" ${id === k ? 'selected' : ''}>${c.label}</option>`).join('')}</select></th>`).join('')}</tr>`
+  let rows = ''
+  const grouped = new Set(state.groups.flatMap((g) => g.cats))
+  const groups = [...state.groups, ...(OUT.some((c) => !grouped.has(c)) ? [{ id: 'none', title: 'Not grouped', cats: OUT.filter((c) => !grouped.has(c)) }] : [])]
+  const span = 13 + state.calc.length
+  for (const g of groups) {
+    const cats = g.cats.filter(hasData)
+    // On one account, headlines with nothing on it are left out; on All accounts an empty one waits for categories.
+    if (!cats.length && (state.account !== 'all' || g.id === 'none')) continue
+    const vals = rowValues(g.title), plan = rowPlan(g.title)
+    const monthly = cats.reduce((s, c) => s + (planOf(c) ?? 0) * shareOf(c), 0)
+    const title = g.id === 'none' ? `<span class="nm">${esc(g.title)}</span>` : `<span class="nm htitle" contenteditable="plaintext-only" spellcheck="false" data-head="${g.id}" title="Click to rename">${esc(g.title)}</span>`
+    const shut = state.folded.has(g.id)
+    if (!cats.length) {
+      // Nothing dragged in yet: type straight into the cells, like a spreadsheet.
+      const r = manualOf(g.id), mv = manualVals(g.id)
+      rows += `<tr class="head typed" data-drop-group="${g.id}"><td><span class="namecell"><span class="fold-gap"></span>${title}</span><small class="hint">Type amounts, or drag categories here</small></td><td class="plan edit"><input data-man-plan="${g.id}" value="${r.plan ? kr(r.plan) : ''}" placeholder="–" aria-label="Plan a month for ${esc(g.title)}" title="Fills every month. Type in a month to change just that one."></td>${mv.map((v, i) => { const m = i + 1, own = r.months[m] != null; return `<td class="m edit ${isFuture(m) ? 'future' : ''} ${isNow(m) ? 'now' : ''} ${own ? 'own' : ''}"><input data-man="${g.id}|${m}" value="${v ? kr(v) : ''}" placeholder="–" aria-label="${esc(g.title)} in ${LONG[i]}" title="${own ? 'You typed this. Empty it to use the plan again.' : `Type an amount for ${LONG[i]}`}"></td>` }).join('')}${calcCells(g.title, mv)}</tr>`
+      continue
+    }
+    rows += `<tr class="head" data-drop-group="${g.id}"><td><span class="namecell"><button class="fold ${shut ? 'shut' : ''}" data-fold="${g.id}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} the categories under ${esc(g.title)}">▾</button>${title}${shut ? `<small>${cats.length} ${cats.length === 1 ? 'category' : 'categories'}</small>` : ''}</span></td><td class="num">${kr(monthly)}</td>${vals.map((v, i) => cell(g.title, i + 1, v, plan[i])).join('') + calcCells(g.title, vals)}</tr>`
+    for (const c of shut ? [] : cats) {
+      const v = rowValues(c), p = rowPlan(c)
+      const reps = repeats.filter((r) => r.cat === c && (state.account === 'all' || r.account === state.account))
+      const its = state.items.filter((i) => i.cat === c && (i.year === state.year || (i.every && i.year < state.year)))
+      const extra = [...reps.filter((r) => r.every && !r.guess).map((r) => `+ ${kr(r.amount)} ${r.every === 12 ? `in ${MONTHS[r.months[0] - 1]}` : r.every === 6 ? 'twice a year' : 'a quarter'}`), ...its.map((i) => `+ ${kr(-i.amount)} in ${MONTHS[i.month - 1]}`)]
+      const u = Math.round(usualBase(c) / 50) * 50
+      const tint = `--tint:var(--${CATS[c] ?? 'ring'})`
+      rows += `<tr class="cat tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="grip" data-grip title="Drag to move">⠿</span>${dot(c)}<span class="nm">${esc(c)}</span>${reps.length + its.length ? `<button class="subs" data-subs="${esc(c)}" aria-expanded="${state.openSubs.has(c)}" title="${state.openSubs.has(c) ? 'Hide' : 'Show'} the payments that don't come every month">${state.openSubs.has(c) ? '▾' : '▸'} ${reps.length + its.length}</button>` : ''}</span></td>
+        <td class="plan"><input value="${kr((planOf(c) ?? 0) * shareOf(c))}" data-plan="${esc(c)}" aria-label="Plan a month for ${esc(c)}">${extra.map((e) => `<span class="extra">${e}</span>`).join('')}${state.account === 'all' && Math.abs(u - (planOf(c) ?? 0)) > 50 ? `<button class="link" data-usual="${esc(c)}" title="Your usual month, without the payments that come every quarter or year">Use usual: ${kr(u)}</button>` : ''}</td>
+        ${v.map((x, i) => (isFuture(i + 1) ? planCell(c, i + 1, x) : cell(c, i + 1, x, p[i]))).join('')}${calcCells(c, v)}</tr>`
+      const subsOpen = state.openSubs.has(c)
+      for (const r of subsOpen ? reps : []) {
+        const sug = r.guess
+        const often = `<select class="often" data-rep-every="${r.id}" aria-label="How often ${esc(r.name)} comes">${[[3, 'every quarter'], [6, 'twice a year'], [12, 'once a year'], [1, 'every month']].map(([n, l]) => `<option value="${n}" ${n === r.every ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+        const acts = sug
+          ? `<span class="sugtag">Suggested</span><button class="mini yes" data-rep-apply="${r.id}" title="Add it to your plan">Add</button><button class="mini del" data-rep-del="${r.id}" title="No thanks: not a regular payment" aria-label="No thanks">✕</button>`
+          : `<button class="mini del" data-rep-del="${r.id}" title="Remove from the plan" aria-label="Remove ${esc(r.name)}">✕</button>`
+        rows += `<tr class="repeat tinted ${sug ? 'suggested' : ''}" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><span class="rname">${esc(r.name)}</span>${often}${acts}</span></td><td class="plan"><input class="repamt" data-rep-amount="${r.id}" value="${kr(r.amount)}" aria-label="Amount for ${esc(r.name)}"></td>${MONTHS.map((_, i) => { const m = i + 1; const v = isFuture(m) ? (r.months.includes(m) ? r.amount : 0) : acctTx().filter((t) => t.name === r.name && t.y === state.year && t.m === m && !state.leftOut.has(t.id)).reduce((s, t) => s - t.amount, 0); return `<td class="m ${isFuture(m) ? 'future' : ''}">${v ? kr(v) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+      }
+      for (const it of subsOpen ? its : []) {
+        rows += `<tr class="repeat mine tinted" style="${tint}" data-cat="${esc(c)}" data-group="${g.id}"><td><span class="namecell"><i class="pen">✎</i> ${esc(it.name)} <button class="tag you" data-del-item="${it.id}" title="Remove">you added · ${EVERY[it.every] === 'not regular' ? 'once' : EVERY[it.every]} ✕</button></span></td><td></td>${MONTHS.map((_, i) => { const hit = itemsIn(c, state.year, i + 1).some((x) => x.id === it.id); return `<td class="m future">${hit ? kr(-it.amount) : ''}</td>` }).join('')}<td class="calc" colspan="${state.calc.length}"></td></tr>`
+      }
+    }
+  }
+  rows += `<tr class="addhead"><td colspan="${span + 1}"><button class="plus" data-act="add-head" title="New headline" aria-label="New headline">+</button><span>New headline</span></td></tr>`
+  // Money in, going out, left over and your own rows: one section that folds as a whole
+  const belowStart = rows.length
+  const inV = rowValues('Money in')
+  const typed = manualGroups().map((g) => manualVals(g.id))
+  const outV = MONTHS.map((_, i) => OUT.reduce((s, c) => s + shown(c, i + 1), 0) + moved(i + 1, -1) + typed.reduce((s, t) => s + t[i], 0))
+  const leftV = inV.map((v, i) => v - outV[i])
+  const incomeItems = state.items.filter((i) => IN.includes(i.cat) && i.year === state.year)
+  rows += `<tr class="total"><td><span class="namecell"><span class="nm">Money in</span>${incomeItems.map((i) => ` <button class="tag you" data-del-item="${i.id}">+ ${esc(i.name)} in ${MONTHS[i.month - 1]} ✕</button>`).join('')}</span></td><td class="num"><small>${state.account === 'all' ? 'your real income' : 'income and moves in'}</small></td>${inV.map((v, i) => `<td class="m ${isFuture(i + 1) || incomeNotYet(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" title="${isFuture(i + 1) ? 'Your usual income' : incomeNotYet(i + 1) ? 'Not here yet: your salary usually comes on the 24th, so we count your usual income' : ''}">${kr(v)}</td>`).join('')}${calcCells('Money in', inV)}</tr>`
+  rows += `<tr class="total"><td>Going out</td><td class="num"><small>${state.account === 'all' ? '' : 'with moves out'}</small></td>${outV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}">${kr(v)}</td>`).join('')}${calcCells('', outV)}</tr>`
+  rows += `<tr class="total left"><td>Left over</td><td></td>${leftV.map((v, i) => `<td class="m ${isFuture(i + 1) ? 'future' : ''} ${isNow(i + 1) ? 'now' : ''}" style="color:${v < 0 ? 'var(--down)' : 'var(--ok-fg)'}">${v < 0 ? '−' : ''}${kr(v)}</td>`).join('')}${calcCells('', leftV)}</tr>`
+  rows += `<tr class="addrow"><td colspan="${14 + state.calc.length}"><div style="display:flex;gap:8px;padding:8px 0;flex-wrap:wrap"><button data-act="add-item">+ Add an expected payment</button></div></td></tr>`
+  const below = rows.slice(belowStart), totalsShut = state.folded.has('totals')
+  rows = rows.slice(0, belowStart) + `<tr class="section"><td colspan="${span + 1}"><span class="namecell"><button class="fold ${totalsShut ? 'shut' : ''}" data-fold="totals" aria-expanded="${!totalsShut}" title="${totalsShut ? 'Show' : 'Hide'} money in, going out and left over">▾</button><span>In, out and left over</span>${totalsShut ? '<small>Money in, going out and left over</small>' : ''}</span></td></tr>` + (totalsShut ? '' : below)
+  return `<section class="block" id="year">
+  <div class="card" style="padding:0"><div class="tablewrap"><table>${head}${rows}</table></div>${addForm()}</div>
+  ${state.account !== 'all' ? '<p class="soft foot">Only categories with payments on this account.</p>' : ''}</section>`
+}
+
+function addForm() {
+  if (state.adding === 'item') {
+    const opts = [...OUT.filter((c) => c !== 'Saving'), ...IN].map((c) => `<option>${c}</option>`).join('')
+    return `<form class="add" id="addItem"><label class="w2">What is it?<input name="name" placeholder="Holiday in Rome" required></label>
+      <label>Amount<input name="amount" placeholder="6.000" required></label>
+      <label>In or out<select name="dir"><option value="out">Money out</option><option value="in">Money in</option></select></label>
+      <label>Category<select name="cat">${opts}</select></label>
+      <label>Month<select name="month">${MONTHS.map((m, i) => (isPast(i + 1) ? '' : `<option value="${i + 1}">${LONG[i]} ${state.year}</option>`)).join('')}</select></label>
+      <label>How often<select name="every"><option value="0">Once</option><option value="1">Every month</option><option value="3">Every quarter</option><option value="12">Every year</option></select></label>
+      <span></span><span></span><span></span><button type="button" data-act="cancel">Cancel</button><button class="primary">Add</button></form>`
+  }
+  if (state.adding === 'row') {
+    const names = ['Money in', ...state.groups.map((g) => g.title), ...OUT]
+    const sel = (v) => `<select name="t">${names.map((n) => `<option ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`
+    return `<form class="add" id="addRow"><label class="w2">Name<input name="name" placeholder="After rent" required></label>
+      <label class="w2" style="grid-column:span 4">Made of<span class="terms" id="terms">${sel('Money in')}<select name="s"><option value="-1">−</option><option value="1">+</option></select>${sel('Home')}<button type="button" class="link" data-act="more-term">+ one more</button></span></label>
+      <span></span><span></span><span></span><span></span><button type="button" data-act="cancel">Cancel</button><button class="primary">Add row</button></form>`
+  }
+  return ''
+}
+
+// ---------- Events ----------
+document.addEventListener('click', (e) => {
+  const menu = $('#dlMenu'), btn = $('#dlBtn')
+  if (e.target.closest('#dlBtn')) { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button').focus(); return }
+  const dl = e.target.closest('[data-dl]')
+  if (dl) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); return toast(`Would download "Budget ${state.year}.${dl.dataset.dl}" for ${$('#acctName').textContent}, as the table shows it now.`) }
+  if (!menu.hidden && !e.target.closest('#dlMenu')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false') }
+  const b = e.target.closest('button, [data-cell]')
+  if (!b) return
+  const d = b.dataset
+  if (d.year) { state.year = +d.year; state.selected = null; state.phoneMonth = state.year === TODAY.y ? TODAY.m : 1; return render() }
+  if (d.cell) { const [c, m] = d.cell.split('|'); if (isFuture(+m)) return toast(`${LONG[m - 1]} hasn't happened yet: this is your plan.`); return toast(`Would open Payments for ${c}, ${LONG[m - 1]} ${state.year}.`) }
+  if (d.usual) { state.plans[state.year][d.usual] = Math.round(usualBase(d.usual) / 50) * 50; toast(`${d.usual}: plan set to your usual month.`); return render() }
+  if (d.repApply) { const r = repeats.find((x) => x.id === d.repApply); r.guess = false; toast(`${r.name} is now in your plan.`); return render() }
+  if (d.repDel) { const i = repeats.findIndex((x) => x.id === d.repDel); const [r] = repeats.splice(i, 1); toast(`${r.name} removed. Its payments count as normal spending again.`); return render() }
+  if (d.fold) { state.folded.has(d.fold) ? state.folded.delete(d.fold) : state.folded.add(d.fold); return render() }
+  if (d.subs) { state.openSubs.has(d.subs) ? state.openSubs.delete(d.subs) : state.openSubs.add(d.subs); return render() }
+  if (d.count) { state.leftOut.delete(+d.count); toast('Counted in the budget again.'); return render() }
+  if (d.leave) { state.leftOut.add(+d.leave); toast('Left out of the budget. Undo with "Count it again".'); return render() }
+  if (d.delItem) { state.items = state.items.filter((i) => i.id !== d.delItem); return render() }
+  if (d.delRow) { state.rows = state.rows.filter((r) => r.id !== d.delRow); if (!state.rows.some((r) => r.name === state.selected) && !CATS[state.selected] && !groupOf(state.selected)) state.selected = null; return render() }
+  const act = d.act
+  if (act === 'fill') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, Math.round(usualBase(c) / 50) * 50])); toast('Filled in from your last 12 months. Change any number you like.'); return render() }
+  if (act === 'blank') { state.plans[state.year] = Object.fromEntries(OUT.map((c) => [c, 0])); return render() }
+  if (act === 'add-item') { state.adding = 'item'; render(); return $('#addItem input')?.focus() }
+  if (act === 'add-row') { state.adding = 'row'; render(); return $('#addRow input')?.focus() }
+  if (act === 'add-head') {
+    const id = `g${Date.now()}`
+    state.groups.push({ id, title: 'New headline', cats: [] })
+    render()
+    const el = $(`[data-head="${id}"]`); el.focus(); getSelection().selectAllChildren(el)
+    return
+  }
+  if (act === 'fold-all') { state.groups.forEach((g) => state.folded.add(g.id)); state.folded.add('none'); state.openSubs.clear(); return render() }
+  if (act === 'unfold-all') { state.folded.clear(); OUT.forEach((c) => state.openSubs.add(c)); return render() }
+  if (act === 'cancel') { state.adding = null; return render() }
+  if (act === 'more-term') { const terms = $('#terms'); const s = terms.querySelector('select[name=s]').cloneNode(true); const t = terms.querySelector('select[name=t]').cloneNode(true); terms.insertBefore(s, b); terms.insertBefore(t, b); return }
+  if (act === 'pm-1' || act === 'pm+1') { state.phoneMonth = Math.min(12, Math.max(1, state.phoneMonth + (act === 'pm-1' ? -1 : 1))); return render() }
+})
+document.addEventListener('change', (e) => {
+  const d = e.target.dataset
+  if (d.repEvery) {
+    const r = repeats.find((x) => x.id === d.repEvery), n = +e.target.value
+    r.every = n; r.months = Array.from({ length: 12 / n }, (_, k) => ((r.months[0] ?? 1) - 1 + k * n) % 12 + 1).sort((a, b) => a - b)
+    return render()
+  }
+  if (d.repAmount) { const v = parseKr(e.target.value); if (v) repeats.find((x) => x.id === d.repAmount).amount = v; return render() }
+  if (d.month) {
+    const [c, m] = d.month.split('|'), v = e.target.value.trim() === '' ? null : parseKr(e.target.value)
+    const y = (state.monthPlans[state.year] ??= {}), row = (y[c] ??= {})
+    if (v === null) delete row[m]; else row[m] = shareOf(c) ? v / shareOf(c) : v
+    return render()
+  }
+  if (d.manPlan) { const v = e.target.value.trim() === '' ? null : parseKr(e.target.value); manualOf(d.manPlan).plan = v; return render() }
+  if (d.man) {
+    const [gid, m] = d.man.split('|'), v = e.target.value.trim() === '' ? null : parseKr(e.target.value), r = manualOf(gid)
+    if (v === null || v === r.plan) delete r.months[m]; else r.months[m] = v
+    return render()
+  }
+  if (d.plan) { const v = parseKr(e.target.value); if (v === null) return render(); state.plans[state.year][d.plan] = shareOf(d.plan) ? v / shareOf(d.plan) : v; return render() }
+  if (d.calc) { state.calc[+d.calc] = e.target.value; return render() }
+  if (e.target.id === 'acct') { state.account = e.target.value; return render() }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#dlMenu').hidden) { $('#dlMenu').hidden = true; $('#dlBtn').setAttribute('aria-expanded', 'false'); $('#dlBtn').focus() }
+  if (e.key === 'Enter' && (e.target.dataset?.plan || e.target.dataset?.repAmount || e.target.dataset?.month || e.target.dataset?.man || e.target.dataset?.manPlan || e.target.dataset?.head)) { e.preventDefault(); e.target.blur() }
+  if (e.key === 'Escape' && e.target.dataset?.head) { e.target.textContent = state.groups.find((g) => g.id === e.target.dataset.head).title; e.target.blur() }
+})
+// Renaming a headline: click its name, type, then Enter or click away. Your own rows follow the new name.
+document.addEventListener('focusout', (e) => {
+  const id = e.target.dataset?.head; if (!id) return
+  const g = state.groups.find((x) => x.id === id)
+  const t = e.target.textContent.replace(/\s+/g, ' ').trim()
+  if (!t || t === g.title) return render()
+  for (const r of state.rows) r.terms = r.terms.map(([sg, n]) => [sg, n === g.title ? t : n])
+  g.title = t
+  render()
+})
+// Dragging a category by its grip: drop it on another category to put it before that one,
+// or on a headline to put it last under it.
+let dragging = null
+document.addEventListener('mousedown', (e) => { const g = e.target.closest('[data-grip]'); if (g) g.closest('tr').draggable = true })
+document.addEventListener('dragstart', (e) => {
+  const tr = e.target.closest?.('tr[data-cat]'); if (!tr) return
+  dragging = tr.dataset.cat; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragging)
+  document.querySelectorAll(`tr[data-cat="${CSS.escape(dragging)}"]`).forEach((r) => r.classList.add('dragging'))
+})
+const dropTarget = (el) => el?.closest?.('tr[data-cat], tr[data-drop-group]')
+const clearMarks = () => document.querySelectorAll('.drop-before, .drop-into').forEach((r) => r.classList.remove('drop-before', 'drop-into'))
+document.addEventListener('dragover', (e) => {
+  const tr = dropTarget(e.target); if (!dragging || !tr) return
+  e.preventDefault(); clearMarks()
+  if (tr.dataset.cat) document.querySelector(`tr.cat[data-cat="${CSS.escape(tr.dataset.cat)}"]`)?.classList.add('drop-before')
+  else tr.classList.add('drop-into')
+})
+document.addEventListener('drop', (e) => {
+  const tr = dropTarget(e.target); if (!dragging || !tr) return
+  e.preventDefault()
+  const target = tr.dataset.cat, gid = tr.dataset.group ?? tr.dataset.dropGroup
+  if (target === dragging) return
+  for (const g of state.groups) g.cats = g.cats.filter((c) => c !== dragging)
+  const g = state.groups.find((x) => x.id === gid)
+  if (g) { const at = target ? g.cats.indexOf(target) : -1; g.cats.splice(at < 0 ? g.cats.length : at, 0, dragging) }
+  dragging = null
+  render()
+})
+document.addEventListener('dragend', () => { dragging = null; clearMarks(); document.querySelectorAll('tr[draggable]').forEach((r) => { r.draggable = false; r.classList.remove('dragging') }) })
+document.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const f = new FormData(e.target)
+  if (e.target.id === 'addItem') {
+    const amount = parseKr(f.get('amount')); if (!amount) return toast('Type an amount, like 6.000 or 6k.')
+    const dir = f.get('dir'), cat = f.get('cat')
+    state.items.push({ id: `i${Date.now()}`, name: f.get('name'), cat: dir === 'in' && !IN.includes(cat) ? 'Other income' : cat, amount: dir === 'in' ? amount : -amount, year: state.year, month: +f.get('month'), every: +f.get('every') })
+  } else {
+    const t = f.getAll('t'), s = f.getAll('s')
+    state.rows.push({ id: `o${Date.now()}`, name: f.get('name'), terms: t.map((n, k) => [k ? +s[k - 1] : 1, n]) })
+  }
+  state.adding = null
+  render()
+})
+render()
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ export const VIEW_GROUPS = [
   ],
   [
     { mode: 'stats', label: 'Statistics', icon: 'chart' },
+    { mode: 'budget', label: 'Budget', icon: 'budget' },
     { mode: 'saved', label: 'Saved', icon: 'bookmark' },
   ],
 ]

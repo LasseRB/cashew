@@ -28,6 +28,8 @@ const choices = () => ({
   subscriptions: { 'a1|Netflix': 'no', 'a1|Gym': 'yes' },
   billFixes: { 'a1|BS HOFOR A/S|2026-09-04': { amount: 3664.38, due: '2026-11-04' } },
   statsLayout: null,
+  budget: { 'plan:2026': { Groceries: 3000 }, groups: [{ id: 'g1', title: 'Food', cats: ['Groceries'] }] },
+  budgetSkip: ['p7'],
 })
 
 test('choices survive the trip to entries and back', () => {

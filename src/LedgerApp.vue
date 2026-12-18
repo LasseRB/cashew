@@ -23,6 +23,7 @@ import PaymentSheet from './components/PaymentSheet.vue'
 import SavedView from './components/SavedView.vue'
 import SortSuggestions from './components/SortSuggestions.vue'
 import StatsView from './components/StatsView.vue'
+import BudgetView from './components/BudgetView.vue'
 import { provideColorMenu } from './composables/useColorMenu.js'
 import { providePaymentMenu } from './composables/usePaymentMenu.js'
 import { useChoicesSync } from './composables/useChoicesSync.js'
@@ -201,12 +202,21 @@ function openPaymentMenu(event, id) {
   const action = ledger.isSaved(id)
     ? { label: 'Remove from saved', icon: 'unbookmark', run: () => unsave(id) }
     : { label: 'Save for later', icon: 'bookmark', run: () => saveForLater(id) }
+  // The budget counts every payment, unless you leave one out (a one-off you don't want to plan for).
+  const out = ledger.leftOutOfBudget(id)
+  const budgetAction = {
+    label: out ? 'Count in the budget again' : 'Leave out of the budget', icon: out ? 'undo' : 'stop',
+    run: () => {
+      const undo = ledger.leaveOutOfBudget(id, !out)
+      show(out ? `"${t.name}" counts in your budget again` : `"${t.name}" is left out of your budget`, [{ label: 'Undo', run: undo }])
+    },
+  }
   colorMenu.open(event, {
     label: colors ? `Colour for ${category}` : t.name,
     value: colors ? ledger.categoryColor(category) : null,
     onPick: colors ? (c) => ledger.setCategoryColor(category, c) : null,
     colors,
-    actions: [action],
+    actions: [action, budgetAction],
   })
 }
 
@@ -298,6 +308,13 @@ const goalState = computed(() => {
   if (!goal.value) return null
   const pace = savingPace(ledger.allPayments.value, account.value.id, asOf.value)
   return { pace, ...goalOutlook({ balance: account.value.balance, target: goal.value.target, pace, asOf: asOf.value }) }
+})
+
+// The Budget tab's years: from the first with payments to next year.
+const budgetYears = computed(() => {
+  const last = +asOf.value.slice(0, 4) + 1
+  const first = Math.max(+(ledger.dataMonths[0] ?? asOf.value).slice(0, 4), last - 3)
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
 })
 
 // The calculator drawer: every account and payment (all months) can go in a sum.
@@ -516,6 +533,12 @@ defineExpose({ accounts: computed(() => accounts.value.filter((a) => a.id !== 'a
         :category-color="ledger.categoryColor" @show-category="showCategory" @review="openStory(view.from, view.month, soFar)"
         :layout="ledger.statsLayout.value" @update:layout="ledger.setStatsLayout"
       ><template #months><MonthNav class="pagemonths" :from="view.from" :month="view.month" :months="months" :data-months="ledger.dataMonths" @set-range="ledger.setRange" @step="ledger.stepMonth" /></template></StatsView>
+      <BudgetView
+        v-else-if="view.mode === 'budget'"
+        :table="ledger.budget.value" :budget="ledger.choices.budget" :year="view.budgetYear" :years="budgetYears" :account="account"
+        :categories="ledger.categories" :show-for="ledger.choices.showFor" :category-color="ledger.categoryColor"
+        @set="ledger.setBudget" @year="view.budgetYear = $event" @message="show"
+      />
       <template v-else>
       <MonthOverview
         :summary="summary" :so-far="soFar" :previous="previousSummary" :previous-month="previousMonth"

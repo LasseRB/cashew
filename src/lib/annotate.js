@@ -3,7 +3,7 @@
 // and, in case that element is gone, the spot itself (x across the window from 0 to 1, y in
 // pixels down the page).
 
-const PAGES = { latest: 'Latest', payments: 'Payments', stats: 'Statistics', saved: 'Saved' }
+const PAGES = { latest: 'Latest', payments: 'Payments', stats: 'Statistics', saved: 'Saved', budget: 'Budget' }
 
 // "Bills, Everyday" for a note's page.
 export function pageLabel({ mode, part, accountName }) {

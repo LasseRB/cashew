@@ -6,7 +6,7 @@ import { cardsByAccount, withTypedDigits } from '../lib/cards.js'
 import { suggestCategories } from '../lib/suggest.js'
 import { billsOverview, cleanBill } from '../lib/bills.js'
 import { subscriptionsOverview } from '../lib/subscriptions.js'
-import { cleanPicture, payeeKey, pictureFor as pictureOf } from '../lib/pictures.js'
+import { cleanPicture, payeeKey, pictureFor as pictureOf, shopPayees } from '../lib/pictures.js'
 import { markFor, resolveMarks, withoutMark } from '../lib/movements.js'
 import { useStoredChoices } from './useStoredChoices.js'
 import { budgetTable, renameInBudget } from '../lib/budget.js'
@@ -506,8 +506,10 @@ export function useLedger(first, storageKey) {
     else delete choices.subscriptions[key]
     return () => (before ? (choices.subscriptions[key] = before) : delete choices.subscriptions[key])
   }
-  // The round picture for a payee (src/lib/pictures.js): your choice, else a known logo.
-  const pictureFor = (name) => pictureOf(name, choices.pictures)
+  // The round picture for a payee (src/lib/pictures.js): your choice, else a known logo,
+  // else (with `{ lookup: true }`) a guess on Logo.dev.
+  const shops = computed(() => shopPayees(transactions.value))
+  const pictureFor = (name, options) => pictureOf(name, choices.pictures, { ...options, shops: shops.value })
   // Choose { logo }, { image } or { letters: true } for every payment with this name, or
   // null to go back to our guess. Returns an undo, or null when the picture can't be used.
   function setPicture(name, value) {

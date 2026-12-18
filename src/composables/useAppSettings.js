@@ -23,6 +23,8 @@ export function useAppSettings() {
     // Notes on the app: a button to point at anything and write what should change
     // (FeedbackLayer.vue).
     notesOn: saved.notesOn === true,
+    // Payees the app has no logo for: look for the shop's logo on Logo.dev (src/lib/logoDev.js).
+    shopLogos: saved.shopLogos !== false,
   })
   applyTheme(settings.theme)
   watch(() => settings.theme, applyTheme)

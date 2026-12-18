@@ -32,6 +32,8 @@ Read README.md for structure and the data shape.
   `feedback-digest`, needs Resend set up).
 - Budget tab (18 Dec 2026): the whole-year table from docs/mockups/budget.html, built in
   `BudgetView.vue` and `src/lib/budget.js`; choices sync as `budget` and `budgetSkip`.
+- Shop logos from Logo.dev (18 Dec 2026): browser asks img.logo.dev with a publishable key
+  (`VITE_LOGO_DEV_KEY`, build time; not yet set in Netlify). Only for shop payees; switch in App settings.
 - Sign-in: Netlify Identity behind adapters (`server/auth/`, `src/auth/`) so the service can be
   swapped; keep routes and screens talking only to the adapter interface. Replaced the
   APP_PASSWORD/SESSION_SECRET password sign-in (3 Dec 2026). APP_EMAIL(_2) stay only until

@@ -8,6 +8,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { auth } from '../auth/index.js'
 import AppIcon from './AppIcon.vue'
 import { useAppSettings } from '../composables/useAppSettings.js'
+import { LOGO_DEV_KEY } from '../lib/logoDev.js'
 
 const props = defineProps({
   open: Boolean,
@@ -175,6 +176,21 @@ function onKey(e) {
                   Normally "Since last login" forgets everything at your next login. With this on, payments
                   that still need a category stay there until you sort them or mark them as seen (the ✓ on each payment).
                   Turning it off lets them go at your next login.
+                </small>
+              </span>
+            </label>
+          </section>
+          <section v-if="LOGO_DEV_KEY" class="settings-form" aria-labelledby="app-logos">
+            <span id="app-logos" class="settings-label">Pictures</span>
+            <label class="settings-check">
+              <input v-model="appSettings.shopLogos" type="checkbox" />
+              <span>
+                <strong>Find shop logos</strong>
+                <small>
+                  For shops cashew has no logo for, look up the shop's logo on
+                  <a href="https://logo.dev" target="_blank" rel="noopener noreferrer">Logo.dev</a> by the name your bank
+                  gives it. Logo.dev sees the shop names, never amounts or your account. Turned off, those shops show letters,
+                  unless you pick a picture yourself.
                 </small>
               </span>
             </label>

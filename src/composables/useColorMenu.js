@@ -9,14 +9,18 @@ const KEY = Symbol('colorMenu')
 // and show: { value: 'out' | 'in' | 'both', onChange(value) } for where they are offered.
 // Payments pass actions: [{ label, icon, run }] (Save for later) shown on top, and
 // colors: false when there is nothing to colour.
-export function provideColorMenu() {
+// `extra(x, y)` gives actions every right-click menu ends with (Add a note here), for the
+// spot that was right-clicked; it is left out when the menu opens from a button.
+export function provideColorMenu({ extra = null } = {}) {
   const state = reactive({ open: false, x: 0, y: 0, label: '', value: null, onPick: null, rename: null, remove: null, show: null, actions: [], colors: true, returnTo: null })
 
   function open(event, { label, value = null, onPick = null, rename = null, remove = null, show = null, actions = [], colors = true }) {
     event.preventDefault()
     let { clientX: x, clientY: y } = event
     // From a button or the keyboard's menu key: open under the element instead.
-    if (event.type !== 'contextmenu' || (!x && !y)) {
+    const clicked = event.type === 'contextmenu' && (x || y)
+    if (clicked) actions = [...actions, ...(extra?.(x, y) ?? [])]
+    else {
       const r = event.currentTarget.getBoundingClientRect()
       x = r.left
       y = r.bottom + 6

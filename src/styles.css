@@ -1217,6 +1217,37 @@ html{touch-action:manipulation}
 .picker-logos .ava{width:32px;height:32px}
 .picker-logos small{font-size:11px;color:var(--muted-fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* Notes on the app (FeedbackLayer.vue) */
+.notes-bar{position:fixed;right:16px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:2px;padding:3px;background:var(--pop);border:1px solid var(--border);border-radius:99px;box-shadow:0 4px 14px -4px #00000040}
+.notes-bar button{height:34px;border:0;box-shadow:none;background:none;border-radius:99px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;font-size:13px;font-weight:500}
+.notes-bar button:hover{background:var(--muted)}
+.notes-count{position:relative;color:var(--muted-fg)}.notes-count b{color:var(--fg);font-variant-numeric:tabular-nums}
+.notes-new{position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:99px;background:var(--c-blue);box-shadow:0 0 0 2px var(--pop)}
+body.calc-open .notes-bar{visibility:hidden}
+.note-pin{position:fixed;z-index:4;width:26px;height:26px;padding:0;margin:-26px 0 0 0;display:grid;place-items:center;border-radius:99px 99px 99px 2px;border:2px solid var(--bg);background:var(--c-blue);color:#fff;font-size:11px;font-weight:600;box-shadow:0 2px 8px -2px #00000066;transition:transform .15s}
+.note-pin:hover{background:var(--c-blue);transform:scale(1.12);transform-origin:0 100%}
+.note-pin.mine{background:var(--c-violet)}
+.note-pin.lost{opacity:.7;border-style:dashed}
+.note-pin.on{outline:2px solid var(--ring);outline-offset:2px}
+.note-pin.flash{animation:note-flash .5s ease-in-out 3}
+@keyframes note-flash{50%{transform:scale(1.4);transform-origin:0 100%}}
+.notes-mark{position:fixed;z-index:31;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:99px;background:var(--c-blue);border:2px solid var(--bg);box-shadow:0 0 0 4px color-mix(in oklab,var(--c-blue) 30%,transparent)}
+.notes-pop{position:fixed;z-index:31;width:min(300px,calc(100vw - 16px));display:grid;gap:8px;padding:12px;background:var(--pop);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 6px -1px #0000001a,0 10px 24px -4px #0000001f}
+.notes-pop label{font-weight:600}
+.notes-pop textarea{font:inherit;color:inherit;width:100%;resize:vertical;padding:8px 10px;border:1px solid var(--input);border-radius:6px;background:var(--card);box-shadow:var(--xs)}
+.notes-pop textarea:focus-visible{outline:0;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 50%,transparent)}
+.notes-target{display:block;padding-left:8px;border-left:2px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notes-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.notes-actions button{display:inline-flex;align-items:center;gap:6px;height:30px;font-size:13px}
+.notes-actions svg{width:14px;height:14px}
+.notes-who{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.notes-who .ava{width:22px;height:22px;align-self:center;background:var(--c-blue);color:#fff;border:0}
+.notes-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note-card{display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:var(--xs)}
+.note-card .notes-actions{justify-content:flex-start}
+.note-card button.danger{background:none;color:var(--c-red);border-color:var(--input)}
+.note-card button.danger:hover{background:color-mix(in oklab,var(--c-red) 10%,var(--card))}
+@media(max-width:860px){.notes-bar{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
 /* Budget (BudgetView.vue): the year as one table. Past months are real, months to come are
    your plan (in italics), and cells you can type in fill the whole square. */
 .budget-view{display:flex;flex-direction:column;gap:16px;min-width:0}

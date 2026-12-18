@@ -362,11 +362,35 @@ Set these in Netlify → Site configuration → Environment variables (never in 
 | `RESEND_API_KEY` | optional: an API key from [Resend](https://resend.com), for an email per waitlist sign-up |
 | `NOTIFY_EMAIL` | optional: where that email goes (with Resend's test sender, the email your Resend account was made with) |
 | `NOTIFY_FROM` | optional: the sender, once a domain of your own is verified at Resend |
+| `OWNER_EMAILS` | optional: the sign-in emails of who runs cashew (comma between them): they see everyone's notes on the app. Without it, `NOTIFY_EMAIL` |
 
 Without them the function refuses to work and says what is missing. Then, at Enable
 Banking, add the redirect URL `https://cashew-bank.netlify.app/api/callback`, and use
 `https://cashew-bank.netlify.app/privacy.html` and `/terms.html` as the privacy and terms URLs.
 POSTs are only accepted from the site itself, as JSON.
+
+### Notes on the app
+Settings → App settings → "Notes on the app" (`notesOn` in `lebank-app-settings`) adds "Add a
+note here" to the right-click menu (`FeedbackLayer.vue`, `src/lib/annotate.js`), a little like
+comments in Vercel's toolbar: right-click anything and write what should change. On things with
+their own right-click menu (payments, categories, accounts, bills) it is the last item of that menu
+(`extra` in `useColorMenu.js`); anywhere else a menu with just that item opens. Fields and links keep
+the browser's own menu. Phones without right-click (iPhone) can't add notes yet.
+Each open note shows as a pin with the writer's initial where it was left (found again by the element
+pointed at, or by the spot if that element is gone); the button in the bottom right corner lists every
+note, with Show (goes to the page and points at the pin), Done, Open again and Delete.
+
+The backend (`server/feedback.js`, `/api/feedback`) keeps the notes in the `feedback` table
+(migration 0005, not yet run on Supabase) or under the `feedback` key in the store. The owners
+(`OWNER_EMAILS`, else `NOTIFY_EMAIL`; locally everyone) see everyone's notes; others see only their
+own. Only the writer and the owners can mark a note done or delete it. An owner sees the notes button
+whenever there are open notes, even with the setting off, and at login a message says who left new
+ones (kept in `<storage key>-notes-seen` once you open the list).
+
+Once a day (`netlify/functions/feedback-digest.mjs`, a Netlify scheduled function at 07:00 UTC) the
+notes left since the last email by anyone but the owners go to `NOTIFY_EMAIL` through Resend, each
+with a link (`/login?note=<id>`) that opens it. No new notes, no email; without `RESEND_API_KEY` and
+`NOTIFY_EMAIL`, nothing is sent.
 
 ### The waitlist
 The forms on the landing page post to `POST /api/waitlist` (`server/waitlist.js`), which anyone
@@ -409,7 +433,7 @@ answered "Forbidden" when a deploy tried to create the database, probably becaus
 credit-based plan. Any deploy with `@netlify/database` installed tries to create one. To use
 it: create the database in Netlify → Data & Storage → Database, `npm install @netlify/database`,
 copy `server/db/migrations/` to `netlify/database/migrations/` (Netlify applies them on each
-deploy), and in `storage()` in `netlify/functions/api.mjs` use
+deploy), and in `storage()` in `netlify/setup.mjs` use
 `withFallback(sqlStore(postgresDriver(getDatabase().pool)), blobs)`.
 
 ### Choices on every device
@@ -441,7 +465,7 @@ that store on SQL:
 - `supabase.js` opens that pool for Supabase from `SUPABASE_DB_URL`.
 - `migrate.js` applies the migration files to a database Netlify does not manage.
 - To move: write a driver for the new database, run `migrate(driver)` once, and use
-  `sqlStore(driver)`, `sqlChoices(driver)` and `sqlWaitlist(driver)` in `storage()` in `netlify/functions/api.mjs`. Copy the data over with the
+  `sqlStore(driver)`, `sqlChoices(driver)`, `sqlWaitlist(driver)` and `sqlFeedback(driver)` in `storage()` in `netlify/setup.mjs`. Copy the data over with the
   same `withFallback`, the new store first and the old one second. MySQL needs its own upsert
   in `sqlStore`.
 

@@ -98,7 +98,7 @@ test('migrate runs each migration once, in name order', async () => {
 
 test('the real migrations create the table sqlStore uses', async () => {
   const db = fakeDb()
-  assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql', '0002_lock-store-entries.sql', '0003_choices.sql', '0004_waitlist.sql'])
+  assert.deepEqual(await migrate(db, MIGRATIONS), ['0001_store-entries.sql', '0002_lock-store-entries.sql', '0003_choices.sql', '0004_waitlist.sql', '0005_feedback.sql'])
   assert.ok(db.sent.some((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS store_entries (')))
   assert.ok(db.sent.includes('ALTER TABLE store_entries ENABLE ROW LEVEL SECURITY')) // Supabase's public API is shut out
   assert.ok(db.sent.includes('ALTER TABLE choices ENABLE ROW LEVEL SECURITY'))
